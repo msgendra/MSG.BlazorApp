@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MSG.BlazorApp.Application/MSG.BlazorApp.Application.csproj" />
+    <Project Path="src/MSG.BlazorApp.Contracts/MSG.BlazorApp.Contracts.csproj" />
+    <Project Path="src/MSG.BlazorApp.Domain/MSG.BlazorApp.Domain.csproj" />
+    <Project Path="src/MSG.BlazorApp.Infrastructure/MSG.BlazorApp.Infrastructure.csproj" />
+    <Project Path="src/MSG.BlazorApp.Web/MSG.BlazorApp.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MSG.BlazorApp.Tests/MSG.BlazorApp.Tests.csproj" />
+  </Folder>
+</Solution>
