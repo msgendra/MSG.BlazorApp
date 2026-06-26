@@ -1,11 +1,14 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Localization;
 using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.Localization;
 
 namespace MSG.BlazorApp.Web.Components.Pages.Admin;
 
 public partial class Dashboard
 {
     [Inject] private IUserService UserService { get; set; } = default!;
+    [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
 
     private int _totalUsers;
     private int _activeUsers;

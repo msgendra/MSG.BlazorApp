@@ -1,5 +1,5 @@
 <MudDialog>
-    <TitleContent>Edit User</TitleContent>
+    <TitleContent>@L["Users.EditTitle"]</TitleContent>
     <DialogContent>
         @if (_loading)
         {
@@ -7,7 +7,7 @@
         }
         else if (_loadError)
         {
-            <MudAlert Severity="Severity.Error">Failed to load user data.</MudAlert>
+            <MudAlert Severity="Severity.Error">@L["Users.LoadError"]</MudAlert>
         }
         else
         {
@@ -15,32 +15,32 @@
                 <FluentValidationValidator />
                 <MudGrid>
                     <MudItem xs="6">
-                        <MudTextField @bind-Value="_model.FirstName" Label="First Name"
+                        <MudTextField @bind-Value="_model.FirstName" Label="@L["Common.FirstName"]"
                                       Variant="Variant.Outlined" For="@(() => _model.FirstName)" />
                     </MudItem>
                     <MudItem xs="6">
-                        <MudTextField @bind-Value="_model.LastName" Label="Last Name"
+                        <MudTextField @bind-Value="_model.LastName" Label="@L["Common.LastName"]"
                                       Variant="Variant.Outlined" For="@(() => _model.LastName)" />
                     </MudItem>
                     <MudItem xs="12">
-                        <MudTextField @bind-Value="_model.Email" Label="Email"
+                        <MudTextField @bind-Value="_model.Email" Label="@L["Common.Email"]"
                                       InputType="InputType.Email" Variant="Variant.Outlined"
                                       For="@(() => _model.Email)" />
                     </MudItem>
                     <MudItem xs="6">
-                        <MudTextField @bind-Value="_model.Address" Label="Address"
+                        <MudTextField @bind-Value="_model.Address" Label="@L["Common.Address"]"
                                       Variant="Variant.Outlined" For="@(() => _model.Address)" />
                     </MudItem>
                     <MudItem xs="3">
-                        <MudTextField @bind-Value="_model.ZipCode" Label="Zip Code"
+                        <MudTextField @bind-Value="_model.ZipCode" Label="@L["Common.ZipCode"]"
                                       Variant="Variant.Outlined" For="@(() => _model.ZipCode)" />
                     </MudItem>
                     <MudItem xs="3">
-                        <MudTextField @bind-Value="_model.Country" Label="Country"
+                        <MudTextField @bind-Value="_model.Country" Label="@L["Common.Country"]"
                                       Variant="Variant.Outlined" For="@(() => _model.Country)" />
                     </MudItem>
                     <MudItem xs="12">
-                        <MudSelect @bind-Value="_model.Role" Label="Role" Variant="Variant.Outlined">
+                        <MudSelect @bind-Value="_model.Role" Label="@L["Common.Role"]" Variant="Variant.Outlined">
                             @foreach (var role in _roles)
                             {
                                 <MudSelectItem Value="@role">@role</MudSelectItem>
@@ -52,19 +52,19 @@
                         @if (_isSelf)
                         {
                             <MudText Typo="Typo.caption" Color="Color.Warning">
-                                You cannot change your own active status.
+                                @L["Users.SelfActiveWarning"]
                             </MudText>
                         }
                     </MudItem>
                 </MudGrid>
                 <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled"
                            Color="Color.Primary" Class="mt-3" Disabled="_saving">
-                    @(_saving ? "Saving..." : "Save Changes")
+                    @(_saving ? L["Common.Saving"] : L["Common.SaveChanges"])
                 </MudButton>
             </EditForm>
         }
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton OnClick="Cancel">@L["Common.Cancel"]</MudButton>
     </DialogActions>
 </MudDialog>

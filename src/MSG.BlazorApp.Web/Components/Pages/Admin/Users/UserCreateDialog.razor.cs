@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Localization;
 using MudBlazor;
 using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Users;
 using MSG.BlazorApp.Web.Services;
 
@@ -13,6 +15,7 @@ public partial class UserCreateDialog
     [Inject] private IUserService UserService { get; set; } = default!;
     [Inject] private IRoleService RoleService { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
+    [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
 
     private readonly CreateUserRequest _model = new();
     private List<string> _roles = [];
