@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
+using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Domain.Entities;
 
 namespace MSG.BlazorApp.Web.Extensions;
@@ -10,6 +12,17 @@ public static class WebEndpointExtensions
     public static WebApplication MapWebEndpoints(this WebApplication app)
     {
         app.MapAuthEndpoints();
+
+        var locOptions = new RequestLocalizationOptions()
+            .SetDefaultCulture(SupportedCultures.Default)
+            .AddSupportedCultures(SupportedCultures.All)
+            .AddSupportedUICultures(SupportedCultures.All);
+
+        locOptions.RequestCultureProviders.Clear();
+        locOptions.RequestCultureProviders.Add(new CookieRequestCultureProvider());
+
+        app.UseRequestLocalization(locOptions);
+
         app.MapRazorComponents<MSG.BlazorApp.Web.Components.App>()
             .AddInteractiveServerRenderMode();
         return app;

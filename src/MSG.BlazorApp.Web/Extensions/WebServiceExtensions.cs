@@ -19,6 +19,7 @@ public static class WebServiceExtensions
 
         builder.Services.AddCascadingAuthenticationState();
         builder.Services.AddHttpContextAccessor();
+        builder.Services.AddLocalization();
 
         var snackbar = builder.Configuration.GetSection("MudBlazor:Snackbar");
         builder.Services.AddMudServices(config =>
