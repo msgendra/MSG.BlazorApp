@@ -11,7 +11,7 @@ public partial class UserProfile
     [Inject] private IProfileService ProfileService { get; set; } = default!;
     [Inject] private ICurrentUserService CurrentUser { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
-    [Inject] private UserSettingsState SettingsState { get; set; } = default!;
+    [Inject] private UserSessionState SessionState { get; set; } = default!;
 
     private ProfileDto? _profile;
     private bool _loadError;
@@ -87,7 +87,9 @@ public partial class UserProfile
                     Notification.ShowError(avatarResult.Message ?? "Failed to upload avatar.");
                     return;
                 }
+
                 _pendingAvatar = null;
+                SessionState.ApplyAvatar(avatarResult.Data);
             }
 
             var result = await ProfileService.UpdateProfileAsync(userId, _profileModel);
@@ -143,7 +145,7 @@ public partial class UserProfile
             if (result.Success)
             {
                 Notification.ShowSuccess(result.Message ?? "Settings saved.");
-                SettingsState.Apply(new UserSettingsDto
+                SessionState.ApplySettings(new UserSettingsDto
                 {
                     Theme = _settingsModel.Theme,
                     IsDarkMode = _settingsModel.IsDarkMode,
