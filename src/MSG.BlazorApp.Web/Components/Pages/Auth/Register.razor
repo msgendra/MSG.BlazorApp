@@ -3,9 +3,11 @@
 @layout AuthLayout
 @inject IAuthService AuthService
 @inject NavigationManager Navigation
-@inject ISnackbar Snackbar
+@inject INotificationService Notification
 
 <PageTitle>Register</PageTitle>
+
+<MudSnackbarProvider />
 
 <MudPaper Class="pa-8 ma-4" Elevation="3" Style="min-width: 380px;">
     <MudText Typo="Typo.h5" Class="mb-4" Align="Align.Center">Create Account</MudText>
@@ -57,15 +59,12 @@
 
         if (result.Success)
         {
-            Snackbar.Add(result.Message ?? "Registered!", Severity.Success);
+            Notification.ShowSuccess(result.Message ?? "Registered!");
             Navigation.NavigateTo("/login");
         }
         else
         {
-            foreach (var error in result.Errors)
-                Snackbar.Add(error, Severity.Error);
-            if (!result.Errors.Any())
-                Snackbar.Add(result.Message ?? "Registration failed.", Severity.Error);
+            Notification.ShowErrors(result.Errors, result.Message ?? "Registration failed.");
         }
     }
 }

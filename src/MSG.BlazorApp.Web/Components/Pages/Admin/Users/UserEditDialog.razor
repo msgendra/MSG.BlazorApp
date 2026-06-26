@@ -1,6 +1,6 @@
 @inject IUserService UserService
 @inject IRoleService RoleService
-@inject ISnackbar Snackbar
+@inject INotificationService Notification
 
 <MudDialog>
     <TitleContent>Edit User</TitleContent>
@@ -118,11 +118,11 @@
             var result = await UserService.UpdateUserAsync(_model);
             if (result.Success)
             {
-                Snackbar.Add(result.Message ?? "User updated.", Severity.Success);
+                Notification.ShowSuccess(result.Message ?? "User updated.");
                 MudDialog.Close(DialogResult.Ok(true));
             }
             else
-                Snackbar.Add(result.Message ?? "Failed.", Severity.Error);
+                Notification.ShowError(result.Message ?? "Failed.");
         }
         finally
         {

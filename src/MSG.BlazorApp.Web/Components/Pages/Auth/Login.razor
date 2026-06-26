@@ -1,14 +1,25 @@
 @page "/login"
 @rendermode @(new InteractiveServerRenderMode())
 @layout AuthLayout
+@using Microsoft.AspNetCore.DataProtection
 @inject IAuthService AuthService
-@inject NavigationManager Navigation
-@inject ISnackbar Snackbar
+@inject INotificationService Notification
+@inject IDataProtectionProvider DataProtectionProvider
+@inject IJSRuntime JS
+@inject IConfiguration Configuration
+@inject IWebHostEnvironment Env
 
 <PageTitle>Login</PageTitle>
 
+<MudSnackbarProvider />
+
 <MudPaper Class="pa-8 ma-4" Elevation="3" Style="min-width: 360px;">
     <MudText Typo="Typo.h5" Class="mb-4" Align="Align.Center">Sign In</MudText>
+
+    @if (Error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-3">Login failed. Please try again.</MudAlert>
+    }
 
     <EditForm Model="_model" OnValidSubmit="HandleLogin">
         <FluentValidationValidator />
@@ -45,6 +56,11 @@
     <MudLink Href="/forgot-password">Forgot your password?</MudLink>
 </MudPaper>
 
+<form id="perform-login-form" method="post" action="/auth/perform-login" style="display:none">
+    <input type="hidden" id="perform-login-token" name="token" />
+    <input type="hidden" id="perform-login-returnUrl" name="returnUrl" />
+</form>
+
 @code {
     private readonly LoginRequest _model = new();
     private bool _loading;
@@ -53,15 +69,42 @@
     [SupplyParameterFromQuery]
     private string? ReturnUrl { get; set; }
 
+    [SupplyParameterFromQuery]
+    private string? Error { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Env.IsDevelopment())
+        {
+            _model.Email = Configuration["Seed:AdminEmail"] ?? string.Empty;
+            _model.Password = Configuration["Seed:AdminPassword"] ?? string.Empty;
+        }
+    }
+
     private async Task HandleLogin()
     {
         _loading = true;
-        var result = await AuthService.LoginAsync(_model);
-        _loading = false;
-
-        if (result.Success)
-            Navigation.NavigateTo(ReturnUrl ?? "/dashboard", forceLoad: true);
-        else
-            Snackbar.Add(result.Message ?? "Login failed.", Severity.Error);
+        try
+        {
+            var result = await AuthService.ValidateCredentialsAsync(_model);
+            if (result.Success)
+            {
+                var protector = DataProtectionProvider.CreateProtector("LoginToken").ToTimeLimitedDataProtector();
+                var token = protector.Protect($"{result.Data}:{_model.RememberMe}", DateTimeOffset.UtcNow.AddMinutes(2));
+                await JS.InvokeVoidAsync("submitLoginForm", token, ReturnUrl ?? "/dashboard");
+            }
+            else
+            {
+                Notification.ShowError(result.Message ?? "Login failed.");
+            }
+        }
+        catch
+        {
+            Notification.ShowError("An unexpected error occurred. Please try again.");
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 }

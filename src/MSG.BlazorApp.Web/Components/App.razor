@@ -4,12 +4,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
+    <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap" rel="stylesheet" />
+    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
     <link href="app.css" rel="stylesheet" />
-    <link href="MSG.BlazorApp.Web.styles.css" rel="stylesheet" />
     <HeadOutlet />
 </head>
 <body>
     <Routes />
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    <script>
+        window.submitLoginForm = function (token, returnUrl) {
+            document.getElementById('perform-login-token').value = token;
+            document.getElementById('perform-login-returnUrl').value = returnUrl;
+            document.getElementById('perform-login-form').submit();
+        };
+    </script>
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>

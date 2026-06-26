@@ -60,7 +60,7 @@ services.AddIdentity<ApplicationUser, ApplicationRole>(options => { ... })
 ```
 - Always `AddIdentity` — **never** `AddDefaultIdentity` (does not support `ApplicationRole`).
 - `AddCascadingAuthenticationState()` in `Program.cs` — **not** a `<CascadingAuthenticationState>` wrapper in a component.
-- No explicit `UseAuthentication()` / `UseAuthorization()` middleware needed in Blazor Server.
+- `app.UseAuthentication()` and `app.UseAuthorization()` **are required** in `Program.cs` — without them the Identity cookie is never read and users are always anonymous, causing circuit exceptions. Place them after `UseStaticFiles()` and before `UseAntiforgery()`.
 
 ## Domain: Accessing ASP.NET Core Types
 The `Domain` project uses a `FrameworkReference` (not a NuGet package) to access `IdentityUser`/`IdentityRole`:

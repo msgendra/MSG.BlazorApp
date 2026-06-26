@@ -3,7 +3,7 @@
 @attribute [Authorize(Roles = "Admin,Manager")]
 @inject IUserService UserService
 @inject IDialogService DialogService
-@inject ISnackbar Snackbar
+@inject INotificationService Notification
 
 <PageTitle>Users</PageTitle>
 
@@ -104,11 +104,11 @@
         var result = await UserService.ToggleActiveAsync(user.Id);
         if (result.Success)
         {
-            Snackbar.Add(result.Message ?? "Status updated.", Severity.Success);
+            Notification.ShowSuccess(result.Message ?? "Status updated.");
             await LoadUsers();
         }
         else
-            Snackbar.Add(result.Message ?? "Failed.", Severity.Error);
+            Notification.ShowError(result.Message ?? "Failed.");
     }
 
     private async Task DeleteUser(UserDto user)
@@ -123,11 +123,11 @@
             var result = await UserService.DeleteUserAsync(user.Id);
             if (result.Success)
             {
-                Snackbar.Add(result.Message ?? "User deleted.", Severity.Success);
+                Notification.ShowSuccess(result.Message ?? "User deleted.");
                 await LoadUsers();
             }
             else
-                Snackbar.Add(result.Message ?? "Failed.", Severity.Error);
+                Notification.ShowError(result.Message ?? "Failed.");
         }
     }
 }

@@ -110,6 +110,72 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task ValidateCredentialsAsync_ReturnsFailure_WhenUserNotFound()
+    {
+        _userManagerMock.Setup(m => m.FindByEmailAsync(It.IsAny<string>()))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        var result = await _sut.ValidateCredentialsAsync(new LoginRequest { Email = "x@x.com", Password = "pass" });
+
+        result.Success.Should().BeFalse();
+        result.Message.Should().Be("Invalid email or password.");
+    }
+
+    [Fact]
+    public async Task ValidateCredentialsAsync_ReturnsFailure_WhenUserIsInactive()
+    {
+        var user = new ApplicationUser { Email = "x@x.com", IsActive = false };
+        _userManagerMock.Setup(m => m.FindByEmailAsync("x@x.com")).ReturnsAsync(user);
+
+        var result = await _sut.ValidateCredentialsAsync(new LoginRequest { Email = "x@x.com", Password = "pass" });
+
+        result.Success.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ValidateCredentialsAsync_ReturnsFailure_WhenUserIsLockedOut()
+    {
+        var user = new ApplicationUser { Email = "x@x.com", IsActive = true };
+        _userManagerMock.Setup(m => m.FindByEmailAsync("x@x.com")).ReturnsAsync(user);
+        _userManagerMock.Setup(m => m.IsLockedOutAsync(user)).ReturnsAsync(true);
+
+        var result = await _sut.ValidateCredentialsAsync(new LoginRequest { Email = "x@x.com", Password = "pass" });
+
+        result.Success.Should().BeFalse();
+        result.Message.Should().Contain("locked");
+    }
+
+    [Fact]
+    public async Task ValidateCredentialsAsync_ReturnsFailure_WhenPasswordInvalid()
+    {
+        var user = new ApplicationUser { Email = "x@x.com", IsActive = true };
+        _userManagerMock.Setup(m => m.FindByEmailAsync("x@x.com")).ReturnsAsync(user);
+        _userManagerMock.Setup(m => m.IsLockedOutAsync(user)).ReturnsAsync(false);
+        _userManagerMock.Setup(m => m.CheckPasswordAsync(user, "wrong")).ReturnsAsync(false);
+        _userManagerMock.Setup(m => m.AccessFailedAsync(user)).ReturnsAsync(IdentityResult.Success);
+
+        var result = await _sut.ValidateCredentialsAsync(new LoginRequest { Email = "x@x.com", Password = "wrong" });
+
+        result.Success.Should().BeFalse();
+        result.Message.Should().Be("Invalid email or password.");
+    }
+
+    [Fact]
+    public async Task ValidateCredentialsAsync_ReturnsSuccess_WhenCredentialsValid()
+    {
+        var user = new ApplicationUser { Id = "user-1", Email = "x@x.com", IsActive = true };
+        _userManagerMock.Setup(m => m.FindByEmailAsync("x@x.com")).ReturnsAsync(user);
+        _userManagerMock.Setup(m => m.IsLockedOutAsync(user)).ReturnsAsync(false);
+        _userManagerMock.Setup(m => m.CheckPasswordAsync(user, "pass")).ReturnsAsync(true);
+        _userManagerMock.Setup(m => m.ResetAccessFailedCountAsync(user)).ReturnsAsync(IdentityResult.Success);
+
+        var result = await _sut.ValidateCredentialsAsync(new LoginRequest { Email = "x@x.com", Password = "pass" });
+
+        result.Success.Should().BeTrue();
+        result.Data.Should().Be("user-1");
+    }
+
+    [Fact]
     public async Task ForgotPasswordAsync_ReturnsOk_WhenUserNotFound()
     {
         _userManagerMock.Setup(m => m.FindByEmailAsync(It.IsAny<string>()))

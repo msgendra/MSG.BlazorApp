@@ -40,6 +40,27 @@ public class AuthService : IAuthService
         return ServiceResult.Fail("Invalid email or password.");
     }
 
+    public async Task<ServiceResult<string>> ValidateCredentialsAsync(LoginRequest request)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email);
+        if (user is null || !user.IsActive)
+            return ServiceResult<string>.Fail("Invalid email or password.");
+
+        if (await _userManager.IsLockedOutAsync(user))
+            return ServiceResult<string>.Fail("Account is locked. Try again later.");
+
+        if (!await _userManager.CheckPasswordAsync(user, request.Password))
+        {
+            await _userManager.AccessFailedAsync(user);
+            if (await _userManager.IsLockedOutAsync(user))
+                return ServiceResult<string>.Fail("Account is locked. Try again later.");
+            return ServiceResult<string>.Fail("Invalid email or password.");
+        }
+
+        await _userManager.ResetAccessFailedCountAsync(user);
+        return ServiceResult<string>.Ok(user.Id);
+    }
+
     public async Task<ServiceResult> RegisterAsync(RegisterRequest request)
     {
         var existing = await _userManager.FindByEmailAsync(request.Email);

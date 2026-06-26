@@ -1,6 +1,6 @@
 @inject IUserService UserService
 @inject IRoleService RoleService
-@inject ISnackbar Snackbar
+@inject INotificationService Notification
 
 <MudDialog>
     <TitleContent>Create New User</TitleContent>
@@ -72,15 +72,12 @@
             var result = await UserService.CreateUserAsync(_model);
             if (result.Success)
             {
-                Snackbar.Add(result.Message ?? "User created.", Severity.Success);
+                Notification.ShowSuccess(result.Message ?? "User created.");
                 MudDialog.Close(DialogResult.Ok(true));
             }
             else
             {
-                foreach (var error in result.Errors)
-                    Snackbar.Add(error, Severity.Error);
-                if (!result.Errors.Any())
-                    Snackbar.Add(result.Message ?? "Failed.", Severity.Error);
+                Notification.ShowErrors(result.Errors, result.Message ?? "Failed.");
             }
         }
         finally
