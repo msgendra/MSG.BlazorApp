@@ -38,6 +38,9 @@ else
 
     <MudTabs Elevation="2" Rounded="true">
         <MudTabPanel Text="Personal Info" Icon="@Icons.Material.Filled.Person" Class="pa-6">
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
+                Changes to your name and avatar are reflected in the top bar after your next login.
+            </MudAlert>
             <EditForm Model="_profileModel" OnValidSubmit="HandleUpdateProfile">
                 <FluentValidationValidator />
                 <MudGrid>

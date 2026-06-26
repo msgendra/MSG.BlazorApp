@@ -36,7 +36,8 @@ public static class InfrastructureServiceExtensions
             options.User.RequireUniqueEmail = true;
         })
         .AddEntityFrameworkStores<AppDbContext>()
-        .AddDefaultTokenProviders();
+        .AddDefaultTokenProviders()
+        .AddClaimsPrincipalFactory<ApplicationUserClaimsPrincipalFactory>();
 
         services.ConfigureApplicationCookie(options =>
         {

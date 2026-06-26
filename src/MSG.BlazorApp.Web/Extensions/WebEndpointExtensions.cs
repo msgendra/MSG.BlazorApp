@@ -17,6 +17,12 @@ public static class WebEndpointExtensions
 
     private static void MapAuthEndpoints(this WebApplication app)
     {
+        app.MapGet("/logout", async (SignInManager<ApplicationUser> signInManager) =>
+        {
+            await signInManager.SignOutAsync();
+            return Results.Redirect("/login");
+        });
+
         app.MapPost("/auth/perform-login", async (
             [FromForm] string token,
             [FromForm] string? returnUrl,
