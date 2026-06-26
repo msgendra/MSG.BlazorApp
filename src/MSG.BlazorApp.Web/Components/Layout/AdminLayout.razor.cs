@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
 using MudBlazor;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Users;
+using MSG.BlazorApp.Web.Configuration;
 using MSG.BlazorApp.Web.Services;
 using MSG.BlazorApp.Web.Themes;
 
@@ -12,6 +14,7 @@ namespace MSG.BlazorApp.Web.Components.Layout;
 
 public partial class AdminLayout : IDisposable
 {
+    [Inject] private IOptions<AppSettings> AppOptions { get; set; } = default!;
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
     [Inject] private UserSessionState SessionState { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;

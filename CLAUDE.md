@@ -42,6 +42,23 @@ Tests -> Application, Infrastructure, Domain, Contracts
 ## Default Admin
 Email: admin@msgapp.com | Password: Admin@123456 (configurable under Seed in appsettings.json)
 
+## Localization
+
+- Shared resource pattern: marker class `SharedResource` in `MSG.BlazorApp.Contracts.Localization` — **no** `ResourcesPath` in `AddLocalization()` (incompatible with this pattern)
+- `.resx` files live in `src/MSG.BlazorApp.Contracts/Localization/` as `EmbeddedResource` (`EnableDefaultEmbeddedResourceItems=false`)
+- Supported cultures: `SupportedCultures.All = ["es", "en-US"]`, default `"es"` — defined in `SupportedCultures.cs` (Contracts)
+- Middleware: `UseRequestLocalization` with `CookieRequestCultureProvider` only (all other providers cleared)
+- Cookie format: `.AspNetCore.Culture=c%3D{culture}%7Cuic%3D{culture}` — set/read via `window.blazorCulture` JS interop in `App.razor`
+- Culture changes require `Navigation.NavigateTo(uri, forceLoad: true)` so middleware re-reads the cookie on a new HTTP request
+- **All user-facing strings** go in the shared `.resx` files. Key namespaces: `Common.*`, `Auth.*`, `Nav.*`, `Dashboard.*`, `Users.*`, `Profile.*`, `Settings.*`, `Errors.*`, `Msg.*` (notifications), `Validation.*` (custom FluentValidation messages only)
+- **Inject in Blazor**: `[Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;` in `.razor.cs` code-behind; add required usings (`Microsoft.Extensions.Localization`, `MSG.BlazorApp.Contracts.Localization`)
+- **FluentValidation display names**: add `[Display(Name = "Common.FieldKey")]` data annotation to every property on request classes; `ValidatorOptions.Global.DisplayNameResolver` in `Program.cs` resolves the key via `IStringLocalizerFactory` (singleton captured after `builder.Build()`)
+- **FluentValidation built-in messages** (NotEmpty, MinLength, etc.) auto-translate via `CultureInfo.CurrentUICulture` — no extra work needed
+- **Custom validator messages** use the lambda form: `.WithMessage(x => localizer["Validation.Key"])` — never string interpolation
+- `AdminLayout.OnInitializedAsync` sets the culture cookie from the user's `UserSettingsDto.CultureCode` after every login — this keeps the cookie in sync with the DB
+- Language display names (`"Español"`, `"English"`) are intentionally hardcoded — users must always be able to find their language regardless of current locale
+- Brand name `"MSG Admin"` in `AdminLayout.razor` is intentionally not localized
+
 ## MudBlazor 9.x Notes
 - `ShowMessageBoxAsync` (not ShowMessageBox)
 - `Gutters="false"` on MudToolBar (not DisableGutters)

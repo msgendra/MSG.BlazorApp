@@ -114,6 +114,9 @@
   <data name="Msg.UserUpdated" xml:space="preserve"><value>User updated.</value></data>
   <data name="Msg.UserUpdateFailed" xml:space="preserve"><value>Failed to update user.</value></data>
 
+  <data name="Errors.PageNotFoundTitle" xml:space="preserve"><value>Not found</value></data>
+  <data name="Errors.PageNotFound" xml:space="preserve"><value>Page not found.</value></data>
+
   <data name="Validation.PasswordNeedsUppercase" xml:space="preserve"><value>Password must contain an uppercase letter.</value></data>
   <data name="Validation.PasswordNeedsLowercase" xml:space="preserve"><value>Password must contain a lowercase letter.</value></data>
   <data name="Validation.PasswordNeedsDigit" xml:space="preserve"><value>Password must contain a digit.</value></data>

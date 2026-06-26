@@ -122,6 +122,10 @@
   <data name="Msg.UserUpdated" xml:space="preserve"><value>Usuario actualizado.</value></data>
   <data name="Msg.UserUpdateFailed" xml:space="preserve"><value>Error al actualizar el usuario.</value></data>
 
+  <!-- Errors -->
+  <data name="Errors.PageNotFoundTitle" xml:space="preserve"><value>Página no encontrada</value></data>
+  <data name="Errors.PageNotFound" xml:space="preserve"><value>La página que buscas no existe.</value></data>
+
   <!-- Validation (custom messages only — FluentValidation built-ins auto-translate) -->
   <data name="Validation.PasswordNeedsUppercase" xml:space="preserve"><value>La contraseña debe contener una letra mayúscula.</value></data>
   <data name="Validation.PasswordNeedsLowercase" xml:space="preserve"><value>La contraseña debe contener una letra minúscula.</value></data>

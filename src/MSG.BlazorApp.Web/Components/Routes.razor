@@ -1,3 +1,5 @@
+@inject IStringLocalizer<SharedResource> L
+
 <Router AppAssembly="typeof(App).Assembly">
     <Found Context="routeData">
         <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(AdminLayout)">
@@ -11,9 +13,9 @@
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
     <NotFound>
-        <PageTitle>Not found</PageTitle>
+        <AppPageTitle Title="@L["Errors.PageNotFoundTitle"]" />
         <LayoutView Layout="typeof(AdminLayout)">
-            <MudText Typo="Typo.h4">Page not found.</MudText>
+            <MudText Typo="Typo.h4">@L["Errors.PageNotFound"]</MudText>
         </LayoutView>
     </NotFound>
 </Router>
