@@ -11,13 +11,9 @@ Provider placement depends on whether the layout is **stateful** (interactive ci
 <MudSnackbarProvider />
 ```
 
-**Exception — components that create popovers directly on the page:** `MudDatePicker` (and any component that calls `PopoverService.CreatePopoverAsync` during `OnInitializedAsync`) renders its popover in the interactive page's render tree, which has a *different* circuit scope from the layout even when `AdminLayout` has `@code`. Add `<MudPopoverProvider />` at the top of any admin page that uses `MudDatePicker` directly (not inside a dialog):
-```razor
-@page "/some-page"
-@rendermode @(new InteractiveServerRenderMode())
+**Prerendering is disabled globally** — `App.razor` sets `<Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />`. This means the entire app (admin and auth pages alike) skips the SSR pre-render pass. AdminLayout's `MudPopoverProvider` initializes once in the interactive circuit scope; all pages share that scope. No per-page provider exceptions are needed.
 
-<MudPopoverProvider />
-```
+**Never add a second `<MudPopoverProvider />`** to any page — it creates a duplicate SectionOutlet subscriber and throws `InvalidOperationException`.
 
 **Stateless layout** (`AuthLayout` — no `@code`): Blazor renders it as a pure SSR shell. Its providers subscribe to the request-scoped DI instance, not the interactive circuit scope. Any `ISnackbar` call from an interactive page will target a *different* instance → snackbar silently does nothing.
 
