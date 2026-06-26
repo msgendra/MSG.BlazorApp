@@ -38,7 +38,13 @@ try
     app.UseAuthentication();
     app.UseAuthorization();
     app.UseAntiforgery();
-    app.UseSerilogRequestLogging();
+    app.UseSerilogRequestLogging(options =>
+    {
+        options.GetLevel = (ctx, _, ex) =>
+            ex is not null || ctx.Response.StatusCode >= 500
+                ? LogEventLevel.Error
+                : LogEventLevel.Debug;
+    });
 
     app.MapWebEndpoints();
 
