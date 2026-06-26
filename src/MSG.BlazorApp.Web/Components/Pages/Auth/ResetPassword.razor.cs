@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Localization;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Auth;
+using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Web.Services;
 
 namespace MSG.BlazorApp.Web.Components.Pages.Auth;
 
 public partial class ResetPassword
 {
+    [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
     [Inject] private IAuthService AuthService { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
