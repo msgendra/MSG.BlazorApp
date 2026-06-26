@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -207,5 +208,55 @@ public class ProfileServiceTests
         {
             Directory.Delete(tempDir, recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task UpdateSettingsAsync_SavesSerializedJson_WhenUserFound()
+    {
+        var user = new ApplicationUser { Id = "1" };
+        _userManager.Setup(m => m.FindByIdAsync("1")).ReturnsAsync(user);
+        _userManager.Setup(m => m.UpdateAsync(user)).ReturnsAsync(IdentityResult.Success);
+
+        var request = new UpdateSettingsRequest
+        {
+            Theme = ThemePreference.Teal,
+            IsDarkMode = true,
+            SnackbarPosition = SnackbarPosition.BottomLeft
+        };
+
+        var result = await _sut.UpdateSettingsAsync("1", request);
+
+        result.Success.Should().BeTrue();
+        result.Message.Should().Be("Settings updated.");
+        user.UserSettings.Should().NotBeNull();
+        var saved = JsonSerializer.Deserialize<UserSettingsDto>(user.UserSettings!);
+        saved!.Theme.Should().Be(ThemePreference.Teal);
+        saved.IsDarkMode.Should().BeTrue();
+        saved.SnackbarPosition.Should().Be(SnackbarPosition.BottomLeft);
+    }
+
+    [Fact]
+    public async Task UpdateSettingsAsync_ReturnsFail_WhenUserNotFound()
+    {
+        _userManager.Setup(m => m.FindByIdAsync("missing")).ReturnsAsync((ApplicationUser?)null);
+
+        var result = await _sut.UpdateSettingsAsync("missing", new UpdateSettingsRequest());
+
+        result.Success.Should().BeFalse();
+        result.Message.Should().Be("User not found.");
+    }
+
+    [Fact]
+    public async Task UpdateSettingsAsync_ReturnsFail_WhenIdentityFails()
+    {
+        var user = new ApplicationUser { Id = "1" };
+        _userManager.Setup(m => m.FindByIdAsync("1")).ReturnsAsync(user);
+        var error = new IdentityError { Code = "Error", Description = "Update failed." };
+        _userManager.Setup(m => m.UpdateAsync(user)).ReturnsAsync(IdentityResult.Failed(error));
+
+        var result = await _sut.UpdateSettingsAsync("1", new UpdateSettingsRequest());
+
+        result.Success.Should().BeFalse();
+        result.Errors.Should().ContainSingle(e => e == "Update failed.");
     }
 }

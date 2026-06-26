@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using MSG.BlazorApp.Application.Interfaces;
@@ -111,6 +112,27 @@ public class ProfileService : IProfileService
             : ServiceResult<string>.Fail("Failed to save avatar.", result.Errors.Select(e => e.Description));
     }
 
+    public async Task<ServiceResult> UpdateSettingsAsync(string userId, UpdateSettingsRequest request)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+            return ServiceResult.Fail("User not found.");
+
+        var dto = new UserSettingsDto
+        {
+            Theme = request.Theme,
+            IsDarkMode = request.IsDarkMode,
+            SnackbarPosition = request.SnackbarPosition
+        };
+
+        user.UserSettings = JsonSerializer.Serialize(dto);
+
+        var result = await _userManager.UpdateAsync(user);
+        return result.Succeeded
+            ? ServiceResult.Ok("Settings updated.")
+            : ServiceResult.Fail("Failed to update settings.", result.Errors.Select(e => e.Description));
+    }
+
     private static ProfileDto MapToDto(ApplicationUser user, IList<string> roles) => new()
     {
         Id = user.Id,
@@ -125,6 +147,9 @@ public class ProfileService : IProfileService
         Avatar = user.Avatar,
         IsActive = user.IsActive,
         Roles = roles.ToList(),
-        CreatedAt = user.CreatedAt
+        CreatedAt = user.CreatedAt,
+        Settings = user.UserSettings is not null
+            ? JsonSerializer.Deserialize<UserSettingsDto>(user.UserSettings)
+            : null
     };
 }
