@@ -1,0 +1,8 @@
+namespace MSG.BlazorApp.Contracts.Users;
+
+public record UserSettingsDto
+{
+    public ThemePreference Theme { get; init; } = ThemePreference.Indigo;
+    public bool IsDarkMode { get; init; } = false;
+    public SnackbarPosition SnackbarPosition { get; init; } = SnackbarPosition.TopRight;
+}

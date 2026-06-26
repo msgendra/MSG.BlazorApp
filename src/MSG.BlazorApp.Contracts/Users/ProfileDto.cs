@@ -15,5 +15,6 @@ public class ProfileDto
     public bool IsActive { get; init; }
     public IReadOnlyList<string> Roles { get; init; } = [];
     public DateTime CreatedAt { get; init; }
+    public UserSettingsDto? Settings { get; init; }
     public string FullName => $"{FirstName} {LastName}".Trim();
 }
