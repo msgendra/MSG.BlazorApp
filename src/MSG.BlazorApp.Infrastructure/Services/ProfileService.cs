@@ -102,7 +102,7 @@ public class ProfileService : IProfileService
             await processedStream.CopyToAsync(fs);
 
 
-        var relativeUrl = $"/uploads/avatars/{savedFile}";
+        var relativeUrl = $"/uploads/avatars/{savedFile}?v={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
         user.Avatar = relativeUrl;
 
         var result = await _userManager.UpdateAsync(user);

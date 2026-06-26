@@ -199,9 +199,9 @@ public class ProfileServiceTests
             var result = await _sut.UpdateAvatarAsync("user123", stream, "photo.jpg", "image/jpeg");
 
             result.Success.Should().BeTrue();
-            result.Data.Should().Be("/uploads/avatars/user123.webp");
+            result.Data.Should().StartWith("/uploads/avatars/user123.webp?v=");
             File.Exists(Path.Combine(tempDir, "uploads", "avatars", "user123.webp")).Should().BeTrue();
-            user.Avatar.Should().Be("/uploads/avatars/user123.webp");
+            user.Avatar.Should().StartWith("/uploads/avatars/user123.webp?v=");
         }
         finally
         {
