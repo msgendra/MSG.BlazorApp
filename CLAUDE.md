@@ -40,3 +40,12 @@ Email: admin@msgapp.com | Password: Admin@123456 (configurable under Seed in app
 - `Gutters="false"` on MudToolBar (not DisableGutters)
 - `@rendermode @(new InteractiveServerRenderMode())` (shorthand InteractiveServer may not resolve)
 - `IMudDialogInstance` for dialog CascadingParameter
+
+## Claude Code Terminal Rules
+- Achieve multi-step goals using a single, direct tool call instead of chaining commands or splitting them into separate steps.
+- NEVER use operators like `&&`, `;`, `||`, or `|` — they trigger security blocks.
+- To execute tasks in specific directories, use tool-native path flags instead of `cd`:
+  - Git: `git -C "G:\Development\Personal\Projects\MSG.BlazorApp" <command>`
+  - NPM: `npm --prefix <path> <command>`
+  - Dotnet: `dotnet <command> <path-to-csproj-or-sln>`
+- Always provide the full absolute path in flags to prevent path resolution overhead.
