@@ -536,3 +536,6 @@ obj/
 
 # Internal tooling
 .superpowers/
+# User avatar uploads
+src/MSG.BlazorApp.Web/wwwroot/uploads/avatars/*
+!src/MSG.BlazorApp.Web/wwwroot/uploads/avatars/.gitkeep

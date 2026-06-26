@@ -1,0 +1,28 @@
+<div class="d-flex flex-column align-center gap-2">
+    <MudAvatar Style="width:96px;height:96px;font-size:2.5rem;">
+        @if (!string.IsNullOrEmpty(_previewSrc ?? AvatarUrl))
+        {
+            <MudImage Src="@(_previewSrc ?? AvatarUrl)" Alt="Avatar" />
+        }
+        else
+        {
+            @(UserInitials ?? "?")
+        }
+    </MudAvatar>
+
+    <MudFileUpload T="IBrowserFile"
+                   Accept=".jpg,.jpeg,.png,.webp"
+                   MaxFileSize="@(2L * 1024 * 1024)"
+                   FilesChanged="OnFileSelected">
+        <CustomContent>
+            <MudButton Variant="Variant.Text"
+                       Color="Color.Primary"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.PhotoCamera"
+                       OnClick="@context.OpenFilePickerAsync">
+                Change Photo
+            </MudButton>
+        </CustomContent>
+        <SelectedTemplate />
+    </MudFileUpload>
+</div>
