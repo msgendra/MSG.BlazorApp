@@ -1,0 +1,125 @@
+@page "/profile"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize]
+
+<PageTitle>My Profile</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">My Profile</MudText>
+
+@if (_loadError)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">
+        Failed to load your profile. Please refresh the page.
+    </MudAlert>
+}
+else if (_profile is null)
+{
+    <MudProgressCircular Indeterminate="true" />
+}
+else
+{
+    <MudPaper Elevation="2" Class="pa-6 mb-4">
+        <MudGrid>
+            <MudItem xs="12" sm="3" Class="d-flex justify-center">
+                <AvatarUpload AvatarUrl="@_profile.Avatar"
+                              UserInitials="@(_profile.FullName.Length > 0 ? _profile.FullName[..1].ToUpper() : "?")"
+                              FileSelected="OnAvatarFileSelected" />
+            </MudItem>
+            <MudItem xs="12" sm="9">
+                <MudText Typo="Typo.h5">@_profile.FullName</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">@_profile.Email</MudText>
+                @foreach (var role in _profile.Roles)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Class="mr-1">@role</MudChip>
+                }
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    <MudTabs Elevation="2" Rounded="true">
+        <MudTabPanel Text="Personal Info" Icon="@Icons.Material.Filled.Person" Class="pa-6">
+            <EditForm Model="_profileModel" OnValidSubmit="HandleUpdateProfile">
+                <FluentValidationValidator />
+                <MudGrid>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_profileModel.FirstName"
+                                      Label="First Name" Variant="Variant.Outlined"
+                                      For="@(() => _profileModel.FirstName)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_profileModel.LastName"
+                                      Label="Last Name" Variant="Variant.Outlined"
+                                      For="@(() => _profileModel.LastName)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_profileModel.PhoneNumber"
+                                      Label="Phone Number" Variant="Variant.Outlined"
+                                      For="@(() => _profileModel.PhoneNumber)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudDatePicker @bind-Date="_birthDate"
+                                       Label="Birth Date" Variant="Variant.Outlined"
+                                       DateFormat="yyyy-MM-dd"
+                                       MaxDate="@DateTime.Today.AddDays(-1)" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="_profileModel.Address"
+                                      Label="Address" Variant="Variant.Outlined"
+                                      For="@(() => _profileModel.Address)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudTextField @bind-Value="_profileModel.ZipCode"
+                                      Label="Zip Code" Variant="Variant.Outlined"
+                                      For="@(() => _profileModel.ZipCode)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="8">
+                        <MudTextField @bind-Value="_profileModel.Country"
+                                      Label="Country" Variant="Variant.Outlined"
+                                      For="@(() => _profileModel.Country)" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudButton ButtonType="ButtonType.Submit"
+                                   Variant="Variant.Filled" Color="Color.Primary"
+                                   Disabled="_savingProfile">
+                            @(_savingProfile ? "Saving..." : "Save Changes")
+                        </MudButton>
+                    </MudItem>
+                </MudGrid>
+            </EditForm>
+        </MudTabPanel>
+
+        <MudTabPanel Text="Change Password" Icon="@Icons.Material.Filled.Lock" Class="pa-6">
+            <EditForm Model="_passwordModel" OnValidSubmit="HandleChangePassword">
+                <FluentValidationValidator />
+                <MudGrid>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_passwordModel.CurrentPassword"
+                                      Label="Current Password" InputType="InputType.Password"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _passwordModel.CurrentPassword)" />
+                    </MudItem>
+                    <MudItem xs="12" />
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_passwordModel.NewPassword"
+                                      Label="New Password" InputType="InputType.Password"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _passwordModel.NewPassword)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_passwordModel.ConfirmNewPassword"
+                                      Label="Confirm New Password" InputType="InputType.Password"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _passwordModel.ConfirmNewPassword)" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudButton ButtonType="ButtonType.Submit"
+                                   Variant="Variant.Filled" Color="Color.Primary"
+                                   Disabled="_savingPassword">
+                            @(_savingPassword ? "Changing..." : "Change Password")
+                        </MudButton>
+                    </MudItem>
+                </MudGrid>
+            </EditForm>
+        </MudTabPanel>
+    </MudTabs>
+}
