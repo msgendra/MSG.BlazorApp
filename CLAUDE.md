@@ -1,0 +1,42 @@
+# MSG.BlazorApp - Claude Code Guide
+
+## Project
+.NET 10 MudBlazor Admin app. Clean Architecture. PostgreSQL via EF Core. ASP.NET Core Identity.
+
+## Run
+```powershell
+dotnet run --project src/MSG.BlazorApp.Web
+```
+
+## Test
+```powershell
+dotnet test MSG.BlazorApp.slnx
+```
+
+## Migrations
+```powershell
+dotnet ef migrations add <Name> --project src/MSG.BlazorApp.Infrastructure --startup-project src/MSG.BlazorApp.Web
+dotnet ef database update --project src/MSG.BlazorApp.Infrastructure --startup-project src/MSG.BlazorApp.Web
+```
+
+## Critical Rules
+- No global render mode — per-page `@rendermode @(new InteractiveServerRenderMode())`
+- `AddIdentity<ApplicationUser, ApplicationRole>()` — never AddDefaultIdentity
+- `AddCascadingAuthenticationState()` in Program.cs — no wrapper component
+- All services return `ServiceResult<T>` — no exceptions to UI
+- FluentValidation in Blazor via Blazored.FluentValidation (`<FluentValidationValidator />`)
+- Table names strip AspNet prefix (Users, Roles, UserRoles, UserClaims, UserLogins, UserTokens, RoleClaims)
+- `UseAuthentication()` / `UseAuthorization()` NOT needed — cascading auth state handles it
+
+## Layer Dependencies
+Domain <- Contracts <- Application <- Infrastructure <- Web
+Tests -> Application, Infrastructure, Domain, Contracts
+
+## Default Admin
+Email: admin@msgapp.com | Password: Admin@123456 (configurable under Seed in appsettings.json)
+
+## MudBlazor 9.x Notes
+- `ShowMessageBoxAsync` (not ShowMessageBox)
+- `Gutters="false"` on MudToolBar (not DisableGutters)
+- `@rendermode @(new InteractiveServerRenderMode())` (shorthand InteractiveServer may not resolve)
+- `IMudDialogInstance` for dialog CascadingParameter

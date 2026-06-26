@@ -1,29 +1,46 @@
-# README #
+# MSG.BlazorApp
 
-This README would normally document whatever steps are necessary to get your application up and running.
+.NET 10 MudBlazor Admin Application with Clean Architecture.
 
-### What is this repository for? ###
+## Tech Stack
+- .NET 10 / Blazor Web App (InteractiveServer per page)
+- MudBlazor UI components
+- ASP.NET Core Identity (ApplicationUser + ApplicationRole)
+- Entity Framework Core + PostgreSQL (Npgsql)
+- Serilog (rolling daily file sink)
+- FluentValidation + Blazored.FluentValidation
+- xUnit + Moq + FluentAssertions
 
-* Quick summary
-* Version
-* [Learn Markdown](https://bitbucket.org/tutorials/markdowndemo)
+## Prerequisites
+- .NET 10 SDK
+- PostgreSQL 16+
+- dotnet-ef global tool (`dotnet tool install --global dotnet-ef`)
 
-### How do I get set up? ###
+## Getting Started
 
-* Summary of set up
-* Configuration
-* Dependencies
-* Database configuration
-* How to run tests
-* Deployment instructions
+1. Update the connection string in `src/MSG.BlazorApp.Web/appsettings.json`
+2. Apply database migrations:
+   ```powershell
+   dotnet ef database update --project src/MSG.BlazorApp.Infrastructure --startup-project src/MSG.BlazorApp.Web
+   ```
+3. Run the app:
+   ```powershell
+   dotnet run --project src/MSG.BlazorApp.Web
+   ```
+4. Login with `admin@msgapp.com` / `Admin@123456`
 
-### Contribution guidelines ###
+## Project Structure
 
-* Writing tests
-* Code review
-* Other guidelines
+```
+src/
+  MSG.BlazorApp.Domain/          # Entities, interfaces
+  MSG.BlazorApp.Contracts/       # DTOs, ServiceResult
+  MSG.BlazorApp.Application/     # Service interfaces, validators
+  MSG.BlazorApp.Infrastructure/  # EF Core, Identity, service implementations
+  MSG.BlazorApp.Web/             # Blazor pages, layouts, Program.cs
+tests/
+  MSG.BlazorApp.Tests/           # xUnit unit tests
+```
 
-### Who do I talk to? ###
-
-* Repo owner or admin
-* Other community or team contact
+## Logs
+Written to `Logs/log-YYYYMMDD.txt` (rolling daily, 30-day retention).
