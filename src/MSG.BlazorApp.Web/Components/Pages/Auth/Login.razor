@@ -1,0 +1,67 @@
+@page "/login"
+@rendermode @(new InteractiveServerRenderMode())
+@layout AuthLayout
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Login</PageTitle>
+
+<MudPaper Class="pa-8 ma-4" Elevation="3" Style="min-width: 360px;">
+    <MudText Typo="Typo.h5" Class="mb-4" Align="Align.Center">Sign In</MudText>
+
+    <EditForm Model="_model" OnValidSubmit="HandleLogin">
+        <FluentValidationValidator />
+
+        <MudTextField @bind-Value="_model.Email"
+                      Label="Email"
+                      InputType="InputType.Email"
+                      Variant="Variant.Outlined"
+                      Class="mb-3"
+                      For="@(() => _model.Email)" />
+
+        <MudTextField @bind-Value="_model.Password"
+                      Label="Password"
+                      InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                      Variant="Variant.Outlined"
+                      Class="mb-3"
+                      Adornment="Adornment.End"
+                      AdornmentIcon="@(_showPassword ? Icons.Material.Filled.Visibility : Icons.Material.Filled.VisibilityOff)"
+                      OnAdornmentClick="@(() => _showPassword = !_showPassword)"
+                      For="@(() => _model.Password)" />
+
+        <MudCheckBox @bind-Value="_model.RememberMe" Label="Remember me" Class="mb-3" />
+
+        <MudButton ButtonType="ButtonType.Submit"
+                   Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   FullWidth="true"
+                   Disabled="_loading">
+            @(_loading ? "Signing in..." : "Sign In")
+        </MudButton>
+    </EditForm>
+
+    <MudDivider Class="my-4" />
+    <MudLink Href="/forgot-password">Forgot your password?</MudLink>
+</MudPaper>
+
+@code {
+    private readonly LoginRequest _model = new();
+    private bool _loading;
+    private bool _showPassword;
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    private async Task HandleLogin()
+    {
+        _loading = true;
+        var result = await AuthService.LoginAsync(_model);
+        _loading = false;
+
+        if (result.Success)
+            Navigation.NavigateTo(ReturnUrl ?? "/dashboard", forceLoad: true);
+        else
+            Snackbar.Add(result.Message ?? "Login failed.", Severity.Error);
+    }
+}

@@ -1,0 +1,71 @@
+@page "/register"
+@rendermode @(new InteractiveServerRenderMode())
+@layout AuthLayout
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<PageTitle>Register</PageTitle>
+
+<MudPaper Class="pa-8 ma-4" Elevation="3" Style="min-width: 380px;">
+    <MudText Typo="Typo.h5" Class="mb-4" Align="Align.Center">Create Account</MudText>
+
+    <EditForm Model="_model" OnValidSubmit="HandleRegister">
+        <FluentValidationValidator />
+
+        <MudGrid>
+            <MudItem xs="6">
+                <MudTextField @bind-Value="_model.FirstName" Label="First Name"
+                              Variant="Variant.Outlined" For="@(() => _model.FirstName)" />
+            </MudItem>
+            <MudItem xs="6">
+                <MudTextField @bind-Value="_model.LastName" Label="Last Name"
+                              Variant="Variant.Outlined" For="@(() => _model.LastName)" />
+            </MudItem>
+        </MudGrid>
+
+        <MudTextField @bind-Value="_model.Email" Label="Email" InputType="InputType.Email"
+                      Variant="Variant.Outlined" Class="mt-3" For="@(() => _model.Email)" />
+
+        <MudTextField @bind-Value="_model.Password" Label="Password"
+                      InputType="InputType.Password" Variant="Variant.Outlined"
+                      Class="mt-3" For="@(() => _model.Password)" />
+
+        <MudTextField @bind-Value="_model.ConfirmPassword" Label="Confirm Password"
+                      InputType="InputType.Password" Variant="Variant.Outlined"
+                      Class="mt-3" For="@(() => _model.ConfirmPassword)" />
+
+        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled"
+                   Color="Color.Primary" FullWidth="true" Class="mt-4" Disabled="_loading">
+            @(_loading ? "Creating..." : "Create Account")
+        </MudButton>
+    </EditForm>
+
+    <MudDivider Class="my-4" />
+    <MudLink Href="/login">Already have an account? Sign in</MudLink>
+</MudPaper>
+
+@code {
+    private readonly RegisterRequest _model = new();
+    private bool _loading;
+
+    private async Task HandleRegister()
+    {
+        _loading = true;
+        var result = await AuthService.RegisterAsync(_model);
+        _loading = false;
+
+        if (result.Success)
+        {
+            Snackbar.Add(result.Message ?? "Registered!", Severity.Success);
+            Navigation.NavigateTo("/login");
+        }
+        else
+        {
+            foreach (var error in result.Errors)
+                Snackbar.Add(error, Severity.Error);
+            if (!result.Errors.Any())
+                Snackbar.Add(result.Message ?? "Registration failed.", Severity.Error);
+        }
+    }
+}
