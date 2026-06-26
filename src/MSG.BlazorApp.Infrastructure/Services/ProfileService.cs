@@ -119,9 +119,10 @@ public class ProfileService : IProfileService
 
         var dto = new UserSettingsDto
         {
-            Theme = request.Theme,
-            IsDarkMode = request.IsDarkMode,
-            SnackbarPosition = request.SnackbarPosition
+            Theme            = request.Theme,
+            IsDarkMode       = request.IsDarkMode,
+            SnackbarPosition = request.SnackbarPosition,
+            FontFamily       = request.FontFamily
         };
 
         user.UserSettings = UserSettingsSerializer.Serialize(dto);
