@@ -4,14 +4,15 @@ using Microsoft.AspNetCore.Components.Authorization;
 using MudBlazor;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Users;
-using MSG.BlazorApp.Web.Extensions;
+using MSG.BlazorApp.Web.Services;
 using MSG.BlazorApp.Web.Themes;
 
 namespace MSG.BlazorApp.Web.Components.Layout;
 
-public partial class AdminLayout
+public partial class AdminLayout : IDisposable
 {
     [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject] private UserSettingsState SettingsState { get; set; } = default!;
 
     [CascadingParameter] private Task<AuthenticationState> AuthState { get; set; } = default!;
 
@@ -24,11 +25,26 @@ public partial class AdminLayout
         var auth = await AuthState;
         var json = auth.User.FindFirstValue(AppClaimTypes.UserSettings);
 
-        var settings = UserSettingsSerializer.Deserialize(json);
+        SettingsState.Initialize(UserSettingsSerializer.Deserialize(json));
+        SettingsState.OnChange += OnSettingsChanged;
 
-        (_theme, _isDarkMode) = AppThemes.Resolve(settings.Theme, settings.IsDarkMode);
-        Snackbar.Configuration.PositionClass = settings.SnackbarPosition.ToPositionClass();
+        ApplySettings();
+    }
+
+    private void ApplySettings()
+    {
+        _theme = SettingsState.Theme;
+        _isDarkMode = SettingsState.IsDarkMode;
+        Snackbar.Configuration.PositionClass = SettingsState.SnackbarPositionClass;
+    }
+
+    private void OnSettingsChanged()
+    {
+        ApplySettings();
+        InvokeAsync(StateHasChanged);
     }
 
     private void DrawerToggle() => _drawerOpen = !_drawerOpen;
+
+    public void Dispose() => SettingsState.OnChange -= OnSettingsChanged;
 }

@@ -39,6 +39,7 @@ public static class WebServiceExtensions
         });
 
         builder.Services.AddScoped<INotificationService, NotificationService>();
+        builder.Services.AddScoped<UserSettingsState>();
 
         return builder;
     }

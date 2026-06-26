@@ -11,6 +11,7 @@ public partial class UserProfile
     [Inject] private IProfileService ProfileService { get; set; } = default!;
     [Inject] private ICurrentUserService CurrentUser { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
+    [Inject] private UserSettingsState SettingsState { get; set; } = default!;
 
     private ProfileDto? _profile;
     private bool _loadError;
@@ -142,9 +143,19 @@ public partial class UserProfile
         {
             var result = await ProfileService.UpdateSettingsAsync(CurrentUser.UserId!, _settingsModel);
             if (result.Success)
+            {
                 _settingsSaved = true;
+                SettingsState.Apply(new UserSettingsDto
+                {
+                    Theme = _settingsModel.Theme,
+                    IsDarkMode = _settingsModel.IsDarkMode,
+                    SnackbarPosition = _settingsModel.SnackbarPosition
+                });
+            }
             else
+            {
                 Notification.ShowErrors(result.Errors, result.Message ?? "Failed to update settings.");
+            }
         }
         catch (Exception)
         {
