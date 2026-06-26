@@ -89,6 +89,7 @@
   <data name="Profile.ConfirmNewPassword" xml:space="preserve"><value>Confirmar nueva contraseña</value></data>
   <data name="Profile.Changing" xml:space="preserve"><value>Cambiando...</value></data>
   <data name="Profile.ChangePasswordButton" xml:space="preserve"><value>Cambiar Contraseña</value></data>
+  <data name="Profile.ChangePhoto" xml:space="preserve"><value>Cambiar foto</value></data>
 
   <!-- Settings -->
   <data name="Settings.Theme" xml:space="preserve"><value>Tema</value></data>
