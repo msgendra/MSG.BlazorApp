@@ -109,7 +109,10 @@ public class UserService : IUserService
             return ServiceResult.Fail("User not found.");
 
         user.IsActive = !user.IsActive;
-        await _userManager.UpdateAsync(user);
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+            return ServiceResult.Fail("Failed to update user.", result.Errors.Select(e => e.Description));
+
         return ServiceResult.Ok(user.IsActive ? "User activated." : "User deactivated.");
     }
 
