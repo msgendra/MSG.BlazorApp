@@ -19,6 +19,18 @@
             document.getElementById('perform-login-form').submit();
         };
     </script>
+    <script>
+        window.blazorCulture = {
+            get: () => {
+                const match = document.cookie.match(/\.AspNetCore\.Culture=([^;]+)/);
+                return match ? decodeURIComponent(match[1]) : null;
+            },
+            set: (value) => {
+                const encoded = `c%3D${value}%7Cuic%3D${value}`;
+                document.cookie = `.AspNetCore.Culture=${encoded}; path=/; max-age=31536000`;
+            }
+        };
+    </script>
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>
