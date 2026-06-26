@@ -25,6 +25,8 @@ public class ApplicationUser : IdentityUser, IAuditableEntity
 
     public string? Avatar { get; set; }
 
+    public string? UserSettings { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     public DateTime CreatedAt { get; set; }

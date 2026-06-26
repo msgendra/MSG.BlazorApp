@@ -136,6 +136,9 @@ namespace MSG.BlazorApp.Infrastructure.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<string>("UserSettings")
+                        .HasColumnType("text");
+
                     b.Property<string>("ZipCode")
                         .HasColumnType("text");
 
