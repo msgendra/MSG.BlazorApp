@@ -32,12 +32,12 @@ public partial class Register
 
         if (result.Success)
         {
-            Notification.ShowSuccess(result.Message ?? "Registered!");
+            Notification.ShowSuccess(L["Msg.Registered"]);
             Navigation.NavigateTo("/login");
         }
         else
         {
-            Notification.ShowErrors(result.Errors, result.Message ?? "Registration failed.");
+            Notification.ShowErrors(result.Errors, L["Msg.RegistrationFailed"]);
         }
     }
 }

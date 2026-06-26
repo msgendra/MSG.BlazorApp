@@ -51,12 +51,12 @@ public partial class Login
             }
             else
             {
-                Notification.ShowError(result.Message ?? "Login failed.");
+                Notification.ShowError(L["Msg.LoginFailed"]);
             }
         }
         catch
         {
-            Notification.ShowError("An unexpected error occurred. Please try again.");
+            Notification.ShowError(L["Msg.UnexpectedError"]);
         }
         finally
         {

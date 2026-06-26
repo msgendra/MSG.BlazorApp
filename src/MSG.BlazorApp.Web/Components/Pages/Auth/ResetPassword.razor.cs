@@ -34,12 +34,12 @@ public partial class ResetPassword
 
         if (result.Success)
         {
-            Notification.ShowSuccess("Password reset successfully.");
+            Notification.ShowSuccess(L["Msg.PasswordResetSuccess"]);
             Navigation.NavigateTo("/login");
         }
         else
         {
-            Notification.ShowError(result.Message ?? "Reset failed.");
+            Notification.ShowError(L["Msg.ResetFailed"]);
         }
     }
 }

@@ -65,12 +65,12 @@ public partial class UserList
         var result = await UserService.ToggleActiveAsync(user.Id);
         if (result.Success)
         {
-            Notification.ShowSuccess(result.Message ?? "Status updated.");
+            Notification.ShowSuccess(L["Msg.StatusUpdated"]);
             await LoadUsers();
         }
         else
         {
-            Notification.ShowError(result.Message ?? "Failed.");
+            Notification.ShowError(L["Msg.StatusUpdateFailed"]);
         }
     }
 
@@ -88,12 +88,12 @@ public partial class UserList
             var result = await UserService.DeleteUserAsync(user.Id);
             if (result.Success)
             {
-                Notification.ShowSuccess(result.Message ?? "User deleted.");
+                Notification.ShowSuccess(L["Msg.UserDeleted"]);
                 await LoadUsers();
             }
             else
             {
-                Notification.ShowError(result.Message ?? "Failed.");
+                Notification.ShowError(L["Msg.UserDeleteFailed"]);
             }
         }
     }

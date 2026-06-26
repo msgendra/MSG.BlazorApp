@@ -73,12 +73,12 @@ public partial class UserEditDialog
             var result = await UserService.UpdateUserAsync(_model);
             if (result.Success)
             {
-                Notification.ShowSuccess(result.Message ?? "User updated.");
+                Notification.ShowSuccess(L["Msg.UserUpdated"]);
                 MudDialog.Close(DialogResult.Ok(true));
             }
             else
             {
-                Notification.ShowError(result.Message ?? "Failed.");
+                Notification.ShowError(L["Msg.UserUpdateFailed"]);
             }
         }
         finally

@@ -35,12 +35,12 @@ public partial class UserCreateDialog
             var result = await UserService.CreateUserAsync(_model);
             if (result.Success)
             {
-                Notification.ShowSuccess(result.Message ?? "User created.");
+                Notification.ShowSuccess(L["Msg.UserCreated"]);
                 MudDialog.Close(DialogResult.Ok(true));
             }
             else
             {
-                Notification.ShowErrors(result.Errors, result.Message ?? "Failed.");
+                Notification.ShowErrors(result.Errors, L["Msg.UserCreateFailed"]);
             }
         }
         finally

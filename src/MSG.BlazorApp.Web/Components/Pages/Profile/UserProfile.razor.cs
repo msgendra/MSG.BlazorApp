@@ -92,7 +92,7 @@ public partial class UserProfile
 
                 if (!avatarResult.Success)
                 {
-                    Notification.ShowError(avatarResult.Message ?? "Failed to upload avatar.");
+                    Notification.ShowError(L["Msg.AvatarUploadFailed"]);
                     return;
                 }
 
@@ -102,13 +102,13 @@ public partial class UserProfile
 
             var result = await ProfileService.UpdateProfileAsync(userId, _profileModel);
             if (result.Success)
-                Notification.ShowSuccess(result.Message ?? "Profile updated.");
+                Notification.ShowSuccess(L["Msg.ProfileUpdated"]);
             else
-                Notification.ShowErrors(result.Errors, result.Message ?? "Failed to update profile.");
+                Notification.ShowErrors(result.Errors, L["Msg.ProfileUpdateFailed"]);
         }
         catch (Exception)
         {
-            Notification.ShowError("An unexpected error occurred. Please try again.");
+            Notification.ShowError(L["Msg.UnexpectedError"]);
         }
         finally
         {
@@ -124,19 +124,19 @@ public partial class UserProfile
             var result = await ProfileService.ChangePasswordAsync(CurrentUser.UserId!, _passwordModel);
             if (result.Success)
             {
-                Notification.ShowSuccess(result.Message ?? "Password changed.");
+                Notification.ShowSuccess(L["Msg.PasswordChanged"]);
                 _passwordModel.CurrentPassword = string.Empty;
                 _passwordModel.NewPassword = string.Empty;
                 _passwordModel.ConfirmNewPassword = string.Empty;
             }
             else
             {
-                Notification.ShowErrors(result.Errors, result.Message ?? "Failed to change password.");
+                Notification.ShowErrors(result.Errors, L["Msg.PasswordChangeFailed"]);
             }
         }
         catch (Exception)
         {
-            Notification.ShowError("An unexpected error occurred. Please try again.");
+            Notification.ShowError(L["Msg.UnexpectedError"]);
         }
         finally
         {
@@ -152,7 +152,7 @@ public partial class UserProfile
             var result = await ProfileService.UpdateSettingsAsync(CurrentUser.UserId!, _settingsModel);
             if (result.Success)
             {
-                Notification.ShowSuccess(result.Message ?? "Settings saved.");
+                Notification.ShowSuccess(L["Msg.SettingsSaved"]);
                 SessionState.ApplySettings(new UserSettingsDto
                 {
                     Theme            = _settingsModel.Theme,
@@ -167,12 +167,12 @@ public partial class UserProfile
             }
             else
             {
-                Notification.ShowErrors(result.Errors, result.Message ?? "Failed to update settings.");
+                Notification.ShowErrors(result.Errors, L["Msg.SettingsSaveFailed"]);
             }
         }
         catch (Exception)
         {
-            Notification.ShowError("An unexpected error occurred. Please try again.");
+            Notification.ShowError(L["Msg.UnexpectedError"]);
         }
         finally
         {

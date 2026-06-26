@@ -96,6 +96,29 @@
   <data name="Settings.Language" xml:space="preserve"><value>Idioma</value></data>
   <data name="Settings.SaveSettings" xml:space="preserve"><value>Guardar configuración</value></data>
 
+  <!-- Notification messages -->
+  <data name="Msg.ProfileUpdated" xml:space="preserve"><value>Perfil actualizado.</value></data>
+  <data name="Msg.ProfileUpdateFailed" xml:space="preserve"><value>Error al actualizar el perfil.</value></data>
+  <data name="Msg.AvatarUploadFailed" xml:space="preserve"><value>Error al subir el avatar.</value></data>
+  <data name="Msg.PasswordChanged" xml:space="preserve"><value>Contraseña cambiada.</value></data>
+  <data name="Msg.PasswordChangeFailed" xml:space="preserve"><value>Error al cambiar la contraseña.</value></data>
+  <data name="Msg.SettingsSaved" xml:space="preserve"><value>Configuración guardada.</value></data>
+  <data name="Msg.SettingsSaveFailed" xml:space="preserve"><value>Error al actualizar la configuración.</value></data>
+  <data name="Msg.UnexpectedError" xml:space="preserve"><value>Ocurrió un error inesperado. Por favor intenta nuevamente.</value></data>
+  <data name="Msg.PasswordResetSuccess" xml:space="preserve"><value>Contraseña restablecida exitosamente.</value></data>
+  <data name="Msg.ResetFailed" xml:space="preserve"><value>Error al restablecer.</value></data>
+  <data name="Msg.LoginFailed" xml:space="preserve"><value>Error al iniciar sesión.</value></data>
+  <data name="Msg.Registered" xml:space="preserve"><value>¡Registrado!</value></data>
+  <data name="Msg.RegistrationFailed" xml:space="preserve"><value>Error al registrarse.</value></data>
+  <data name="Msg.StatusUpdated" xml:space="preserve"><value>Estado actualizado.</value></data>
+  <data name="Msg.StatusUpdateFailed" xml:space="preserve"><value>Error al actualizar el estado.</value></data>
+  <data name="Msg.UserDeleted" xml:space="preserve"><value>Usuario eliminado.</value></data>
+  <data name="Msg.UserDeleteFailed" xml:space="preserve"><value>Error al eliminar el usuario.</value></data>
+  <data name="Msg.UserCreated" xml:space="preserve"><value>Usuario creado.</value></data>
+  <data name="Msg.UserCreateFailed" xml:space="preserve"><value>Error al crear el usuario.</value></data>
+  <data name="Msg.UserUpdated" xml:space="preserve"><value>Usuario actualizado.</value></data>
+  <data name="Msg.UserUpdateFailed" xml:space="preserve"><value>Error al actualizar el usuario.</value></data>
+
   <!-- Validation (custom messages only — FluentValidation built-ins auto-translate) -->
   <data name="Validation.PasswordNeedsUppercase" xml:space="preserve"><value>La contraseña debe contener una letra mayúscula.</value></data>
   <data name="Validation.PasswordNeedsLowercase" xml:space="preserve"><value>La contraseña debe contener una letra minúscula.</value></data>
