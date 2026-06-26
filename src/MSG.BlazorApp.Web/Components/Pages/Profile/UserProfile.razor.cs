@@ -16,10 +16,13 @@ public partial class UserProfile
     private bool _loadError;
     private bool _savingProfile;
     private bool _savingPassword;
+    private bool _savingSettings;
+    private bool _settingsSaved;
     private IBrowserFile? _pendingAvatar;
 
     private readonly UpdateProfileRequest _profileModel = new();
     private readonly ChangePasswordRequest _passwordModel = new();
+    private readonly UpdateSettingsRequest _settingsModel = new();
 
     private DateTime? _birthDate
     {
@@ -55,6 +58,13 @@ public partial class UserProfile
         _profileModel.Address = _profile.Address;
         _profileModel.ZipCode = _profile.ZipCode;
         _profileModel.Country = _profile.Country;
+
+        if (_profile.Settings is not null)
+        {
+            _settingsModel.Theme = _profile.Settings.Theme;
+            _settingsModel.IsDarkMode = _profile.Settings.IsDarkMode;
+            _settingsModel.SnackbarPosition = _profile.Settings.SnackbarPosition;
+        }
     }
 
     private void OnAvatarFileSelected(IBrowserFile file) => _pendingAvatar = file;
@@ -121,6 +131,28 @@ public partial class UserProfile
         finally
         {
             _savingPassword = false;
+        }
+    }
+
+    private async Task HandleSaveSettings()
+    {
+        _savingSettings = true;
+        _settingsSaved = false;
+        try
+        {
+            var result = await ProfileService.UpdateSettingsAsync(CurrentUser.UserId!, _settingsModel);
+            if (result.Success)
+                _settingsSaved = true;
+            else
+                Notification.ShowErrors(result.Errors, result.Message ?? "Failed to update settings.");
+        }
+        catch (Exception)
+        {
+            Notification.ShowError("An unexpected error occurred. Please try again.");
+        }
+        finally
+        {
+            _savingSettings = false;
         }
     }
 }
