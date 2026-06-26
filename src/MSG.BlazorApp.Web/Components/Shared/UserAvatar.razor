@@ -1,0 +1,27 @@
+@inject AuthenticationStateProvider AuthStateProvider
+@inject NavigationManager Navigation
+
+<MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+    <ActivatorContent>
+        <MudAvatar Color="Color.Secondary" Size="Size.Small" Class="cursor-pointer">
+            @(_userName?.Substring(0, 1).ToUpper() ?? "?")
+        </MudAvatar>
+    </ActivatorContent>
+    <ChildContent>
+        <MudMenuItem Icon="@Icons.Material.Filled.Person">@_userName</MudMenuItem>
+        <MudDivider />
+        <MudMenuItem Icon="@Icons.Material.Filled.Logout" OnClick="Logout">Logout</MudMenuItem>
+    </ChildContent>
+</MudMenu>
+
+@code {
+    private string? _userName;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        _userName = auth.User.Identity?.Name;
+    }
+
+    private void Logout() => Navigation.NavigateTo("/logout", forceLoad: true);
+}

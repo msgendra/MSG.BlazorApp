@@ -1,10 +1,17 @@
-﻿@using System.Net.Http
+@using System.Net.Http
 @using System.Net.Http.Json
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.AspNetCore.Components.Web
-@using static Microsoft.AspNetCore.Components.Web.RenderMode
 @using Microsoft.AspNetCore.Components.Web.Virtualization
 @using Microsoft.JSInterop
-@using MSG.BlazorApp.Web
+@using MudBlazor
+@using Blazored.FluentValidation
 @using MSG.BlazorApp.Web.Components
+@using MSG.BlazorApp.Web.Components.Layout
+@using MSG.BlazorApp.Web.Components.Shared
+@using MSG.BlazorApp.Application.Interfaces
+@using MSG.BlazorApp.Contracts.Auth
+@using MSG.BlazorApp.Contracts.Users
+@using MSG.BlazorApp.Contracts.Common
