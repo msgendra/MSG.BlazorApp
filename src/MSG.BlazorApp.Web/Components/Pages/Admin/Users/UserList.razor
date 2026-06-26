@@ -1,0 +1,133 @@
+@page "/users"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Roles = "Admin,Manager")]
+@inject IUserService UserService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Users</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Users</MudText>
+
+<MudPaper Elevation="2" Class="pa-4">
+    <MudToolBar Gutters="false" Class="mb-3">
+        <MudTextField @bind-Value="_searchString"
+                      Placeholder="Search by name or email..."
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Style="max-width:320px" />
+        <MudSpacer />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="OpenCreateDialog">
+            New User
+        </MudButton>
+    </MudToolBar>
+
+    <MudTable Items="_users" Filter="FilterFunc" Dense="true" Hover="true" Loading="_loading">
+        <HeaderContent>
+            <MudTh>Name</MudTh>
+            <MudTh>Email</MudTh>
+            <MudTh>Role</MudTh>
+            <MudTh>Status</MudTh>
+            <MudTh>Actions</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>
+                <MudAvatar Size="Size.Small" Class="mr-2" Color="Color.Primary">
+                    @(context.FullName.Length > 0 ? context.FullName.Substring(0, 1).ToUpper() : "?")
+                </MudAvatar>
+                @context.FullName
+            </MudTd>
+            <MudTd>@context.Email</MudTd>
+            <MudTd>@string.Join(", ", context.Roles)</MudTd>
+            <MudTd>
+                <MudChip T="string" Size="Size.Small"
+                         Color="@(context.IsActive ? Color.Success : Color.Error)">
+                    @(context.IsActive ? "Active" : "Inactive")
+                </MudChip>
+            </MudTd>
+            <MudTd>
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
+                               OnClick="@(() => OpenEditDialog(context))" />
+                <MudIconButton Icon="@(context.IsActive ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
+                               Size="Size.Small"
+                               OnClick="@(() => ToggleActive(context))" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
+                               Color="Color.Error"
+                               OnClick="@(() => DeleteUser(context))" />
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private List<UserDto> _users = [];
+    private string _searchString = string.Empty;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync() => await LoadUsers();
+
+    private async Task LoadUsers()
+    {
+        _loading = true;
+        var result = await UserService.GetAllUsersAsync();
+        _users = result.Data ?? [];
+        _loading = false;
+    }
+
+    private bool FilterFunc(UserDto user) =>
+        string.IsNullOrWhiteSpace(_searchString) ||
+        user.FullName.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ||
+        user.Email.Contains(_searchString, StringComparison.OrdinalIgnoreCase);
+
+    private async Task OpenCreateDialog()
+    {
+        var dialog = await DialogService.ShowAsync<UserCreateDialog>("Create User");
+        var result = await dialog.Result;
+        if (result is { Canceled: false }) await LoadUsers();
+    }
+
+    private async Task OpenEditDialog(UserDto user)
+    {
+        var parameters = new DialogParameters<UserEditDialog> { { x => x.UserId, user.Id } };
+        var dialog = await DialogService.ShowAsync<UserEditDialog>("Edit User", parameters);
+        var result = await dialog.Result;
+        if (result is { Canceled: false }) await LoadUsers();
+    }
+
+    private async Task ToggleActive(UserDto user)
+    {
+        var result = await UserService.ToggleActiveAsync(user.Id);
+        if (result.Success)
+        {
+            Snackbar.Add(result.Message ?? "Status updated.", Severity.Success);
+            await LoadUsers();
+        }
+        else
+            Snackbar.Add(result.Message ?? "Failed.", Severity.Error);
+    }
+
+    private async Task DeleteUser(UserDto user)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Confirm Delete",
+            $"Delete user {user.FullName}? This cannot be undone.",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (confirmed == true)
+        {
+            var result = await UserService.DeleteUserAsync(user.Id);
+            if (result.Success)
+            {
+                Snackbar.Add(result.Message ?? "User deleted.", Severity.Success);
+                await LoadUsers();
+            }
+            else
+                Snackbar.Add(result.Message ?? "Failed.", Severity.Error);
+        }
+    }
+}

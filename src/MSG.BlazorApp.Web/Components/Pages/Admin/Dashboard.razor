@@ -1,0 +1,54 @@
+@page "/dashboard"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize]
+@inject IUserService UserService
+
+<PageTitle>Dashboard</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Dashboard</MudText>
+
+<MudGrid>
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Total Users</MudText>
+            <MudText Typo="Typo.h4">@_totalUsers</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Active Users</MudText>
+            <MudText Typo="Typo.h4">@_activeUsers</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Admins</MudText>
+            <MudText Typo="Typo.h4">@_adminCount</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="3">
+        <MudPaper Class="pa-4" Elevation="2">
+            <MudText Typo="Typo.subtitle2" Color="Color.Secondary">Inactive</MudText>
+            <MudText Typo="Typo.h4">@_inactiveUsers</MudText>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private int _totalUsers;
+    private int _activeUsers;
+    private int _adminCount;
+    private int _inactiveUsers;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await UserService.GetAllUsersAsync();
+        if (result.Success && result.Data is not null)
+        {
+            _totalUsers = result.Data.Count;
+            _activeUsers = result.Data.Count(u => u.IsActive);
+            _inactiveUsers = result.Data.Count(u => !u.IsActive);
+            _adminCount = result.Data.Count(u => u.Roles.Contains("Admin"));
+        }
+    }
+}
