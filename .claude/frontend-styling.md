@@ -1,0 +1,143 @@
+# Frontend Styling Rules (MudBlazor 9.x)
+
+## Required Providers — Every Layout
+All four MudBlazor providers must be present at the top of every layout component. Without them, dialogs, snackbars, and popovers silently fail.
+```razor
+@inherits LayoutComponentBase
+
+<MudThemeProvider />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+```
+
+## Layout Types
+| Layout | File | When to use |
+|---|---|---|
+| `AdminLayout` | `Components/Layout/AdminLayout.razor` | All authenticated admin pages |
+| `AuthLayout` | `Components/Layout/AuthLayout.razor` | Login, Register, ForgotPassword, ResetPassword |
+
+Override the default layout per page with `@layout AuthLayout`. Never set a global layout in `Routes.razor`.
+
+## AdminLayout Structure
+```razor
+<MudLayout>
+    <MudAppBar Elevation="1" Color="Color.Primary">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="DrawerToggle" />
+        <MudSpacer />
+        <UserAvatar />
+    </MudAppBar>
+    <MudDrawer @bind-Open="_drawerOpen" Variant="DrawerVariant.Responsive" Elevation="2" ClipMode="DrawerClipMode.Always">
+        <NavMenu />
+    </MudDrawer>
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-4 mb-4">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+```
+- Drawer variant: `DrawerVariant.Responsive` — collapses on mobile automatically.
+- Max content width: `MaxWidth.ExtraLarge`.
+
+## AuthLayout Structure
+Centered card layout, no AppBar or Drawer:
+```razor
+<MudContainer MaxWidth="MaxWidth.Small" Class="d-flex flex-column align-center justify-center" Style="min-height: 100vh;">
+    @Body
+</MudContainer>
+```
+Auth pages wrap content in `<MudPaper Class="pa-8 ma-4" Elevation="3" Style="min-width: 360px;">`.
+
+## Render Mode
+Per-page only — never global:
+```razor
+@rendermode @(new InteractiveServerRenderMode())
+```
+The shorthand `InteractiveServer` may not resolve in this project — always use the constructor form.
+Dialog components (`UserCreateDialog`, `UserEditDialog`) have **no** `@rendermode` — they inherit from the hosting page.
+
+## Forms & Validation
+Use `EditForm` + `FluentValidationValidator` (from Blazored.FluentValidation), **not** `MudForm`:
+```razor
+<EditForm Model="_model" OnValidSubmit="HandleSubmit">
+    <FluentValidationValidator />
+    <MudTextField @bind-Value="_model.Email" For="@(() => _model.Email)" ... />
+    <MudButton ButtonType="ButtonType.Submit" ...>Submit</MudButton>
+</EditForm>
+```
+- Always include `For="@(() => _model.Property)"` on every `MudTextField` to wire field-level validation messages.
+- Use `OnValidSubmit` — never `OnSubmit` (bypasses validation).
+
+## MudBlazor 9.x API Changes
+| Old (pre-9) | Current (9.x) |
+|---|---|
+| `ShowMessageBox(...)` | `ShowMessageBoxAsync(...)` |
+| `DisableGutters="true"` on `MudToolBar` | `Gutters="false"` |
+| `MudDialogInstance` (CascadingParameter) | `IMudDialogInstance` |
+| `@rendermode InteractiveServer` | `@rendermode @(new InteractiveServerRenderMode())` |
+
+## Dialogs
+```razor
+[CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+// Close with result
+MudDialog.Close(DialogResult.Ok(true));
+
+// Cancel
+MudDialog.Cancel();
+```
+Open a typed dialog from a page:
+```csharp
+var parameters = new DialogParameters<UserEditDialog> { { x => x.UserId, user.Id } };
+var dialog = await DialogService.ShowAsync<UserEditDialog>("Edit User", parameters);
+var result = await dialog.Result;
+if (result is { Canceled: false }) await Reload();
+```
+
+## Snackbar Feedback
+Use `ISnackbar` for all user-facing action feedback:
+```csharp
+Snackbar.Add("User created.", Severity.Success);
+Snackbar.Add(result.Message ?? "Operation failed.", Severity.Error);
+```
+Show individual errors from `result.Errors` when available; fall back to `result.Message` only if the list is empty.
+
+## Loading States
+Always reset loading flags in `try/finally` to prevent permanently locked buttons:
+```csharp
+_loading = true;
+try
+{
+    var result = await Service.DoSomethingAsync(model);
+    // handle result
+}
+finally
+{
+    _loading = false;
+}
+```
+
+## Tables
+```razor
+<MudTable Items="_items" Filter="FilterFunc" Dense="true" Hover="true" Loading="_loading">
+    <HeaderContent>...</HeaderContent>
+    <RowTemplate>...</RowTemplate>
+</MudTable>
+```
+Client-side filter function:
+```csharp
+private bool FilterFunc(UserDto u) =>
+    string.IsNullOrWhiteSpace(_search) ||
+    (u.FullName?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true) ||
+    (u.Email?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true);
+```
+Always use null-safe `?.Contains(...) == true` — DTO string fields may be null.
+
+## Navigation
+- Post-login redirect: `Navigation.NavigateTo(returnUrl ?? "/dashboard", forceLoad: true)` — `forceLoad: true` forces the server to issue a new auth cookie.
+- Logout: `Navigation.NavigateTo("/logout", forceLoad: true)` — full reload clears server-side auth state.
+- Redirect to login (unauthorized): `Navigation.NavigateTo($"/login?returnUrl=...", forceLoad: false)` — client-side navigation is sufficient here.
+
+## Icons
+Use `Icons.Material.Filled.*` consistently. Do not mix Outlined and Filled within the same component.
