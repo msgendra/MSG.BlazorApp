@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using MudBlazor;
@@ -25,9 +24,7 @@ public partial class AdminLayout
         var auth = await AuthState;
         var json = auth.User.FindFirstValue(AppClaimTypes.UserSettings);
 
-        var settings = json is not null
-            ? JsonSerializer.Deserialize<UserSettingsDto>(json) ?? new UserSettingsDto()
-            : new UserSettingsDto();
+        var settings = UserSettingsSerializer.Deserialize(json);
 
         (_theme, _isDarkMode) = AppThemes.Resolve(settings.Theme, settings.IsDarkMode);
         Snackbar.Configuration.PositionClass = settings.SnackbarPosition.ToPositionClass();

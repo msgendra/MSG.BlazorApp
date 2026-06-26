@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -229,8 +228,9 @@ public class ProfileServiceTests
         result.Success.Should().BeTrue();
         result.Message.Should().Be("Settings updated.");
         user.UserSettings.Should().NotBeNull();
-        var saved = JsonSerializer.Deserialize<UserSettingsDto>(user.UserSettings!);
-        saved!.Theme.Should().Be(ThemePreference.Teal);
+        user.UserSettings.Should().Contain("\"Teal\"");
+        var saved = UserSettingsSerializer.Deserialize(user.UserSettings);
+        saved.Theme.Should().Be(ThemePreference.Teal);
         saved.IsDarkMode.Should().BeTrue();
         saved.SnackbarPosition.Should().Be(SnackbarPosition.BottomLeft);
     }

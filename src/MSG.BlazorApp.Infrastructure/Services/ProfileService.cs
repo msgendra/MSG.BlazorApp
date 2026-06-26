@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using MSG.BlazorApp.Application.Interfaces;
@@ -125,7 +124,7 @@ public class ProfileService : IProfileService
             SnackbarPosition = request.SnackbarPosition
         };
 
-        user.UserSettings = JsonSerializer.Serialize(dto);
+        user.UserSettings = UserSettingsSerializer.Serialize(dto);
 
         var result = await _userManager.UpdateAsync(user);
         return result.Succeeded
@@ -149,7 +148,7 @@ public class ProfileService : IProfileService
         Roles = roles.ToList(),
         CreatedAt = user.CreatedAt,
         Settings = user.UserSettings is not null
-            ? JsonSerializer.Deserialize<UserSettingsDto>(user.UserSettings)
+            ? UserSettingsSerializer.Deserialize(user.UserSettings)
             : null
     };
 }

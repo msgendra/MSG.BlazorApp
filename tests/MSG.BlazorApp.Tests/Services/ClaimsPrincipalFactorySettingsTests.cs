@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
@@ -49,15 +48,15 @@ public class ClaimsPrincipalFactorySettingsTests
         {
             Id = "1",
             UserName = "test@example.com",
-            UserSettings = JsonSerializer.Serialize(settings)
+            UserSettings = UserSettingsSerializer.Serialize(settings)
         };
 
         var principal = await _sut.CreateAsync(user);
 
         var json = principal.FindFirstValue(AppClaimTypes.UserSettings);
         json.Should().NotBeNull();
-        var deserialized = JsonSerializer.Deserialize<UserSettingsDto>(json!);
-        deserialized!.Theme.Should().Be(ThemePreference.Rose);
+        var deserialized = UserSettingsSerializer.Deserialize(json);
+        deserialized.Theme.Should().Be(ThemePreference.Rose);
         deserialized.IsDarkMode.Should().BeTrue();
         deserialized.SnackbarPosition.Should().Be(SnackbarPosition.BottomRight);
     }
@@ -76,9 +75,26 @@ public class ClaimsPrincipalFactorySettingsTests
 
         var json = principal.FindFirstValue(AppClaimTypes.UserSettings);
         json.Should().NotBeNull();
-        var deserialized = JsonSerializer.Deserialize<UserSettingsDto>(json!);
-        deserialized!.Theme.Should().Be(ThemePreference.Indigo);
+        var deserialized = UserSettingsSerializer.Deserialize(json);
+        deserialized.Theme.Should().Be(ThemePreference.Indigo);
         deserialized.IsDarkMode.Should().BeFalse();
         deserialized.SnackbarPosition.Should().Be(SnackbarPosition.TopRight);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithCorruptUserSettings_AddsDefaultSettingsClaim()
+    {
+        var user = new ApplicationUser { Id = "u1", UserName = "u1", UserSettings = "NOT_VALID_JSON{{{" };
+        _userManager.Setup(m => m.GetRolesAsync(user)).ReturnsAsync([]);
+        _userManager.Setup(m => m.GetClaimsAsync(user)).ReturnsAsync([]);
+
+        var principal = await _sut.CreateAsync(user);
+
+        var json = principal.FindFirstValue(AppClaimTypes.UserSettings);
+        json.Should().NotBeNull();
+        var settings = UserSettingsSerializer.Deserialize(json);
+        settings.Theme.Should().Be(ThemePreference.Indigo);
+        settings.SnackbarPosition.Should().Be(SnackbarPosition.TopRight);
+        settings.IsDarkMode.Should().BeFalse();
     }
 }
