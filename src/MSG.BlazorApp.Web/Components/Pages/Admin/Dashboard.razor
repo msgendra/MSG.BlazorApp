@@ -1,7 +1,6 @@
 @page "/dashboard"
 @rendermode @(new InteractiveServerRenderMode())
 @attribute [Authorize]
-@inject IUserService UserService
 
 <PageTitle>Dashboard</PageTitle>
 
@@ -33,22 +32,3 @@
         </MudPaper>
     </MudItem>
 </MudGrid>
-
-@code {
-    private int _totalUsers;
-    private int _activeUsers;
-    private int _adminCount;
-    private int _inactiveUsers;
-
-    protected override async Task OnInitializedAsync()
-    {
-        var result = await UserService.GetAllUsersAsync();
-        if (result.Success && result.Data is not null)
-        {
-            _totalUsers = result.Data.Count;
-            _activeUsers = result.Data.Count(u => u.IsActive);
-            _inactiveUsers = result.Data.Count(u => !u.IsActive);
-            _adminCount = result.Data.Count(u => u.Roles.Contains("Admin"));
-        }
-    }
-}

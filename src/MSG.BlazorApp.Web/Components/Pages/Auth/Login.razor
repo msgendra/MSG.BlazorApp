@@ -1,13 +1,6 @@
 @page "/login"
 @rendermode @(new InteractiveServerRenderMode())
 @layout AuthLayout
-@using Microsoft.AspNetCore.DataProtection
-@inject IAuthService AuthService
-@inject INotificationService Notification
-@inject IDataProtectionProvider DataProtectionProvider
-@inject IJSRuntime JS
-@inject IConfiguration Configuration
-@inject IWebHostEnvironment Env
 
 <PageTitle>Login</PageTitle>
 
@@ -60,51 +53,3 @@
     <input type="hidden" id="perform-login-token" name="token" />
     <input type="hidden" id="perform-login-returnUrl" name="returnUrl" />
 </form>
-
-@code {
-    private readonly LoginRequest _model = new();
-    private bool _loading;
-    private bool _showPassword;
-
-    [SupplyParameterFromQuery]
-    private string? ReturnUrl { get; set; }
-
-    [SupplyParameterFromQuery]
-    private string? Error { get; set; }
-
-    protected override void OnInitialized()
-    {
-        if (Env.IsDevelopment())
-        {
-            _model.Email = Configuration["Seed:AdminEmail"] ?? string.Empty;
-            _model.Password = Configuration["Seed:AdminPassword"] ?? string.Empty;
-        }
-    }
-
-    private async Task HandleLogin()
-    {
-        _loading = true;
-        try
-        {
-            var result = await AuthService.ValidateCredentialsAsync(_model);
-            if (result.Success)
-            {
-                var protector = DataProtectionProvider.CreateProtector("LoginToken").ToTimeLimitedDataProtector();
-                var token = protector.Protect($"{result.Data}:{_model.RememberMe}", DateTimeOffset.UtcNow.AddMinutes(2));
-                await JS.InvokeVoidAsync("submitLoginForm", token, ReturnUrl ?? "/dashboard");
-            }
-            else
-            {
-                Notification.ShowError(result.Message ?? "Login failed.");
-            }
-        }
-        catch
-        {
-            Notification.ShowError("An unexpected error occurred. Please try again.");
-        }
-        finally
-        {
-            _loading = false;
-        }
-    }
-}

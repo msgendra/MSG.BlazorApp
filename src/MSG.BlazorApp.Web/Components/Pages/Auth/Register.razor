@@ -1,12 +1,8 @@
 @page "/register"
 @rendermode @(new InteractiveServerRenderMode())
 @layout AuthLayout
-@inject IAuthService AuthService
-@inject NavigationManager Navigation
-@inject INotificationService Notification
 
 <PageTitle>Register</PageTitle>
-
 <MudSnackbarProvider />
 
 <MudPaper Class="pa-8 ma-4" Elevation="3" Style="min-width: 380px;">
@@ -46,25 +42,3 @@
     <MudDivider Class="my-4" />
     <MudLink Href="/login">Already have an account? Sign in</MudLink>
 </MudPaper>
-
-@code {
-    private readonly RegisterRequest _model = new();
-    private bool _loading;
-
-    private async Task HandleRegister()
-    {
-        _loading = true;
-        var result = await AuthService.RegisterAsync(_model);
-        _loading = false;
-
-        if (result.Success)
-        {
-            Notification.ShowSuccess(result.Message ?? "Registered!");
-            Navigation.NavigateTo("/login");
-        }
-        else
-        {
-            Notification.ShowErrors(result.Errors, result.Message ?? "Registration failed.");
-        }
-    }
-}
