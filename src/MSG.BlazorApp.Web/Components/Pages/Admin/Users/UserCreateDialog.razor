@@ -67,20 +67,25 @@
     private async Task HandleCreate()
     {
         _loading = true;
-        var result = await UserService.CreateUserAsync(_model);
-        _loading = false;
-
-        if (result.Success)
+        try
         {
-            Snackbar.Add(result.Message ?? "User created.", Severity.Success);
-            MudDialog.Close(DialogResult.Ok(true));
+            var result = await UserService.CreateUserAsync(_model);
+            if (result.Success)
+            {
+                Snackbar.Add(result.Message ?? "User created.", Severity.Success);
+                MudDialog.Close(DialogResult.Ok(true));
+            }
+            else
+            {
+                foreach (var error in result.Errors)
+                    Snackbar.Add(error, Severity.Error);
+                if (!result.Errors.Any())
+                    Snackbar.Add(result.Message ?? "Failed.", Severity.Error);
+            }
         }
-        else
+        finally
         {
-            foreach (var error in result.Errors)
-                Snackbar.Add(error, Severity.Error);
-            if (!result.Errors.Any())
-                Snackbar.Add(result.Message ?? "Failed.", Severity.Error);
+            _loading = false;
         }
     }
 

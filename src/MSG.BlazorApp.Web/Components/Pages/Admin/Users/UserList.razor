@@ -38,7 +38,7 @@
         <RowTemplate>
             <MudTd>
                 <MudAvatar Size="Size.Small" Class="mr-2" Color="Color.Primary">
-                    @(context.FullName.Length > 0 ? context.FullName.Substring(0, 1).ToUpper() : "?")
+                    @(context.FullName?.Length > 0 ? context.FullName.Substring(0, 1).ToUpper() : "?")
                 </MudAvatar>
                 @context.FullName
             </MudTd>
@@ -82,7 +82,7 @@
     private bool FilterFunc(UserDto user) =>
         string.IsNullOrWhiteSpace(_searchString) ||
         user.FullName.Contains(_searchString, StringComparison.OrdinalIgnoreCase) ||
-        user.Email.Contains(_searchString, StringComparison.OrdinalIgnoreCase);
+        (user.Email?.Contains(_searchString, StringComparison.OrdinalIgnoreCase) == true);
 
     private async Task OpenCreateDialog()
     {
