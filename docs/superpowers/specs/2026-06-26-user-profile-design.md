@@ -61,7 +61,13 @@ ConfirmNewPassword (required, must equal NewPassword)
 Task<ServiceResult<ProfileDto>>  GetProfileAsync(string userId);
 Task<ServiceResult>              UpdateProfileAsync(string userId, UpdateProfileRequest request);
 Task<ServiceResult>              ChangePasswordAsync(string userId, ChangePasswordRequest request);
-Task<ServiceResult<string>>      UpdateAvatarAsync(string userId, IBrowserFile file);
+Task<ServiceResult<string>>      UpdateAvatarAsync(string userId, Stream imageStream, string fileName, string contentType);
+```
+
+`IBrowserFile` is a Blazor-specific type and must not appear on an Application-layer interface. The Web code-behind extracts the stream before calling the service:
+```csharp
+using var stream = _pendingAvatar.OpenReadStream(maxAllowedSize: 2 * 1024 * 1024);
+await ProfileService.UpdateAvatarAsync(userId, stream, _pendingAvatar.Name, _pendingAvatar.ContentType);
 ```
 
 All methods return `ServiceResult` / `ServiceResult<T>`. No exceptions reach the UI.
@@ -73,10 +79,10 @@ All methods return `ServiceResult` / `ServiceResult<T>`. No exceptions reach the
 - **`GetProfileAsync`**: `UserManager.FindByIdAsync` → map to `ProfileDto`. Returns `Fail` if user not found.
 - **`UpdateProfileAsync`**: find user, update personal fields, call `UserManager.UpdateAsync`. Returns Identity errors on failure.
 - **`ChangePasswordAsync`**: `UserManager.ChangePasswordAsync(user, currentPassword, newPassword)`. Wrong current password surfaces as an `IdentityResult` error via `ServiceResult.Errors`.
-- **`UpdateAvatarAsync`**:
-  1. Validate file: max 2 MB, accepted extensions `.jpg .jpeg .png .webp`.
+- **`UpdateAvatarAsync`**: accepts `Stream imageStream, string fileName, string contentType` (no Blazor types in this layer).
+  1. Validate: `contentType` must be one of `image/jpeg`, `image/png`, `image/webp`; derive extension from `fileName`.
   2. Determine save path: `{wwwroot}/uploads/avatars/{userId}{ext}`.
-  3. Write stream to disk (overwrite if exists).
+  3. Write stream to disk (overwrite if exists). Stream is already size-capped by the caller's `OpenReadStream(maxAllowedSize: 2MB)`.
   4. Update `ApplicationUser.Avatar` with relative URL `/uploads/avatars/{userId}{ext}`.
   5. Returns the URL as `ServiceResult<string>`.
   - Uses `IWebHostEnvironment` to resolve `wwwroot`. No HTTP endpoint needed (Blazor Server runs server-side).
