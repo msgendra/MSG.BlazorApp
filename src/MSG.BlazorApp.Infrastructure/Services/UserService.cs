@@ -1,0 +1,127 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.Common;
+using MSG.BlazorApp.Contracts.Users;
+using MSG.BlazorApp.Domain.Entities;
+
+namespace MSG.BlazorApp.Infrastructure.Services;
+
+public class UserService : IUserService
+{
+    private readonly UserManager<ApplicationUser> _userManager;
+
+    public UserService(UserManager<ApplicationUser> userManager)
+    {
+        _userManager = userManager;
+    }
+
+    public async Task<ServiceResult<List<UserDto>>> GetAllUsersAsync()
+    {
+        var users = await _userManager.Users.ToListAsync();
+        var dtos = new List<UserDto>();
+        foreach (var user in users)
+        {
+            var roles = await _userManager.GetRolesAsync(user);
+            dtos.Add(MapToDto(user, roles));
+        }
+        return ServiceResult<List<UserDto>>.Ok(dtos);
+    }
+
+    public async Task<ServiceResult<UserDto>> GetUserByIdAsync(string id)
+    {
+        var user = await _userManager.FindByIdAsync(id);
+        if (user is null)
+            return ServiceResult<UserDto>.Fail("User not found.");
+
+        var roles = await _userManager.GetRolesAsync(user);
+        return ServiceResult<UserDto>.Ok(MapToDto(user, roles));
+    }
+
+    public async Task<ServiceResult> CreateUserAsync(CreateUserRequest request)
+    {
+        var existing = await _userManager.FindByEmailAsync(request.Email);
+        if (existing is not null)
+            return ServiceResult.Fail("Email already in use.");
+
+        var user = new ApplicationUser
+        {
+            UserName = request.Email,
+            Email = request.Email,
+            FirstName = request.FirstName,
+            LastName = request.LastName,
+            EmailConfirmed = true,
+            IsActive = true
+        };
+
+        var result = await _userManager.CreateAsync(user, request.Password);
+        if (!result.Succeeded)
+            return ServiceResult.Fail("Failed to create user.", result.Errors.Select(e => e.Description));
+
+        await _userManager.AddToRoleAsync(user, request.Role);
+        return ServiceResult.Ok("User created.");
+    }
+
+    public async Task<ServiceResult> UpdateUserAsync(UpdateUserRequest request)
+    {
+        var user = await _userManager.FindByIdAsync(request.Id);
+        if (user is null)
+            return ServiceResult.Fail("User not found.");
+
+        user.FirstName = request.FirstName;
+        user.LastName = request.LastName;
+        user.Email = request.Email;
+        user.UserName = request.Email;
+        user.Address = request.Address;
+        user.ZipCode = request.ZipCode;
+        user.Country = request.Country;
+        user.BirthDate = request.BirthDate;
+        user.IsActive = request.IsActive;
+
+        var updateResult = await _userManager.UpdateAsync(user);
+        if (!updateResult.Succeeded)
+            return ServiceResult.Fail("Failed to update user.", updateResult.Errors.Select(e => e.Description));
+
+        var currentRoles = await _userManager.GetRolesAsync(user);
+        await _userManager.RemoveFromRolesAsync(user, currentRoles);
+        await _userManager.AddToRoleAsync(user, request.Role);
+
+        return ServiceResult.Ok("User updated.");
+    }
+
+    public async Task<ServiceResult> DeleteUserAsync(string id)
+    {
+        var user = await _userManager.FindByIdAsync(id);
+        if (user is null)
+            return ServiceResult.Fail("User not found.");
+
+        var result = await _userManager.DeleteAsync(user);
+        if (!result.Succeeded)
+            return ServiceResult.Fail("Failed to delete user.", result.Errors.Select(e => e.Description));
+
+        return ServiceResult.Ok("User deleted.");
+    }
+
+    public async Task<ServiceResult> ToggleActiveAsync(string id)
+    {
+        var user = await _userManager.FindByIdAsync(id);
+        if (user is null)
+            return ServiceResult.Fail("User not found.");
+
+        user.IsActive = !user.IsActive;
+        await _userManager.UpdateAsync(user);
+        return ServiceResult.Ok(user.IsActive ? "User activated." : "User deactivated.");
+    }
+
+    private static UserDto MapToDto(ApplicationUser user, IList<string> roles) => new()
+    {
+        Id = user.Id,
+        Email = user.Email ?? string.Empty,
+        FirstName = user.FirstName,
+        LastName = user.LastName,
+        Avatar = user.Avatar,
+        IsActive = user.IsActive,
+        Roles = roles.ToList(),
+        CreatedAt = user.CreatedAt
+    };
+}

@@ -1,0 +1,93 @@
+using Microsoft.AspNetCore.Identity;
+using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.Auth;
+using MSG.BlazorApp.Contracts.Common;
+using MSG.BlazorApp.Domain.Entities;
+
+namespace MSG.BlazorApp.Infrastructure.Services;
+
+public class AuthService : IAuthService
+{
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly IEmailSender _emailSender;
+
+    public AuthService(
+        UserManager<ApplicationUser> userManager,
+        SignInManager<ApplicationUser> signInManager,
+        IEmailSender emailSender)
+    {
+        _userManager = userManager;
+        _signInManager = signInManager;
+        _emailSender = emailSender;
+    }
+
+    public async Task<ServiceResult> LoginAsync(LoginRequest request)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email);
+        if (user is null || !user.IsActive)
+            return ServiceResult.Fail("Invalid email or password.");
+
+        var result = await _signInManager.PasswordSignInAsync(
+            user, request.Password, request.RememberMe, lockoutOnFailure: true);
+
+        if (result.Succeeded)
+            return ServiceResult.Ok();
+
+        if (result.IsLockedOut)
+            return ServiceResult.Fail("Account is locked. Try again later.");
+
+        return ServiceResult.Fail("Invalid email or password.");
+    }
+
+    public async Task<ServiceResult> RegisterAsync(RegisterRequest request)
+    {
+        var existing = await _userManager.FindByEmailAsync(request.Email);
+        if (existing is not null)
+            return ServiceResult.Fail("Email already in use.");
+
+        var user = new ApplicationUser
+        {
+            UserName = request.Email,
+            Email = request.Email,
+            FirstName = request.FirstName,
+            LastName = request.LastName
+        };
+
+        var result = await _userManager.CreateAsync(user, request.Password);
+        if (!result.Succeeded)
+            return ServiceResult.Fail("Registration failed.", result.Errors.Select(e => e.Description));
+
+        await _userManager.AddToRoleAsync(user, "User");
+        return ServiceResult.Ok("Registration successful.");
+    }
+
+    public async Task<ServiceResult> ForgotPasswordAsync(ForgotPasswordRequest request)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email);
+        if (user is null)
+            return ServiceResult.Ok("If an account exists, a reset link has been sent.");
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var resetLink = $"https://localhost/reset-password?email={Uri.EscapeDataString(request.Email)}&token={Uri.EscapeDataString(token)}";
+        await _emailSender.SendEmailAsync(request.Email, "Reset your password", $"Click here: {resetLink}");
+
+        return ServiceResult.Ok("If an account exists, a reset link has been sent.");
+    }
+
+    public async Task<ServiceResult> ResetPasswordAsync(ResetPasswordRequest request)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email);
+        if (user is null)
+            return ServiceResult.Fail("Invalid request.");
+
+        var result = await _userManager.ResetPasswordAsync(user, request.Token, request.NewPassword);
+        if (!result.Succeeded)
+            return ServiceResult.Fail("Password reset failed.", result.Errors.Select(e => e.Description));
+
+        return ServiceResult.Ok("Password reset successful.");
+    }
+
+    public async Task LogoutAsync() =>
+        await _signInManager.SignOutAsync();
+}
