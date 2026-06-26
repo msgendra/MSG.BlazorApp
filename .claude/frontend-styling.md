@@ -1,15 +1,26 @@
 # Frontend Styling Rules (MudBlazor 9.x)
 
-## Required Providers — Every Layout
-All four MudBlazor providers must be present at the top of every layout component. Without them, dialogs, snackbars, and popovers silently fail.
-```razor
-@inherits LayoutComponentBase
+## MudBlazor Providers — Placement Rules
+Provider placement depends on whether the layout is **stateful** (interactive circuit) or **stateless** (SSR shell).
 
+**Stateful layout** (`AdminLayout` — has `@code` with `_drawerOpen`): Blazor renders it in the interactive circuit, so providers placed here share the same DI scope as all admin pages. Keep all four providers in the layout:
+```razor
 <MudThemeProvider />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 ```
+
+**Stateless layout** (`AuthLayout` — no `@code`): Blazor renders it as a pure SSR shell. Its providers subscribe to the request-scoped DI instance, not the interactive circuit scope. Any `ISnackbar` call from an interactive page will target a *different* instance → snackbar silently does nothing.
+
+Fix: `AuthLayout` keeps only `<MudThemeProvider />`. Each interactive auth page that needs snackbar adds `<MudSnackbarProvider />` at the top of its own markup:
+```razor
+{{!-- Login.razor / Register.razor / ResetPassword.razor --}}
+<MudSnackbarProvider />
+<MudPaper ...>...</MudPaper>
+```
+
+Do **not** add `MudPopoverProvider`, `MudDialogProvider`, or `MudSnackbarProvider` to `AuthLayout` — they will not reach interactive components.
 
 ## Layout Types
 | Layout | File | When to use |
@@ -57,6 +68,13 @@ Per-page only — never global:
 The shorthand `InteractiveServer` may not resolve in this project — always use the constructor form.
 Dialog components (`UserCreateDialog`, `UserEditDialog`) have **no** `@rendermode` — they inherit from the hosting page.
 
+## Razor File Structure
+Every Razor component with any logic must be split into two files:
+- `MyPage.razor` — page/layout directives (`@page`, `@rendermode`, `@layout`, `@attribute`) and HTML markup only. No `@inject`. No `@code`.
+- `MyPage.razor.cs` — `partial class` with `[Inject]` properties, fields, lifecycle methods, and event handlers.
+
+See the code-behind pattern section in `dotnet-architecture.md` for namespace and `using` rules.
+
 ## Forms & Validation
 Use `EditForm` + `FluentValidationValidator` (from Blazored.FluentValidation), **not** `MudForm`:
 ```razor
@@ -96,10 +114,14 @@ if (result is { Canceled: false }) await Reload();
 ```
 
 ## Snackbar Feedback
-Use `ISnackbar` for all user-facing action feedback:
+Use `INotificationService` (project wrapper around `ISnackbar`) — never inject `ISnackbar` directly:
 ```csharp
-Snackbar.Add("User created.", Severity.Success);
-Snackbar.Add(result.Message ?? "Operation failed.", Severity.Error);
+[Inject] private INotificationService Notification { get; set; } = default!;
+
+// In handlers:
+Notification.ShowSuccess(result.Message ?? "User created.");
+Notification.ShowError(result.Message ?? "Operation failed.");
+Notification.ShowErrors(result.Errors, result.Message ?? "Validation failed.");
 ```
 Show individual errors from `result.Errors` when available; fall back to `result.Message` only if the list is empty.
 

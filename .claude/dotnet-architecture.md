@@ -26,13 +26,19 @@ Never reference a outer layer from an inner one. Domain has zero infrastructure 
 ## Dependency Injection Pattern
 Each layer registers itself via a single extension method:
 ```csharp
+// Web (Serilog, MudBlazor, NotificationService, RazorComponents)
+builder.AddWebServices();          // WebApplicationBuilder overload
+
 // Application
 services.AddApplicationServices();
 
 // Infrastructure
 services.AddInfrastructureServices(configuration);
 ```
-`Program.cs` calls both — nothing else. Never register cross-layer services inside a library.
+`Program.cs` calls all three — nothing else. Never register cross-layer services inside a library.
+
+Web-layer registrations live in `src/MSG.BlazorApp.Web/Extensions/WebServiceExtensions.cs`.
+Endpoint mappings (`/auth/perform-login`, `MapRazorComponents`) live in `src/MSG.BlazorApp.Web/Extensions/WebEndpointExtensions.cs` — call `app.MapWebEndpoints()` in `Program.cs`.
 
 ## Service Lifetime
 - **Scoped** for all application services (`IAuthService`, `IUserService`, `IRoleService`, `ICurrentUserService`, `IEmailSender`).
@@ -81,6 +87,37 @@ Do **not** add `Microsoft.AspNetCore.Identity.EntityFrameworkCore` to `Domain` �
 - Configure via `ToTable()` in `OnModelCreating`, not data annotations.
 - Migrations command: `dotnet ef migrations add <Name> --project src/MSG.BlazorApp.Infrastructure --startup-project src/MSG.BlazorApp.Web`
 
+## Code-Behind Pattern
+Every Razor component with logic must have a `.razor.cs` partial class. No `@code` blocks in `.razor` files.
+
+```
+Login.razor          ← directives + markup only (no @inject, no @code)
+Login.razor.cs       ← partial class with [Inject] properties, fields, lifecycle, handlers
+```
+
+Rules:
+- Class name matches the component name; namespace matches the folder path under the root namespace `MSG.BlazorApp.Web`.
+- Use `[Inject]` attributes (private properties) — **never** `@inject` directives in the `.razor` file.
+- `[Parameter]` must be `public`. `[CascadingParameter]` and `[SupplyParameterFromQuery]` may be `private`.
+- `_Imports.razor` `@using` statements do **not** apply to `.razor.cs` — add explicit C# `using` statements.
+- Key namespaces not in implicit usings that must be added: `Microsoft.AspNetCore.Components` (for `[Inject]`, `[Parameter]`, `NavigationManager`, `[SupplyParameterFromQuery]`), `Microsoft.JSInterop` (for `IJSRuntime`), `MudBlazor` (for dialog/snackbar types).
+
+```csharp
+namespace MSG.BlazorApp.Web.Components.Pages.Auth;
+
+public partial class Login
+{
+    [Inject] private IAuthService AuthService { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+
+    private bool _loading;
+
+    private async Task HandleLogin() { ... }
+}
+```
+
 ## Configuration Access
 Inject `IConfiguration` into services only at the Infrastructure or Web layer. Domain and Application must not reference `IConfiguration`.
 ```csharp
@@ -89,6 +126,19 @@ public class MyService(IConfiguration config)
     var value = config["Section:Key"];
 }
 ```
+
+## Feature Flags
+Feature toggles live under the `Features` section in `appsettings.json`:
+```json
+"Features": {
+  "EnableRegistration": true
+}
+```
+Read in a code-behind via the already-injected `IConfiguration`:
+```csharp
+_registerEnabled = Configuration.GetValue<bool>("Features:EnableRegistration");
+```
+Use `OnInitialized` / `OnInitializedAsync` to act on flags (e.g., redirect away from a disabled page).
 
 ## Logging
 Serilog two-stage bootstrap — always:
