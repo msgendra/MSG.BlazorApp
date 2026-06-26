@@ -1,19 +1,20 @@
 using FluentValidation;
+using Microsoft.Extensions.Localization;
 using MSG.BlazorApp.Contracts.Auth;
+using MSG.BlazorApp.Contracts.Localization;
 
 namespace MSG.BlazorApp.Application.Validators;
 
 public class ResetPasswordRequestValidator : AbstractValidator<ResetPasswordRequest>
 {
-    public ResetPasswordRequestValidator()
+    public ResetPasswordRequestValidator(IStringLocalizer<SharedResource> localizer)
     {
         RuleFor(x => x.NewPassword)
-            .NotEmpty().WithMessage("Password is required.")
-            .MinimumLength(8).WithMessage("Password must be at least 8 characters.")
-            .Matches("[A-Z]").WithMessage("Password must contain an uppercase letter.")
-            .Matches("[0-9]").WithMessage("Password must contain a digit.");
-
+            .NotEmpty()
+            .MinimumLength(8)
+            .Matches("[A-Z]").WithMessage(x => localizer["Validation.PasswordNeedsUppercase"])
+            .Matches("[0-9]").WithMessage(x => localizer["Validation.PasswordNeedsDigit"]);
         RuleFor(x => x.ConfirmPassword)
-            .Equal(x => x.NewPassword).WithMessage("Passwords do not match.");
+            .Equal(x => x.NewPassword).WithMessage(x => localizer["Validation.PasswordsMustMatch"]);
     }
 }

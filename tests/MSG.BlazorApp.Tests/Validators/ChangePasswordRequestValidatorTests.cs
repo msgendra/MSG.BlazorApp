@@ -1,12 +1,13 @@
 using FluentValidation.TestHelper;
 using MSG.BlazorApp.Application.Validators;
 using MSG.BlazorApp.Contracts.Users;
+using MSG.BlazorApp.Tests.Helpers;
 
 namespace MSG.BlazorApp.Tests.Validators;
 
 public class ChangePasswordRequestValidatorTests
 {
-    private readonly ChangePasswordRequestValidator _sut = new();
+    private readonly ChangePasswordRequestValidator _sut = new(MockHelpers.CreateLocalizer());
 
     private static ChangePasswordRequest Valid() => new()
     {

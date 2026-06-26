@@ -1,12 +1,13 @@
 using FluentValidation.TestHelper;
 using MSG.BlazorApp.Application.Validators;
 using MSG.BlazorApp.Contracts.Users;
+using MSG.BlazorApp.Tests.Helpers;
 
 namespace MSG.BlazorApp.Tests.Validators;
 
 public class UpdateProfileRequestValidatorTests
 {
-    private readonly UpdateProfileRequestValidator _sut = new();
+    private readonly UpdateProfileRequestValidator _sut = new(MockHelpers.CreateLocalizer());
 
     [Fact]
     public void Valid_MinimalRequest_Passes()
