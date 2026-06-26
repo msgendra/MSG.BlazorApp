@@ -139,5 +139,13 @@ Always use null-safe `?.Contains(...) == true` — DTO string fields may be null
 - Logout: `Navigation.NavigateTo("/logout", forceLoad: true)` — full reload clears server-side auth state.
 - Redirect to login (unauthorized): `Navigation.NavigateTo($"/login?returnUrl=...", forceLoad: false)` — client-side navigation is sufficient here.
 
+## Avatar
+`ApplicationUser.Avatar` is stored as `string?` (a URL or file path), never as `byte[]`. Display the first letter of the user's name as a fallback when `Avatar` is null:
+```razor
+<MudAvatar Color="Color.Primary">
+    @(user.FullName?.Substring(0, 1).ToUpper() ?? "?")
+</MudAvatar>
+```
+
 ## Icons
 Use `Icons.Material.Filled.*` consistently. Do not mix Outlined and Filled within the same component.

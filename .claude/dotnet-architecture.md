@@ -1,5 +1,10 @@
 # .NET Architecture Rules
 
+## Project
+- Solution file: `MSG.BlazorApp.slnx`
+- Default admin: `admin@msgapp.com` / `Admin@123456` (override via `Seed` section in appsettings.json)
+- Roles: `Admin`, `Manager`, `User` — seeded on startup by `SeedDataService`
+
 ## Solution Structure
 Clean Architecture — strict dependency flow:
 ```

@@ -42,9 +42,8 @@ Email: admin@msgapp.com | Password: Admin@123456 (configurable under Seed in app
 - `IMudDialogInstance` for dialog CascadingParameter
 
 ## Memory & Rules
-All project rules and knowledge are indexed in `.claude/MEMORY.md`.
-Read it at the start of any session to find the relevant rule file before making decisions.
-- `.claude/dotnet-architecture.md` — architecture, DI, patterns
+All project rules and knowledge are in `.claude/`. Read `.claude/MEMORY.md` at the start of any session to find the relevant rule file before making decisions.
+- `.claude/dotnet-architecture.md` — project info, architecture, DI, patterns
 - `.claude/frontend-styling.md` — MudBlazor components and conventions
 - `.claude/data-privacy.md` — secrets, security, data protection
 
