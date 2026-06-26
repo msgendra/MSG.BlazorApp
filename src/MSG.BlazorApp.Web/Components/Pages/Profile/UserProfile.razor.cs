@@ -18,7 +18,6 @@ public partial class UserProfile
     private bool _savingProfile;
     private bool _savingPassword;
     private bool _savingSettings;
-    private bool _settingsSaved;
     private IBrowserFile? _pendingAvatar;
 
     private readonly UpdateProfileRequest _profileModel = new();
@@ -138,13 +137,12 @@ public partial class UserProfile
     private async Task HandleSaveSettings()
     {
         _savingSettings = true;
-        _settingsSaved = false;
         try
         {
             var result = await ProfileService.UpdateSettingsAsync(CurrentUser.UserId!, _settingsModel);
             if (result.Success)
             {
-                _settingsSaved = true;
+                Notification.ShowSuccess(result.Message ?? "Settings saved.");
                 SettingsState.Apply(new UserSettingsDto
                 {
                     Theme = _settingsModel.Theme,

@@ -149,14 +149,6 @@ else
                     <MudSwitch @bind-Value="_settingsModel.IsDarkMode"
                                Label="Dark Mode" Color="Color.Primary" />
                 </MudItem>
-                @if (_settingsSaved)
-                {
-                    <MudItem xs="12">
-                        <MudAlert Severity="Severity.Info" Dense="true">
-                            Settings saved. Changes will take effect after your next login.
-                        </MudAlert>
-                    </MudItem>
-                }
                 <MudItem xs="12">
                     <MudButton Variant="Variant.Filled" Color="Color.Primary"
                                OnClick="HandleSaveSettings"
