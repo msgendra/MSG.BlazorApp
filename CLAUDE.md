@@ -41,6 +41,13 @@ Email: admin@msgapp.com | Password: Admin@123456 (configurable under Seed in app
 - `@rendermode @(new InteractiveServerRenderMode())` (shorthand InteractiveServer may not resolve)
 - `IMudDialogInstance` for dialog CascadingParameter
 
+## Memory & Rules
+All project rules and knowledge are indexed in `.claude/MEMORY.md`.
+Read it at the start of any session to find the relevant rule file before making decisions.
+- `.claude/dotnet-architecture.md` — architecture, DI, patterns
+- `.claude/frontend-styling.md` — MudBlazor components and conventions
+- `.claude/data-privacy.md` — secrets, security, data protection
+
 ## Claude Code Terminal Rules
 - Achieve multi-step goals using a single, direct tool call instead of chaining commands or splitting them into separate steps.
 - NEVER use operators like `&&`, `;`, `||`, or `|` — they trigger security blocks.
