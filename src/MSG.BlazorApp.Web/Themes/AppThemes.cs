@@ -28,7 +28,8 @@ public static class AppThemes
         PaletteDark  = GetPaletteDark(preference),
         Typography   = new Typography
         {
-            Default = new DefaultTypography { FontFamily = GetFontStack(font) }
+            Default = new DefaultTypography { FontFamily = GetFontStack(font) },
+            H4 = new H4Typography { FontFamily = GetFontStack(font), FontSize = "1.5rem" },
         }
     };
 

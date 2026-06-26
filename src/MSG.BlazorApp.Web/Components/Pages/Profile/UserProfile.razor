@@ -36,11 +36,8 @@ else
         </MudGrid>
     </MudPaper>
 
-    <MudTabs Elevation="2" Rounded="true">
-        <MudTabPanel Text="Personal Info" Icon="@Icons.Material.Filled.Person" Class="pa-6">
-            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-4">
-                Changes to your name and avatar are reflected in the top bar after your next login.
-            </MudAlert>
+    <MudTabs Elevation="2" Rounded="true" TabPanelsClass="pt-6">
+        <MudTabPanel Text="Personal Info" Icon="@Icons.Material.Filled.Person" Class="pa-4">
             <EditForm Model="_profileModel" OnValidSubmit="HandleUpdateProfile">
                 <FluentValidationValidator />
                 <MudGrid>
@@ -91,7 +88,7 @@ else
             </EditForm>
         </MudTabPanel>
 
-        <MudTabPanel Text="Change Password" Icon="@Icons.Material.Filled.Lock" Class="pa-6">
+        <MudTabPanel Text="Change Password" Icon="@Icons.Material.Filled.Lock" Class="pa-4">
             <EditForm Model="_passwordModel" OnValidSubmit="HandleChangePassword">
                 <FluentValidationValidator />
                 <MudGrid>
@@ -125,7 +122,7 @@ else
             </EditForm>
         </MudTabPanel>
 
-        <MudTabPanel Text="Settings" Icon="@Icons.Material.Filled.Settings" Class="pa-6">
+        <MudTabPanel Text="Settings" Icon="@Icons.Material.Filled.Settings" Class="pa-4">
             <MudGrid>
                 <MudItem xs="12" sm="6">
                     <MudSelect @bind-Value="_settingsModel.Theme"
