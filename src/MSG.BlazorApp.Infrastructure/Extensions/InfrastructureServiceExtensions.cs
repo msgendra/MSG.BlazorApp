@@ -52,6 +52,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IRoleService, RoleService>();
+        services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<SeedDataService>();
 
         return services;
