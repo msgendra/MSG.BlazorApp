@@ -1,0 +1,135 @@
+using FluentAssertions;
+using Microsoft.AspNetCore.Identity;
+using Moq;
+using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.Auth;
+using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Services;
+using MSG.BlazorApp.Tests.Helpers;
+
+namespace MSG.BlazorApp.Tests.Services;
+
+public class AuthServiceTests
+{
+    private readonly Mock<UserManager<ApplicationUser>> _userManagerMock;
+    private readonly Mock<SignInManager<ApplicationUser>> _signInManagerMock;
+    private readonly Mock<IEmailSender> _emailSenderMock;
+    private readonly AuthService _sut;
+
+    public AuthServiceTests()
+    {
+        _userManagerMock = MockHelpers.CreateUserManager();
+        _signInManagerMock = MockHelpers.CreateSignInManager(_userManagerMock);
+        _emailSenderMock = new Mock<IEmailSender>();
+        _sut = new AuthService(_userManagerMock.Object, _signInManagerMock.Object, _emailSenderMock.Object);
+    }
+
+    [Fact]
+    public async Task LoginAsync_ReturnsFailure_WhenUserNotFound()
+    {
+        _userManagerMock.Setup(m => m.FindByEmailAsync(It.IsAny<string>()))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        var result = await _sut.LoginAsync(new LoginRequest { Email = "x@x.com", Password = "pass" });
+
+        result.Success.Should().BeFalse();
+        result.Message.Should().Be("Invalid email or password.");
+    }
+
+    [Fact]
+    public async Task LoginAsync_ReturnsFailure_WhenUserIsInactive()
+    {
+        var user = new ApplicationUser { Email = "x@x.com", IsActive = false };
+        _userManagerMock.Setup(m => m.FindByEmailAsync("x@x.com")).ReturnsAsync(user);
+
+        var result = await _sut.LoginAsync(new LoginRequest { Email = "x@x.com", Password = "pass" });
+
+        result.Success.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task LoginAsync_ReturnsSuccess_WhenCredentialsValid()
+    {
+        var user = new ApplicationUser { Email = "x@x.com", IsActive = true };
+        _userManagerMock.Setup(m => m.FindByEmailAsync("x@x.com")).ReturnsAsync(user);
+        _signInManagerMock.Setup(m => m.PasswordSignInAsync(user, "pass", false, true))
+            .ReturnsAsync(SignInResult.Success);
+
+        var result = await _sut.LoginAsync(new LoginRequest { Email = "x@x.com", Password = "pass" });
+
+        result.Success.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task LoginAsync_ReturnsLockedOut_WhenAccountLocked()
+    {
+        var user = new ApplicationUser { Email = "x@x.com", IsActive = true };
+        _userManagerMock.Setup(m => m.FindByEmailAsync("x@x.com")).ReturnsAsync(user);
+        _signInManagerMock.Setup(m => m.PasswordSignInAsync(user, "pass", false, true))
+            .ReturnsAsync(SignInResult.LockedOut);
+
+        var result = await _sut.LoginAsync(new LoginRequest { Email = "x@x.com", Password = "pass" });
+
+        result.Success.Should().BeFalse();
+        result.Message.Should().Contain("locked");
+    }
+
+    [Fact]
+    public async Task RegisterAsync_ReturnsFailure_WhenEmailAlreadyExists()
+    {
+        var existing = new ApplicationUser { Email = "x@x.com" };
+        _userManagerMock.Setup(m => m.FindByEmailAsync("x@x.com")).ReturnsAsync(existing);
+
+        var result = await _sut.RegisterAsync(new RegisterRequest
+        {
+            Email = "x@x.com", Password = "P@ssword1", FirstName = "A", LastName = "B",
+            ConfirmPassword = "P@ssword1"
+        });
+
+        result.Success.Should().BeFalse();
+        result.Message.Should().Be("Email already in use.");
+    }
+
+    [Fact]
+    public async Task RegisterAsync_ReturnsSuccess_WhenValidRequest()
+    {
+        _userManagerMock.Setup(m => m.FindByEmailAsync(It.IsAny<string>()))
+            .ReturnsAsync((ApplicationUser?)null);
+        _userManagerMock.Setup(m => m.CreateAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
+            .ReturnsAsync(IdentityResult.Success);
+        _userManagerMock.Setup(m => m.AddToRoleAsync(It.IsAny<ApplicationUser>(), "User"))
+            .ReturnsAsync(IdentityResult.Success);
+
+        var result = await _sut.RegisterAsync(new RegisterRequest
+        {
+            Email = "new@x.com", Password = "P@ssword1", FirstName = "A", LastName = "B",
+            ConfirmPassword = "P@ssword1"
+        });
+
+        result.Success.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ForgotPasswordAsync_ReturnsOk_WhenUserNotFound()
+    {
+        _userManagerMock.Setup(m => m.FindByEmailAsync(It.IsAny<string>()))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        var result = await _sut.ForgotPasswordAsync(new ForgotPasswordRequest { Email = "ghost@x.com" });
+
+        result.Success.Should().BeTrue();
+        result.Message.Should().Contain("If an account exists");
+    }
+
+    [Fact]
+    public async Task ForgotPasswordAsync_SendsEmail_WhenUserExists()
+    {
+        var user = new ApplicationUser { Email = "x@x.com" };
+        _userManagerMock.Setup(m => m.FindByEmailAsync("x@x.com")).ReturnsAsync(user);
+        _userManagerMock.Setup(m => m.GeneratePasswordResetTokenAsync(user)).ReturnsAsync("token123");
+
+        await _sut.ForgotPasswordAsync(new ForgotPasswordRequest { Email = "x@x.com" });
+
+        _emailSenderMock.Verify(e => e.SendEmailAsync("x@x.com", It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+    }
+}
