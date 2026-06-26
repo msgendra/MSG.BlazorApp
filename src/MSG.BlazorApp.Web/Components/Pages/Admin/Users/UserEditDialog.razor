@@ -48,7 +48,7 @@
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="12">
-                        <MudCheckBox @bind-Value="_model.IsActive" Label="Active" Disabled="_isSelf" />
+                        <MudCheckBox @bind-Value="_model.IsActive" Label="@L["Users.Active"]" Disabled="_isSelf" />
                         @if (_isSelf)
                         {
                             <MudText Typo="Typo.caption" Color="Color.Warning">
