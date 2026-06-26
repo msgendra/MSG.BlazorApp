@@ -1,0 +1,11 @@
+@page "/"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize]
+@inject NavigationManager Navigation
+
+@code {
+    protected override void OnInitialized()
+    {
+        Navigation.NavigateTo("/dashboard", replace: true);
+    }
+}
