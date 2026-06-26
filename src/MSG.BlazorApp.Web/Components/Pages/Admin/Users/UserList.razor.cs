@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using MudBlazor;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Users;
@@ -11,12 +13,19 @@ public partial class UserList
     [Inject] private IUserService UserService { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
 
     private List<UserDto> _users = [];
     private string _searchString = string.Empty;
     private bool _loading = true;
+    private string? _currentUserId;
 
-    protected override async Task OnInitializedAsync() => await LoadUsers();
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        _currentUserId = auth.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        await LoadUsers();
+    }
 
     private async Task LoadUsers()
     {
@@ -48,6 +57,8 @@ public partial class UserList
 
     private async Task ToggleActive(UserDto user)
     {
+        if (user.Id == _currentUserId) return;
+
         var result = await UserService.ToggleActiveAsync(user.Id);
         if (result.Success)
         {
@@ -62,6 +73,8 @@ public partial class UserList
 
     private async Task DeleteUser(UserDto user)
     {
+        if (user.Id == _currentUserId) return;
+
         var confirmed = await DialogService.ShowMessageBoxAsync(
             "Confirm Delete",
             $"Delete user {user.FullName}? This cannot be undone.",

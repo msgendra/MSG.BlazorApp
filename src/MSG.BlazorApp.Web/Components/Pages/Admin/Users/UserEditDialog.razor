@@ -48,7 +48,13 @@
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="12">
-                        <MudCheckBox @bind-Value="_model.IsActive" Label="Active" />
+                        <MudCheckBox @bind-Value="_model.IsActive" Label="Active" Disabled="_isSelf" />
+                        @if (_isSelf)
+                        {
+                            <MudText Typo="Typo.caption" Color="Color.Warning">
+                                You cannot change your own active status.
+                            </MudText>
+                        }
                     </MudItem>
                 </MudGrid>
                 <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled"

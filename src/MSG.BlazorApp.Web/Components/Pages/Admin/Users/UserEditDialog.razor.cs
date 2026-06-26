@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using MudBlazor;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Users;
@@ -14,15 +16,21 @@ public partial class UserEditDialog
     [Inject] private IUserService UserService { get; set; } = default!;
     [Inject] private IRoleService RoleService { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
 
     private readonly UpdateUserRequest _model = new();
     private List<string> _roles = [];
     private bool _loading = true;
     private bool _loadError;
     private bool _saving;
+    private bool _isSelf;
 
     protected override async Task OnInitializedAsync()
     {
+        var auth = await AuthStateProvider.GetAuthenticationStateAsync();
+        var currentUserId = auth.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        _isSelf = UserId == currentUserId;
+
         var rolesResult = await RoleService.GetAllRoleNamesAsync();
         _roles = rolesResult.Data ?? ["Admin", "Manager", "User"];
 

@@ -24,18 +24,34 @@
         </MudButton>
     </MudToolBar>
 
-    <MudTable Items="_users" Filter="FilterFunc" Dense="true" Hover="true" Loading="_loading">
+    <MudTable Items="_users" Filter="FilterFunc" Dense="true" Hover="true" Loading="_loading"
+              FixedHeader="true" FixedFooter="true" Height="500px">
         <HeaderContent>
-            <MudTh>Name</MudTh>
-            <MudTh>Email</MudTh>
-            <MudTh>Role</MudTh>
-            <MudTh>Status</MudTh>
+            <MudTh>
+                <MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.FullName)">Name</MudTableSortLabel>
+            </MudTh>
+            <MudTh>
+                <MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.Email)">Email</MudTableSortLabel>
+            </MudTh>
+            <MudTh>
+                <MudTableSortLabel SortBy="new Func<UserDto, object>(x => string.Join(string.Empty, x.Roles))">Role</MudTableSortLabel>
+            </MudTh>
+            <MudTh>
+                <MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.IsActive)">Status</MudTableSortLabel>
+            </MudTh>
             <MudTh>Actions</MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd>
                 <MudAvatar Size="Size.Small" Class="mr-2" Color="Color.Primary">
-                    @(context.FullName?.Length > 0 ? context.FullName.Substring(0, 1).ToUpper() : "?")
+                    @if (!string.IsNullOrEmpty(context.Avatar))
+                    {
+                        <MudImage Src="@context.Avatar" Alt="@context.FullName" ObjectFit="ObjectFit.Cover" />
+                    }
+                    else
+                    {
+                        @(context.FullName.Length > 0 ? context.FullName[..1].ToUpper() : "?")
+                    }
                 </MudAvatar>
                 @context.FullName
             </MudTd>
@@ -52,11 +68,18 @@
                                OnClick="@(() => OpenEditDialog(context))" />
                 <MudIconButton Icon="@(context.IsActive ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
                                Size="Size.Small"
+                               Disabled="@(context.Id == _currentUserId)"
                                OnClick="@(() => ToggleActive(context))" />
                 <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
                                Color="Color.Error"
+                               Disabled="@(context.Id == _currentUserId)"
                                OnClick="@(() => DeleteUser(context))" />
             </MudTd>
         </RowTemplate>
+        <FooterContent>
+            <MudTd colspan="5" Class="mud-table-footer-cell">
+                <MudText Typo="Typo.caption">@_users.Count user(s)</MudText>
+            </MudTd>
+        </FooterContent>
     </MudTable>
 </MudPaper>
