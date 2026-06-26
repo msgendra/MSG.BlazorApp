@@ -11,21 +11,19 @@ public class ProfileService : IProfileService
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IWebHostEnvironment _env;
+    private readonly IImageService _imageService;
 
     private static readonly HashSet<string> AllowedContentTypes =
         ["image/jpeg", "image/png", "image/webp"];
 
-    private static readonly Dictionary<string, string> ExtensionMap = new()
-    {
-        ["image/jpeg"] = ".jpg",
-        ["image/png"] = ".png",
-        ["image/webp"] = ".webp"
-    };
-
-    public ProfileService(UserManager<ApplicationUser> userManager, IWebHostEnvironment env)
+    public ProfileService(
+        UserManager<ApplicationUser> userManager,
+        IWebHostEnvironment env,
+        IImageService imageService)
     {
         _userManager = userManager;
         _env = env;
+        _imageService = imageService;
     }
 
     public async Task<ServiceResult<ProfileDto>> GetProfileAsync(string userId)
@@ -80,15 +78,31 @@ public class ProfileService : IProfileService
         if (user is null)
             return ServiceResult<string>.Fail("User not found.");
 
-        var ext = ExtensionMap[contentType];
+        Stream processedStream;
+        try
+        {
+            processedStream = await _imageService.ProcessAvatarAsync(imageStream);
+        }
+        catch (Exception)
+        {
+            return ServiceResult<string>.Fail("Could not process the image. Please try a different file.");
+        }
+
+        await using var _ = processedStream;
+
         var uploadsDir = Path.Combine(_env.WebRootPath, "uploads", "avatars");
         Directory.CreateDirectory(uploadsDir);
 
-        var filePath = Path.Combine(uploadsDir, $"{userId}{ext}");
-        await using (var fs = File.Create(filePath))
-            await imageStream.CopyToAsync(fs);
+        // Remove any previous avatar file (may have a different extension)
+        foreach (var old in Directory.GetFiles(uploadsDir, $"{userId}.*"))
+            File.Delete(old);
 
-        var relativeUrl = $"/uploads/avatars/{userId}{ext}";
+        var savedFile = $"{userId}.webp";
+        await using (var fs = File.Create(Path.Combine(uploadsDir, savedFile)))
+            await processedStream.CopyToAsync(fs);
+
+
+        var relativeUrl = $"/uploads/avatars/{savedFile}";
         user.Avatar = relativeUrl;
 
         var result = await _userManager.UpdateAsync(user);

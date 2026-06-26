@@ -86,6 +86,10 @@ public partial class UserProfile
             else
                 Notification.ShowErrors(result.Errors, result.Message ?? "Failed to update profile.");
         }
+        catch (Exception)
+        {
+            Notification.ShowError("An unexpected error occurred. Please try again.");
+        }
         finally
         {
             _savingProfile = false;
@@ -109,6 +113,10 @@ public partial class UserProfile
             {
                 Notification.ShowErrors(result.Errors, result.Message ?? "Failed to change password.");
             }
+        }
+        catch (Exception)
+        {
+            Notification.ShowError("An unexpected error occurred. Please try again.");
         }
         finally
         {

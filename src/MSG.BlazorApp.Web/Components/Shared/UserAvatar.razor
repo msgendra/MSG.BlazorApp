@@ -1,10 +1,10 @@
 <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
     <ActivatorContent>
-        <MudAvatar Color="Color.Secondary" Size="Size.Small" Class="cursor-pointer"
+        <MudAvatar Color="Color.Secondary" Size="Size.Medium" Class="cursor-pointer"
                    @onclick="@(async () => await context.ToggleAsync())">
             @if (!string.IsNullOrEmpty(_avatarUrl))
             {
-                <MudImage Src="@_avatarUrl" Alt="@_displayName" />
+                <MudImage Src="@_avatarUrl" Alt="@_displayName" ObjectFit="ObjectFit.Cover" />
             }
             else
             {

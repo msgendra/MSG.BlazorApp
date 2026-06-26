@@ -19,6 +19,13 @@ dotnet ef migrations add <Name> --project src/MSG.BlazorApp.Infrastructure --sta
 dotnet ef database update --project src/MSG.BlazorApp.Infrastructure --startup-project src/MSG.BlazorApp.Web
 ```
 
+## After Every Feature or Change
+After creating or updating any feature, always:
+1. Add or update unit tests covering the new/changed behaviour
+2. Build: `dotnet build MSG.BlazorApp.slnx`
+3. Run tests: `dotnet test MSG.BlazorApp.slnx`
+Report build and test results before considering the task done.
+
 ## Critical Rules
 - No global render mode — per-page `@rendermode @(new InteractiveServerRenderMode())`
 - `AddIdentity<ApplicationUser, ApplicationRole>()` — never AddDefaultIdentity

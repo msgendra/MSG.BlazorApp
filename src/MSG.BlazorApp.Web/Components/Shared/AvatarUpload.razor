@@ -2,7 +2,7 @@
     <MudAvatar Style="width:96px;height:96px;font-size:2.5rem;">
         @if (!string.IsNullOrEmpty(_previewSrc ?? AvatarUrl))
         {
-            <MudImage Src="@(_previewSrc ?? AvatarUrl)" Alt="Avatar" />
+            <MudImage Src="@(_previewSrc ?? AvatarUrl)" Alt="Avatar" ObjectFit="ObjectFit.Cover" />
         }
         else
         {

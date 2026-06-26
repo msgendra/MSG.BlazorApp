@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Moq;
+using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Users;
 using MSG.BlazorApp.Domain.Entities;
 using MSG.BlazorApp.Infrastructure.Services;
@@ -13,13 +14,15 @@ public class ProfileServiceTests
 {
     private readonly Mock<UserManager<ApplicationUser>> _userManager;
     private readonly Mock<IWebHostEnvironment> _env;
+    private readonly Mock<IImageService> _imageService;
     private readonly ProfileService _sut;
 
     public ProfileServiceTests()
     {
         _userManager = MockHelpers.CreateUserManager();
         _env = new Mock<IWebHostEnvironment>();
-        _sut = new ProfileService(_userManager.Object, _env.Object);
+        _imageService = new Mock<IImageService>();
+        _sut = new ProfileService(_userManager.Object, _env.Object, _imageService.Object);
     }
 
     [Fact]
@@ -178,7 +181,7 @@ public class ProfileServiceTests
     }
 
     [Fact]
-    public async Task UpdateAvatarAsync_SavesFile_WhenSuccess()
+    public async Task UpdateAvatarAsync_SavesWebPFile_WhenSuccess()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
         Directory.CreateDirectory(tempDir);
@@ -188,14 +191,17 @@ public class ProfileServiceTests
             _userManager.Setup(m => m.FindByIdAsync("user123")).ReturnsAsync(user);
             _userManager.Setup(m => m.UpdateAsync(user)).ReturnsAsync(IdentityResult.Success);
             _env.Setup(e => e.WebRootPath).Returns(tempDir);
+            _imageService
+                .Setup(s => s.ProcessAvatarAsync(It.IsAny<Stream>()))
+                .ReturnsAsync(new MemoryStream([0x52, 0x49, 0x46, 0x46])); // RIFF header (WebP magic)
 
             using var stream = new MemoryStream([0xFF, 0xD8, 0xFF]);
             var result = await _sut.UpdateAvatarAsync("user123", stream, "photo.jpg", "image/jpeg");
 
             result.Success.Should().BeTrue();
-            result.Data.Should().Be("/uploads/avatars/user123.jpg");
-            File.Exists(Path.Combine(tempDir, "uploads", "avatars", "user123.jpg")).Should().BeTrue();
-            user.Avatar.Should().Be("/uploads/avatars/user123.jpg");
+            result.Data.Should().Be("/uploads/avatars/user123.webp");
+            File.Exists(Path.Combine(tempDir, "uploads", "avatars", "user123.webp")).Should().BeTrue();
+            user.Avatar.Should().Be("/uploads/avatars/user123.webp");
         }
         finally
         {

@@ -48,6 +48,7 @@ public static class InfrastructureServiceExtensions
             options.SlidingExpiration = true;
         });
 
+        services.AddScoped<IImageService, ImageService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IEmailSender, EmailSenderStub>();
         services.AddScoped<IAuthService, AuthService>();
