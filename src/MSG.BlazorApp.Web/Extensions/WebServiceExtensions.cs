@@ -1,5 +1,6 @@
 using MudBlazor;
 using MudBlazor.Services;
+using MSG.BlazorApp.Web.Configuration;
 using MSG.BlazorApp.Web.Services;
 using Serilog;
 
@@ -19,6 +20,7 @@ public static class WebServiceExtensions
 
         builder.Services.AddCascadingAuthenticationState();
         builder.Services.AddHttpContextAccessor();
+        builder.Services.AddLocalization();
 
         var snackbar = builder.Configuration.GetSection("MudBlazor:Snackbar");
         builder.Services.AddMudServices(config =>
@@ -37,6 +39,8 @@ public static class WebServiceExtensions
             config.SnackbarConfiguration.ShowCloseIcon        = snackbar.GetValue<bool>("ShowCloseIcon",        true);
             config.SnackbarConfiguration.VisibleStateDuration = snackbar.GetValue<int>("VisibleStateDuration",  4000);
         });
+
+        builder.Services.Configure<AppSettings>(builder.Configuration.GetSection(AppSettings.SectionName));
 
         builder.Services.AddScoped<INotificationService, NotificationService>();
         builder.Services.AddScoped<UserSessionState>();

@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.Extensions.Localization;
+using Microsoft.JSInterop;
 using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Users;
 using MSG.BlazorApp.Web.Services;
 
@@ -12,6 +15,9 @@ public partial class UserProfile
     [Inject] private ICurrentUserService CurrentUser { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
     [Inject] private UserSessionState SessionState { get; set; } = default!;
+    [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     private ProfileDto? _profile;
     private bool _loadError;
@@ -61,10 +67,11 @@ public partial class UserProfile
 
         if (_profile.Settings is not null)
         {
-            _settingsModel.Theme           = _profile.Settings.Theme;
-            _settingsModel.IsDarkMode      = _profile.Settings.IsDarkMode;
+            _settingsModel.Theme            = _profile.Settings.Theme;
+            _settingsModel.IsDarkMode       = _profile.Settings.IsDarkMode;
             _settingsModel.SnackbarPosition = _profile.Settings.SnackbarPosition;
-            _settingsModel.FontFamily      = _profile.Settings.FontFamily;
+            _settingsModel.FontFamily       = _profile.Settings.FontFamily;
+            _settingsModel.CultureCode      = _profile.Settings.CultureCode;
         }
     }
 
@@ -85,7 +92,7 @@ public partial class UserProfile
 
                 if (!avatarResult.Success)
                 {
-                    Notification.ShowError(avatarResult.Message ?? "Failed to upload avatar.");
+                    Notification.ShowError(L["Msg.AvatarUploadFailed"]);
                     return;
                 }
 
@@ -95,13 +102,13 @@ public partial class UserProfile
 
             var result = await ProfileService.UpdateProfileAsync(userId, _profileModel);
             if (result.Success)
-                Notification.ShowSuccess(result.Message ?? "Profile updated.");
+                Notification.ShowSuccess(L["Msg.ProfileUpdated"]);
             else
-                Notification.ShowErrors(result.Errors, result.Message ?? "Failed to update profile.");
+                Notification.ShowErrors(result.Errors, L["Msg.ProfileUpdateFailed"]);
         }
         catch (Exception)
         {
-            Notification.ShowError("An unexpected error occurred. Please try again.");
+            Notification.ShowError(L["Msg.UnexpectedError"]);
         }
         finally
         {
@@ -117,19 +124,19 @@ public partial class UserProfile
             var result = await ProfileService.ChangePasswordAsync(CurrentUser.UserId!, _passwordModel);
             if (result.Success)
             {
-                Notification.ShowSuccess(result.Message ?? "Password changed.");
+                Notification.ShowSuccess(L["Msg.PasswordChanged"]);
                 _passwordModel.CurrentPassword = string.Empty;
                 _passwordModel.NewPassword = string.Empty;
                 _passwordModel.ConfirmNewPassword = string.Empty;
             }
             else
             {
-                Notification.ShowErrors(result.Errors, result.Message ?? "Failed to change password.");
+                Notification.ShowErrors(result.Errors, L["Msg.PasswordChangeFailed"]);
             }
         }
         catch (Exception)
         {
-            Notification.ShowError("An unexpected error occurred. Please try again.");
+            Notification.ShowError(L["Msg.UnexpectedError"]);
         }
         finally
         {
@@ -145,23 +152,27 @@ public partial class UserProfile
             var result = await ProfileService.UpdateSettingsAsync(CurrentUser.UserId!, _settingsModel);
             if (result.Success)
             {
-                Notification.ShowSuccess(result.Message ?? "Settings saved.");
+                Notification.ShowSuccess(L["Msg.SettingsSaved"]);
                 SessionState.ApplySettings(new UserSettingsDto
                 {
                     Theme            = _settingsModel.Theme,
                     IsDarkMode       = _settingsModel.IsDarkMode,
                     SnackbarPosition = _settingsModel.SnackbarPosition,
-                    FontFamily       = _settingsModel.FontFamily
+                    FontFamily       = _settingsModel.FontFamily,
+                    CultureCode      = _settingsModel.CultureCode
                 });
+
+                await JS.InvokeVoidAsync("blazorCulture.set", _settingsModel.CultureCode);
+                Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
             }
             else
             {
-                Notification.ShowErrors(result.Errors, result.Message ?? "Failed to update settings.");
+                Notification.ShowErrors(result.Errors, L["Msg.SettingsSaveFailed"]);
             }
         }
         catch (Exception)
         {
-            Notification.ShowError("An unexpected error occurred. Please try again.");
+            Notification.ShowError(L["Msg.UnexpectedError"]);
         }
         finally
         {

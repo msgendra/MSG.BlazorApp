@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Localization;
 using MudBlazor;
 using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Users;
 using MSG.BlazorApp.Web.Services;
 
@@ -14,6 +16,7 @@ public partial class UserList
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
+    [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
 
     private List<UserDto> _users = [];
     private string _searchString = string.Empty;
@@ -42,7 +45,7 @@ public partial class UserList
 
     private async Task OpenCreateDialog()
     {
-        var dialog = await DialogService.ShowAsync<UserCreateDialog>("Create User");
+        var dialog = await DialogService.ShowAsync<UserCreateDialog>(L["Users.CreateTitle"]);
         var result = await dialog.Result;
         if (result is { Canceled: false }) await LoadUsers();
     }
@@ -50,7 +53,7 @@ public partial class UserList
     private async Task OpenEditDialog(UserDto user)
     {
         var parameters = new DialogParameters<UserEditDialog> { { x => x.UserId, user.Id } };
-        var dialog = await DialogService.ShowAsync<UserEditDialog>("Edit User", parameters);
+        var dialog = await DialogService.ShowAsync<UserEditDialog>(L["Users.EditTitle"], parameters);
         var result = await dialog.Result;
         if (result is { Canceled: false }) await LoadUsers();
     }
@@ -62,12 +65,12 @@ public partial class UserList
         var result = await UserService.ToggleActiveAsync(user.Id);
         if (result.Success)
         {
-            Notification.ShowSuccess(result.Message ?? "Status updated.");
+            Notification.ShowSuccess(L["Msg.StatusUpdated"]);
             await LoadUsers();
         }
         else
         {
-            Notification.ShowError(result.Message ?? "Failed.");
+            Notification.ShowError(L["Msg.StatusUpdateFailed"]);
         }
     }
 
@@ -76,21 +79,21 @@ public partial class UserList
         if (user.Id == _currentUserId) return;
 
         var confirmed = await DialogService.ShowMessageBoxAsync(
-            "Confirm Delete",
-            $"Delete user {user.FullName}? This cannot be undone.",
-            yesText: "Delete", cancelText: "Cancel");
+            L["Users.DeleteConfirmTitle"],
+            string.Format(L["Users.DeleteConfirmMessage"], user.FullName),
+            yesText: L["Common.Delete"], cancelText: L["Common.Cancel"]);
 
         if (confirmed == true)
         {
             var result = await UserService.DeleteUserAsync(user.Id);
             if (result.Success)
             {
-                Notification.ShowSuccess(result.Message ?? "User deleted.");
+                Notification.ShowSuccess(L["Msg.UserDeleted"]);
                 await LoadUsers();
             }
             else
             {
-                Notification.ShowError(result.Message ?? "Failed.");
+                Notification.ShowError(L["Msg.UserDeleteFailed"]);
             }
         }
     }

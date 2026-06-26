@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -57,5 +58,13 @@ public static class MockHelpers
 
         return new Mock<RoleManager<ApplicationRole>>(
             store.Object, validators, keyNormalizer.Object, errors, logger.Object);
+    }
+
+    public static IStringLocalizer<MSG.BlazorApp.Contracts.Localization.SharedResource> CreateLocalizer()
+    {
+        var mock = new Mock<IStringLocalizer<MSG.BlazorApp.Contracts.Localization.SharedResource>>();
+        mock.Setup(l => l[It.IsAny<string>()])
+            .Returns((string key) => new LocalizedString(key, key));
+        return mock.Object;
     }
 }

@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Localization;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Auth;
+using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Web.Services;
 
 namespace MSG.BlazorApp.Web.Components.Pages.Auth;
 
 public partial class Register
 {
+    [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
     [Inject] private IAuthService AuthService { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
@@ -29,12 +32,12 @@ public partial class Register
 
         if (result.Success)
         {
-            Notification.ShowSuccess(result.Message ?? "Registered!");
+            Notification.ShowSuccess(L["Msg.Registered"]);
             Navigation.NavigateTo("/login");
         }
         else
         {
-            Notification.ShowErrors(result.Errors, result.Message ?? "Registration failed.");
+            Notification.ShowErrors(result.Errors, L["Msg.RegistrationFailed"]);
         }
     }
 }

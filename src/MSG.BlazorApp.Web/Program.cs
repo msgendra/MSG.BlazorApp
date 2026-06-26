@@ -1,4 +1,9 @@
+using System.ComponentModel.DataAnnotations;
+using System.Reflection;
+using FluentValidation;
+using Microsoft.Extensions.Localization;
 using MSG.BlazorApp.Application.Extensions;
+using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Infrastructure.Extensions;
 using MSG.BlazorApp.Infrastructure.Persistence;
 using MSG.BlazorApp.Web.Extensions;
@@ -20,6 +25,16 @@ try
     builder.Services.AddInfrastructureServices(builder.Configuration);
 
     var app = builder.Build();
+
+    var localizerFactory = app.Services.GetRequiredService<IStringLocalizerFactory>();
+    ValidatorOptions.Global.DisplayNameResolver = (_, member, _) =>
+    {
+        if (member == null) return null;
+        var key = member.GetCustomAttribute<DisplayAttribute>()?.GetName();
+        if (key == null) return null;
+        var result = localizerFactory.Create(typeof(SharedResource))[key];
+        return result.ResourceNotFound ? null : result.Value;
+    };
 
     using (var scope = app.Services.CreateScope())
     {

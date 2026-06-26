@@ -122,7 +122,8 @@ public class ProfileService : IProfileService
             Theme            = request.Theme,
             IsDarkMode       = request.IsDarkMode,
             SnackbarPosition = request.SnackbarPosition,
-            FontFamily       = request.FontFamily
+            FontFamily       = request.FontFamily,
+            CultureCode      = request.CultureCode
         };
 
         user.UserSettings = UserSettingsSerializer.Serialize(dto);

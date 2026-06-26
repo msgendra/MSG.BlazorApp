@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.Localization;
 using MudBlazor;
 using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Users;
 using MSG.BlazorApp.Web.Services;
 
@@ -17,6 +19,7 @@ public partial class UserEditDialog
     [Inject] private IRoleService RoleService { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
+    [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
 
     private readonly UpdateUserRequest _model = new();
     private List<string> _roles = [];
@@ -70,12 +73,12 @@ public partial class UserEditDialog
             var result = await UserService.UpdateUserAsync(_model);
             if (result.Success)
             {
-                Notification.ShowSuccess(result.Message ?? "User updated.");
+                Notification.ShowSuccess(L["Msg.UserUpdated"]);
                 MudDialog.Close(DialogResult.Ok(true));
             }
             else
             {
-                Notification.ShowError(result.Message ?? "Failed.");
+                Notification.ShowError(L["Msg.UserUpdateFailed"]);
             }
         }
         finally

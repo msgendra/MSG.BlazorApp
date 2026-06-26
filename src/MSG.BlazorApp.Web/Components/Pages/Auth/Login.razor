@@ -2,30 +2,30 @@
 @rendermode @(new InteractiveServerRenderMode())
 @layout AuthLayout
 
-<PageTitle>Login</PageTitle>
+<AppPageTitle Title="@L["Auth.SignIn"]" />
 
 <MudSnackbarProvider />
 
 <MudPaper Class="pa-8 ma-4" Elevation="3" Style="min-width: 360px;">
-    <MudText Typo="Typo.h5" Class="mb-4" Align="Align.Center">Sign In</MudText>
+    <MudText Typo="Typo.h5" Class="mb-4" Align="Align.Center">@L["Auth.SignIn"]</MudText>
 
     @if (Error is not null)
     {
-        <MudAlert Severity="Severity.Error" Class="mb-3">Login failed. Please try again.</MudAlert>
+        <MudAlert Severity="Severity.Error" Class="mb-3">@L["Auth.LoginFailed"]</MudAlert>
     }
 
     <EditForm Model="_model" OnValidSubmit="HandleLogin">
         <FluentValidationValidator />
 
         <MudTextField @bind-Value="_model.Email"
-                      Label="Email"
+                      Label="@L["Common.Email"]"
                       InputType="InputType.Email"
                       Variant="Variant.Outlined"
                       Class="mb-3"
                       For="@(() => _model.Email)" />
 
         <MudTextField @bind-Value="_model.Password"
-                      Label="Password"
+                      Label="@L["Common.Password"]"
                       InputType="@(_showPassword ? InputType.Text : InputType.Password)"
                       Variant="Variant.Outlined"
                       Class="mb-3"
@@ -34,22 +34,22 @@
                       OnAdornmentClick="@(() => _showPassword = !_showPassword)"
                       For="@(() => _model.Password)" />
 
-        <MudCheckBox @bind-Value="_model.RememberMe" Label="Remember me" Class="mb-3" />
+        <MudCheckBox @bind-Value="_model.RememberMe" Label="@L["Auth.RememberMe"]" Class="mb-3" />
 
         <MudButton ButtonType="ButtonType.Submit"
                    Variant="Variant.Filled"
                    Color="Color.Primary"
                    FullWidth="true"
                    Disabled="_loading">
-            @(_loading ? "Signing in..." : "Sign In")
+            @(_loading ? L["Auth.SigningIn"] : L["Auth.SignIn"])
         </MudButton>
     </EditForm>
 
     <MudDivider Class="my-4" />
-    <MudLink Href="/forgot-password">Forgot your password?</MudLink>
+    <MudLink Href="/forgot-password">@L["Auth.ForgotPassword"]</MudLink>
     @if (_registerEnabled)
     {
-        <MudLink Href="/register" Class="mt-2 d-block">Don't have an account? Register</MudLink>
+        <MudLink Href="/register" Class="mt-2 d-block">@L["Auth.NoAccount"]</MudLink>
     }
 </MudPaper>
 

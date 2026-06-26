@@ -2,14 +2,14 @@
 @rendermode @(new InteractiveServerRenderMode())
 @attribute [Authorize(Roles = "Admin,Manager")]
 
-<PageTitle>Users</PageTitle>
+<AppPageTitle Title="@L["Users.Title"]" />
 
-<MudText Typo="Typo.h4" Class="mb-4">Users</MudText>
+<MudText Typo="Typo.h4" Class="mb-4">@L["Users.Title"]</MudText>
 
 <MudPaper Elevation="2" Class="pa-4">
     <MudToolBar Gutters="false" Class="mb-3">
         <MudTextField @bind-Value="_searchString"
-                      Placeholder="Search by name or email..."
+                      Placeholder="@L["Users.SearchPlaceholder"]"
                       Adornment="Adornment.Start"
                       AdornmentIcon="@Icons.Material.Filled.Search"
                       Immediate="true"
@@ -20,26 +20,18 @@
         <MudButton Variant="Variant.Filled" Color="Color.Primary"
                    StartIcon="@Icons.Material.Filled.Add"
                    OnClick="OpenCreateDialog">
-            New User
+            @L["Users.NewUser"]
         </MudButton>
     </MudToolBar>
 
     <MudTable Items="_users" Filter="FilterFunc" Dense="true" Hover="true" Loading="_loading"
               FixedHeader="true" FixedFooter="true" Height="500px">
         <HeaderContent>
-            <MudTh>
-                <MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.FullName)">Name</MudTableSortLabel>
-            </MudTh>
-            <MudTh>
-                <MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.Email)">Email</MudTableSortLabel>
-            </MudTh>
-            <MudTh>
-                <MudTableSortLabel SortBy="new Func<UserDto, object>(x => string.Join(string.Empty, x.Roles))">Role</MudTableSortLabel>
-            </MudTh>
-            <MudTh>
-                <MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.IsActive)">Status</MudTableSortLabel>
-            </MudTh>
-            <MudTh>Actions</MudTh>
+            <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.FullName)">@L["Users.ColumnName"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.Email)">@L["Users.ColumnEmail"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => string.Join(string.Empty, x.Roles))">@L["Users.ColumnRole"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.IsActive)">@L["Users.ColumnStatus"]</MudTableSortLabel></MudTh>
+            <MudTh>@L["Users.ColumnActions"]</MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd>
@@ -60,7 +52,7 @@
             <MudTd>
                 <MudChip T="string" Size="Size.Small"
                          Color="@(context.IsActive ? Color.Success : Color.Error)">
-                    @(context.IsActive ? "Active" : "Inactive")
+                    @(context.IsActive ? L["Users.Active"] : L["Users.Inactive"])
                 </MudChip>
             </MudTd>
             <MudTd>
@@ -78,7 +70,7 @@
         </RowTemplate>
         <FooterContent>
             <MudTd colspan="5" Class="mud-table-footer-cell">
-                <MudText Typo="Typo.caption">@_users.Count user(s)</MudText>
+                <MudText Typo="Typo.caption">@L["Users.CountFooter", _users.Count]</MudText>
             </MudTd>
         </FooterContent>
     </MudTable>

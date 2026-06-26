@@ -2,15 +2,13 @@
 @rendermode @(new InteractiveServerRenderMode())
 @attribute [Authorize]
 
-<PageTitle>My Profile</PageTitle>
+<AppPageTitle Title="@L["Profile.Title"]" />
 
-<MudText Typo="Typo.h4" Class="mb-4">My Profile</MudText>
+<MudText Typo="Typo.h4" Class="mb-4">@L["Profile.Title"]</MudText>
 
 @if (_loadError)
 {
-    <MudAlert Severity="Severity.Error" Class="mb-4">
-        Failed to load your profile. Please refresh the page.
-    </MudAlert>
+    <MudAlert Severity="Severity.Error" Class="mb-4">@L["Profile.LoadError"]</MudAlert>
 }
 else if (_profile is null)
 {
@@ -37,77 +35,77 @@ else
     </MudPaper>
 
     <MudTabs Elevation="2" Rounded="true" TabPanelsClass="pt-6">
-        <MudTabPanel Text="Personal Info" Icon="@Icons.Material.Filled.Person" Class="pa-4">
+        <MudTabPanel Text="@L["Profile.PersonalInfoTab"]" Icon="@Icons.Material.Filled.Person" Class="pa-4">
             <EditForm Model="_profileModel" OnValidSubmit="HandleUpdateProfile">
                 <FluentValidationValidator />
                 <MudGrid>
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="_profileModel.FirstName"
-                                      Label="First Name" Variant="Variant.Outlined"
+                                      Label="@L["Common.FirstName"]" Variant="Variant.Outlined"
                                       For="@(() => _profileModel.FirstName)" />
                     </MudItem>
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="_profileModel.LastName"
-                                      Label="Last Name" Variant="Variant.Outlined"
+                                      Label="@L["Common.LastName"]" Variant="Variant.Outlined"
                                       For="@(() => _profileModel.LastName)" />
                     </MudItem>
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="_profileModel.PhoneNumber"
-                                      Label="Phone Number" Variant="Variant.Outlined"
+                                      Label="@L["Profile.PhoneNumber"]" Variant="Variant.Outlined"
                                       For="@(() => _profileModel.PhoneNumber)" />
                     </MudItem>
                     <MudItem xs="12" sm="6">
                         <MudDatePicker @bind-Date="_birthDate"
-                                       Label="Birth Date" Variant="Variant.Outlined"
+                                       Label="@L["Profile.BirthDate"]" Variant="Variant.Outlined"
                                        DateFormat="yyyy-MM-dd"
                                        MaxDate="@DateTime.Today.AddDays(-1)" />
                     </MudItem>
                     <MudItem xs="12">
                         <MudTextField @bind-Value="_profileModel.Address"
-                                      Label="Address" Variant="Variant.Outlined"
+                                      Label="@L["Common.Address"]" Variant="Variant.Outlined"
                                       For="@(() => _profileModel.Address)" />
                     </MudItem>
                     <MudItem xs="12" sm="4">
                         <MudTextField @bind-Value="_profileModel.ZipCode"
-                                      Label="Zip Code" Variant="Variant.Outlined"
+                                      Label="@L["Common.ZipCode"]" Variant="Variant.Outlined"
                                       For="@(() => _profileModel.ZipCode)" />
                     </MudItem>
                     <MudItem xs="12" sm="8">
                         <MudTextField @bind-Value="_profileModel.Country"
-                                      Label="Country" Variant="Variant.Outlined"
+                                      Label="@L["Common.Country"]" Variant="Variant.Outlined"
                                       For="@(() => _profileModel.Country)" />
                     </MudItem>
                     <MudItem xs="12">
                         <MudButton ButtonType="ButtonType.Submit"
                                    Variant="Variant.Filled" Color="Color.Primary"
                                    Disabled="_savingProfile">
-                            @(_savingProfile ? "Saving..." : "Save Changes")
+                            @(_savingProfile ? L["Common.Saving"] : L["Common.SaveChanges"])
                         </MudButton>
                     </MudItem>
                 </MudGrid>
             </EditForm>
         </MudTabPanel>
 
-        <MudTabPanel Text="Change Password" Icon="@Icons.Material.Filled.Lock" Class="pa-4">
+        <MudTabPanel Text="@L["Profile.ChangePasswordTab"]" Icon="@Icons.Material.Filled.Lock" Class="pa-4">
             <EditForm Model="_passwordModel" OnValidSubmit="HandleChangePassword">
                 <FluentValidationValidator />
                 <MudGrid>
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="_passwordModel.CurrentPassword"
-                                      Label="Current Password" InputType="InputType.Password"
+                                      Label="@L["Profile.CurrentPassword"]" InputType="InputType.Password"
                                       Variant="Variant.Outlined"
                                       For="@(() => _passwordModel.CurrentPassword)" />
                     </MudItem>
                     <MudItem xs="12" />
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="_passwordModel.NewPassword"
-                                      Label="New Password" InputType="InputType.Password"
+                                      Label="@L["Profile.NewPassword"]" InputType="InputType.Password"
                                       Variant="Variant.Outlined"
                                       For="@(() => _passwordModel.NewPassword)" />
                     </MudItem>
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="_passwordModel.ConfirmNewPassword"
-                                      Label="Confirm New Password" InputType="InputType.Password"
+                                      Label="@L["Profile.ConfirmNewPassword"]" InputType="InputType.Password"
                                       Variant="Variant.Outlined"
                                       For="@(() => _passwordModel.ConfirmNewPassword)" />
                     </MudItem>
@@ -115,18 +113,18 @@ else
                         <MudButton ButtonType="ButtonType.Submit"
                                    Variant="Variant.Filled" Color="Color.Primary"
                                    Disabled="_savingPassword">
-                            @(_savingPassword ? "Changing..." : "Change Password")
+                            @(_savingPassword ? L["Profile.Changing"] : L["Profile.ChangePasswordButton"])
                         </MudButton>
                     </MudItem>
                 </MudGrid>
             </EditForm>
         </MudTabPanel>
 
-        <MudTabPanel Text="Settings" Icon="@Icons.Material.Filled.Settings" Class="pa-4">
+        <MudTabPanel Text="@L["Profile.SettingsTab"]" Icon="@Icons.Material.Filled.Settings" Class="pa-4">
             <MudGrid>
                 <MudItem xs="12" sm="6">
                     <MudSelect @bind-Value="_settingsModel.Theme"
-                               Label="Theme" Variant="Variant.Outlined">
+                               Label="@L["Settings.Theme"]" Variant="Variant.Outlined">
                         @foreach (var theme in Enum.GetValues<ThemePreference>())
                         {
                             <MudSelectItem Value="@theme">@theme.ToString()</MudSelectItem>
@@ -135,7 +133,7 @@ else
                 </MudItem>
                 <MudItem xs="12" sm="6">
                     <MudSelect @bind-Value="_settingsModel.SnackbarPosition"
-                               Label="Notification Position" Variant="Variant.Outlined">
+                               Label="@L["Settings.NotificationPosition"]" Variant="Variant.Outlined">
                         @foreach (var pos in Enum.GetValues<SnackbarPosition>())
                         {
                             <MudSelectItem Value="@pos">@pos.ToString()</MudSelectItem>
@@ -144,7 +142,7 @@ else
                 </MudItem>
                 <MudItem xs="12" sm="6">
                     <MudSelect @bind-Value="_settingsModel.FontFamily"
-                               Label="Typography" Variant="Variant.Outlined">
+                               Label="@L["Settings.Typography"]" Variant="Variant.Outlined">
                         <MudSelectItem Value="@FontFamily.Roboto">Roboto</MudSelectItem>
                         <MudSelectItem Value="@FontFamily.Inter">Inter</MudSelectItem>
                         <MudSelectItem Value="@FontFamily.Poppins">Poppins</MudSelectItem>
@@ -152,15 +150,22 @@ else
                         <MudSelectItem Value="@FontFamily.SourceSansPro">Source Sans Pro</MudSelectItem>
                     </MudSelect>
                 </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect @bind-Value="_settingsModel.CultureCode"
+                               Label="@L["Settings.Language"]" Variant="Variant.Outlined">
+                        <MudSelectItem Value="@("es")">Español</MudSelectItem>
+                        <MudSelectItem Value="@("en-US")">English</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
                 <MudItem xs="12">
                     <MudSwitch @bind-Value="_settingsModel.IsDarkMode"
-                               Label="Dark Mode" Color="Color.Primary" />
+                               Label="@L["Settings.DarkMode"]" Color="Color.Primary" />
                 </MudItem>
                 <MudItem xs="12">
                     <MudButton Variant="Variant.Filled" Color="Color.Primary"
                                OnClick="HandleSaveSettings"
                                Disabled="_savingSettings">
-                        @(_savingSettings ? "Saving..." : "Save Settings")
+                        @(_savingSettings ? L["Common.Saving"] : L["Settings.SaveSettings"])
                     </MudButton>
                 </MudItem>
             </MudGrid>

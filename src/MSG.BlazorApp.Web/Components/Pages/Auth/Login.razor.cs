@@ -1,14 +1,17 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Localization;
 using Microsoft.JSInterop;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Auth;
+using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Web.Services;
 
 namespace MSG.BlazorApp.Web.Components.Pages.Auth;
 
 public partial class Login
 {
+    [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
     [Inject] private IAuthService AuthService { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
     [Inject] private IDataProtectionProvider DataProtectionProvider { get; set; } = default!;
@@ -48,12 +51,12 @@ public partial class Login
             }
             else
             {
-                Notification.ShowError(result.Message ?? "Login failed.");
+                Notification.ShowError(L["Msg.LoginFailed"]);
             }
         }
         catch
         {
-            Notification.ShowError("An unexpected error occurred. Please try again.");
+            Notification.ShowError(L["Msg.UnexpectedError"]);
         }
         finally
         {

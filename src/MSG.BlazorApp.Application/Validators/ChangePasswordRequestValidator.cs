@@ -1,24 +1,23 @@
 using FluentValidation;
+using Microsoft.Extensions.Localization;
+using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Users;
 
 namespace MSG.BlazorApp.Application.Validators;
 
 public class ChangePasswordRequestValidator : AbstractValidator<ChangePasswordRequest>
 {
-    public ChangePasswordRequestValidator()
+    public ChangePasswordRequestValidator(IStringLocalizer<SharedResource> localizer)
     {
-        RuleFor(x => x.CurrentPassword)
-            .NotEmpty().WithMessage("Current password is required.");
-
+        RuleFor(x => x.CurrentPassword).NotEmpty();
         RuleFor(x => x.NewPassword)
-            .NotEmpty().WithMessage("New password is required.")
-            .MinimumLength(8).WithMessage("Password must be at least 8 characters.")
-            .Matches("[A-Z]").WithMessage("Password must contain an uppercase letter.")
-            .Matches("[a-z]").WithMessage("Password must contain a lowercase letter.")
-            .Matches("[0-9]").WithMessage("Password must contain a digit.");
-
+            .NotEmpty()
+            .MinimumLength(8)
+            .Matches("[A-Z]").WithMessage(x => localizer["Validation.PasswordNeedsUppercase"])
+            .Matches("[a-z]").WithMessage(x => localizer["Validation.PasswordNeedsLowercase"])
+            .Matches("[0-9]").WithMessage(x => localizer["Validation.PasswordNeedsDigit"]);
         RuleFor(x => x.ConfirmNewPassword)
-            .NotEmpty().WithMessage("Please confirm your new password.")
-            .Equal(x => x.NewPassword).WithMessage("Passwords do not match.");
+            .NotEmpty()
+            .Equal(x => x.NewPassword).WithMessage(x => localizer["Validation.PasswordsMustMatch"]);
     }
 }

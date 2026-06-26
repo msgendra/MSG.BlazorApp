@@ -1,12 +1,13 @@
 using FluentValidation.TestHelper;
 using MSG.BlazorApp.Application.Validators;
 using MSG.BlazorApp.Contracts.Auth;
+using MSG.BlazorApp.Tests.Helpers;
 
 namespace MSG.BlazorApp.Tests.Validators;
 
 public class RegisterRequestValidatorTests
 {
-    private readonly RegisterRequestValidator _validator = new();
+    private readonly RegisterRequestValidator _validator = new(MockHelpers.CreateLocalizer());
 
     private static RegisterRequest ValidRequest() => new()
     {

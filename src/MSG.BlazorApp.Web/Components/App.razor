@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Inter:wght@300;400;500;700&family=Poppins:wght@300;400;500;700&family=Montserrat:wght@300;400;500;700&family=Source+Sans+3:wght@300;400;500;700&display=swap" rel="stylesheet" />
     <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
     <link href="app.css" rel="stylesheet" />
-    <HeadOutlet />
+    <HeadOutlet @rendermode="new InteractiveServerRenderMode(prerender: false)" />
 </head>
 <body>
     <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
@@ -17,6 +17,18 @@
             document.getElementById('perform-login-token').value = token;
             document.getElementById('perform-login-returnUrl').value = returnUrl;
             document.getElementById('perform-login-form').submit();
+        };
+    </script>
+    <script>
+        window.blazorCulture = {
+            get: () => {
+                const match = document.cookie.match(/\.AspNetCore\.Culture=([^;]+)/);
+                return match ? decodeURIComponent(match[1]) : null;
+            },
+            set: (value) => {
+                const encoded = `c%3D${value}%7Cuic%3D${value}`;
+                document.cookie = `.AspNetCore.Culture=${encoded}; path=/; max-age=31536000`;
+            }
         };
     </script>
     <script src="_framework/blazor.web.js"></script>

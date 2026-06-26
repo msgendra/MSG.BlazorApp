@@ -2,43 +2,43 @@
 @rendermode @(new InteractiveServerRenderMode())
 @layout AuthLayout
 
-<PageTitle>Register</PageTitle>
+<AppPageTitle Title="@L["Auth.CreateAccount"]" />
 <MudSnackbarProvider />
 
 <MudPaper Class="pa-8 ma-4" Elevation="3" Style="min-width: 380px;">
-    <MudText Typo="Typo.h5" Class="mb-4" Align="Align.Center">Create Account</MudText>
+    <MudText Typo="Typo.h5" Class="mb-4" Align="Align.Center">@L["Auth.CreateAccount"]</MudText>
 
     <EditForm Model="_model" OnValidSubmit="HandleRegister">
         <FluentValidationValidator />
 
         <MudGrid>
             <MudItem xs="6">
-                <MudTextField @bind-Value="_model.FirstName" Label="First Name"
+                <MudTextField @bind-Value="_model.FirstName" Label="@L["Common.FirstName"]"
                               Variant="Variant.Outlined" For="@(() => _model.FirstName)" />
             </MudItem>
             <MudItem xs="6">
-                <MudTextField @bind-Value="_model.LastName" Label="Last Name"
+                <MudTextField @bind-Value="_model.LastName" Label="@L["Common.LastName"]"
                               Variant="Variant.Outlined" For="@(() => _model.LastName)" />
             </MudItem>
         </MudGrid>
 
-        <MudTextField @bind-Value="_model.Email" Label="Email" InputType="InputType.Email"
+        <MudTextField @bind-Value="_model.Email" Label="@L["Common.Email"]" InputType="InputType.Email"
                       Variant="Variant.Outlined" Class="mt-3" For="@(() => _model.Email)" />
 
-        <MudTextField @bind-Value="_model.Password" Label="Password"
+        <MudTextField @bind-Value="_model.Password" Label="@L["Common.Password"]"
                       InputType="InputType.Password" Variant="Variant.Outlined"
                       Class="mt-3" For="@(() => _model.Password)" />
 
-        <MudTextField @bind-Value="_model.ConfirmPassword" Label="Confirm Password"
+        <MudTextField @bind-Value="_model.ConfirmPassword" Label="@L["Common.ConfirmPassword"]"
                       InputType="InputType.Password" Variant="Variant.Outlined"
                       Class="mt-3" For="@(() => _model.ConfirmPassword)" />
 
         <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled"
                    Color="Color.Primary" FullWidth="true" Class="mt-4" Disabled="_loading">
-            @(_loading ? "Creating..." : "Create Account")
+            @(_loading ? L["Auth.Creating"] : L["Auth.CreateAccount"])
         </MudButton>
     </EditForm>
 
     <MudDivider Class="my-4" />
-    <MudLink Href="/login">Already have an account? Sign in</MudLink>
+    <MudLink Href="/login">@L["Auth.HaveAccount"]</MudLink>
 </MudPaper>

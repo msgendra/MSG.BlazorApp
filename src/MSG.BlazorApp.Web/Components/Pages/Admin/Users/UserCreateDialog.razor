@@ -1,34 +1,34 @@
 <MudDialog>
-    <TitleContent>Create New User</TitleContent>
+    <TitleContent>@L["Users.CreateTitle"]</TitleContent>
     <DialogContent>
         <EditForm Model="_model" OnValidSubmit="HandleCreate">
             <FluentValidationValidator />
             <MudGrid>
                 <MudItem xs="6">
-                    <MudTextField @bind-Value="_model.FirstName" Label="First Name"
+                    <MudTextField @bind-Value="_model.FirstName" Label="@L["Common.FirstName"]"
                                   Variant="Variant.Outlined" For="@(() => _model.FirstName)" />
                 </MudItem>
                 <MudItem xs="6">
-                    <MudTextField @bind-Value="_model.LastName" Label="Last Name"
+                    <MudTextField @bind-Value="_model.LastName" Label="@L["Common.LastName"]"
                                   Variant="Variant.Outlined" For="@(() => _model.LastName)" />
                 </MudItem>
                 <MudItem xs="12">
-                    <MudTextField @bind-Value="_model.Email" Label="Email"
+                    <MudTextField @bind-Value="_model.Email" Label="@L["Common.Email"]"
                                   InputType="InputType.Email" Variant="Variant.Outlined"
                                   For="@(() => _model.Email)" />
                 </MudItem>
                 <MudItem xs="6">
-                    <MudTextField @bind-Value="_model.Password" Label="Password"
+                    <MudTextField @bind-Value="_model.Password" Label="@L["Common.Password"]"
                                   InputType="InputType.Password" Variant="Variant.Outlined"
                                   For="@(() => _model.Password)" />
                 </MudItem>
                 <MudItem xs="6">
-                    <MudTextField @bind-Value="_model.ConfirmPassword" Label="Confirm Password"
+                    <MudTextField @bind-Value="_model.ConfirmPassword" Label="@L["Common.ConfirmPassword"]"
                                   InputType="InputType.Password" Variant="Variant.Outlined"
                                   For="@(() => _model.ConfirmPassword)" />
                 </MudItem>
                 <MudItem xs="12">
-                    <MudSelect @bind-Value="_model.Role" Label="Role" Variant="Variant.Outlined">
+                    <MudSelect @bind-Value="_model.Role" Label="@L["Common.Role"]" Variant="Variant.Outlined">
                         @foreach (var role in _roles)
                         {
                             <MudSelectItem Value="@role">@role</MudSelectItem>
@@ -38,11 +38,11 @@
             </MudGrid>
             <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled"
                        Color="Color.Primary" Class="mt-3" Disabled="_loading">
-                @(_loading ? "Creating..." : "Create User")
+                @(_loading ? L["Common.Creating"] : L["Users.CreateButton"])
             </MudButton>
         </EditForm>
     </DialogContent>
     <DialogActions>
-        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton OnClick="Cancel">@L["Common.Cancel"]</MudButton>
     </DialogActions>
 </MudDialog>
