@@ -61,9 +61,10 @@ public partial class UserProfile
 
         if (_profile.Settings is not null)
         {
-            _settingsModel.Theme = _profile.Settings.Theme;
-            _settingsModel.IsDarkMode = _profile.Settings.IsDarkMode;
+            _settingsModel.Theme           = _profile.Settings.Theme;
+            _settingsModel.IsDarkMode      = _profile.Settings.IsDarkMode;
             _settingsModel.SnackbarPosition = _profile.Settings.SnackbarPosition;
+            _settingsModel.FontFamily      = _profile.Settings.FontFamily;
         }
     }
 
@@ -147,9 +148,10 @@ public partial class UserProfile
                 Notification.ShowSuccess(result.Message ?? "Settings saved.");
                 SessionState.ApplySettings(new UserSettingsDto
                 {
-                    Theme = _settingsModel.Theme,
-                    IsDarkMode = _settingsModel.IsDarkMode,
-                    SnackbarPosition = _settingsModel.SnackbarPosition
+                    Theme            = _settingsModel.Theme,
+                    IsDarkMode       = _settingsModel.IsDarkMode,
+                    SnackbarPosition = _settingsModel.SnackbarPosition,
+                    FontFamily       = _settingsModel.FontFamily
                 });
             }
             else

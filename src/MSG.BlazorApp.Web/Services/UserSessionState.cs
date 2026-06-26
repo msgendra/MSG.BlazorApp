@@ -17,7 +17,7 @@ public class UserSessionState
 
     public void Initialize(UserSettingsDto settings, string? avatarUrl, string? displayName)
     {
-        (Theme, IsDarkMode) = AppThemes.Resolve(settings.Theme, settings.IsDarkMode);
+        (Theme, IsDarkMode) = AppThemes.Resolve(settings.Theme, settings.IsDarkMode, settings.FontFamily);
         SnackbarPositionClass = settings.SnackbarPosition.ToPositionClass();
         AvatarUrl = avatarUrl;
         DisplayName = displayName;
@@ -25,7 +25,7 @@ public class UserSessionState
 
     public void ApplySettings(UserSettingsDto settings)
     {
-        (Theme, IsDarkMode) = AppThemes.Resolve(settings.Theme, settings.IsDarkMode);
+        (Theme, IsDarkMode) = AppThemes.Resolve(settings.Theme, settings.IsDarkMode, settings.FontFamily);
         SnackbarPositionClass = settings.SnackbarPosition.ToPositionClass();
         OnChange?.Invoke();
     }

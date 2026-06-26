@@ -145,6 +145,16 @@ else
                         }
                     </MudSelect>
                 </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect @bind-Value="_settingsModel.FontFamily"
+                               Label="Typography" Variant="Variant.Outlined">
+                        <MudSelectItem Value="@FontFamily.Roboto">Roboto</MudSelectItem>
+                        <MudSelectItem Value="@FontFamily.Inter">Inter</MudSelectItem>
+                        <MudSelectItem Value="@FontFamily.Poppins">Poppins</MudSelectItem>
+                        <MudSelectItem Value="@FontFamily.Montserrat">Montserrat</MudSelectItem>
+                        <MudSelectItem Value="@FontFamily.SourceSansPro">Source Sans Pro</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
                 <MudItem xs="12">
                     <MudSwitch @bind-Value="_settingsModel.IsDarkMode"
                                Label="Dark Mode" Color="Color.Primary" />
