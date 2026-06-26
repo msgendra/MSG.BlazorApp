@@ -43,6 +43,8 @@
 
   <data name="Nav.Dashboard" xml:space="preserve"><value>Dashboard</value></data>
   <data name="Nav.Users" xml:space="preserve"><value>Users</value></data>
+  <data name="Nav.MyProfile" xml:space="preserve"><value>My Profile</value></data>
+  <data name="Nav.Logout" xml:space="preserve"><value>Logout</value></data>
 
   <data name="Dashboard.Title" xml:space="preserve"><value>Dashboard</value></data>
   <data name="Dashboard.TotalUsers" xml:space="preserve"><value>Total Users</value></data>

@@ -46,6 +46,8 @@
   <!-- Navigation -->
   <data name="Nav.Dashboard" xml:space="preserve"><value>Panel</value></data>
   <data name="Nav.Users" xml:space="preserve"><value>Usuarios</value></data>
+  <data name="Nav.MyProfile" xml:space="preserve"><value>Mi Perfil</value></data>
+  <data name="Nav.Logout" xml:space="preserve"><value>Cerrar sesión</value></data>
 
   <!-- Dashboard -->
   <data name="Dashboard.Title" xml:space="preserve"><value>Panel</value></data>
