@@ -47,6 +47,10 @@
 
     <MudDivider Class="my-4" />
     <MudLink Href="/forgot-password">Forgot your password?</MudLink>
+    @if (_registerEnabled)
+    {
+        <MudLink Href="/register" Class="mt-2 d-block">Don't have an account? Register</MudLink>
+    }
 </MudPaper>
 
 <form id="perform-login-form" method="post" action="/auth/perform-login" style="display:none">

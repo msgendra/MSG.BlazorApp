@@ -10,9 +10,16 @@ public partial class Register
     [Inject] private IAuthService AuthService { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
+    [Inject] private IConfiguration Configuration { get; set; } = default!;
 
     private readonly RegisterRequest _model = new();
     private bool _loading;
+
+    protected override void OnInitialized()
+    {
+        if (!Configuration.GetValue<bool>("Features:EnableRegistration"))
+            Navigation.NavigateTo("/login", replace: true);
+    }
 
     private async Task HandleRegister()
     {

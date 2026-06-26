@@ -19,12 +19,14 @@ public partial class Login
     private readonly LoginRequest _model = new();
     private bool _loading;
     private bool _showPassword;
+    private bool _registerEnabled;
 
     [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
     [SupplyParameterFromQuery] private string? Error { get; set; }
 
     protected override void OnInitialized()
     {
+        _registerEnabled = Configuration.GetValue<bool>("Features:EnableRegistration");
         if (Env.IsDevelopment())
         {
             _model.Email = Configuration["Seed:AdminEmail"] ?? string.Empty;
