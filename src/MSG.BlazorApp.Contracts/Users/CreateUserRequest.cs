@@ -13,12 +13,6 @@ public class CreateUserRequest
     [Display(Name = "Common.Email")]
     public string Email { get; set; } = string.Empty;
 
-    [Display(Name = "Common.Password")]
-    public string Password { get; set; } = string.Empty;
-
-    [Display(Name = "Common.ConfirmPassword")]
-    public string ConfirmPassword { get; set; } = string.Empty;
-
     [Display(Name = "Common.Role")]
     public string Role { get; set; } = "User";
 }

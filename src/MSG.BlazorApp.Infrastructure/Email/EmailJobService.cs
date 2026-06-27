@@ -11,8 +11,8 @@ public class EmailJobService : IEmailJobService
         _jobs = jobs;
     }
 
-    public void EnqueueWelcomeEmail(string to, string displayName, string culture)
-        => _jobs.Enqueue<EmailSendJob>(x => x.SendWelcomeEmailAsync(to, displayName, culture, CancellationToken.None));
+    public void EnqueueWelcomeEmail(string to, string displayName, string culture, string setPasswordUrl)
+        => _jobs.Enqueue<EmailSendJob>(x => x.SendWelcomeEmailAsync(to, displayName, culture, setPasswordUrl, CancellationToken.None));
 
     public void EnqueuePasswordResetEmail(string to, string displayName, string resetLink, string culture)
         => _jobs.Enqueue<EmailSendJob>(x => x.SendPasswordResetEmailAsync(to, displayName, resetLink, culture, CancellationToken.None));

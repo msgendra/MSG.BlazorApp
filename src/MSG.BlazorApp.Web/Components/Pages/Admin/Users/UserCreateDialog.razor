@@ -17,16 +17,6 @@
                                   InputType="InputType.Email" Variant="Variant.Outlined"
                                   For="@(() => _model.Email)" />
                 </MudItem>
-                <MudItem xs="6">
-                    <MudTextField @bind-Value="_model.Password" Label="@L["Common.Password"]"
-                                  InputType="InputType.Password" Variant="Variant.Outlined"
-                                  For="@(() => _model.Password)" />
-                </MudItem>
-                <MudItem xs="6">
-                    <MudTextField @bind-Value="_model.ConfirmPassword" Label="@L["Common.ConfirmPassword"]"
-                                  InputType="InputType.Password" Variant="Variant.Outlined"
-                                  For="@(() => _model.ConfirmPassword)" />
-                </MudItem>
                 <MudItem xs="12">
                     <MudSelect @bind-Value="_model.Role" Label="@L["Common.Role"]" Variant="Variant.Outlined">
                         @foreach (var role in _roles)

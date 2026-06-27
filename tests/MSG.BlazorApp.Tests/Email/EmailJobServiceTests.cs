@@ -21,7 +21,7 @@ public class EmailJobServiceTests
         _jobs.Setup(j => j.Enqueue<EmailSendJob>(It.IsAny<Expression<Func<EmailSendJob, Task>>>()))
              .Returns("job-1");
 
-        _sut.EnqueueWelcomeEmail("to@test.com", "John", "es");
+        _sut.EnqueueWelcomeEmail("to@test.com", "John", "es", "https://localhost/reset-password?email=x&token=y");
 
         _jobs.Verify(j => j.Enqueue<EmailSendJob>(It.IsAny<Expression<Func<EmailSendJob, Task>>>()), Times.Once);
     }

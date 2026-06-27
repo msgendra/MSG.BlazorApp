@@ -26,13 +26,13 @@ public class FluidEmailTemplateServiceTests : IDisposable
     {
         await File.WriteAllTextAsync(
             Path.Combine(_tempDir, "welcome.es.liquid"),
-            "<p>Hola {{ displayName }}, login: {{ loginUrl }}</p>");
+            "<p>Hola {{ displayName }}, url: {{ setPasswordUrl }}</p>");
 
-        var model = new WelcomeEmailModel("Ana", "MSG Admin", "https://localhost/login");
+        var model = new WelcomeEmailModel("Ana", "MSG Admin", "https://localhost/set-password");
         var result = await CreateSut().RenderAsync("welcome", model, "es");
 
         result.Should().Contain("Ana");
-        result.Should().Contain("https://localhost/login");
+        result.Should().Contain("https://localhost/set-password");
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class FluidEmailTemplateServiceTests : IDisposable
             "<p>Hola {{ displayName }}</p>");
         // No welcome.fr.liquid
 
-        var model = new WelcomeEmailModel("Ana", "MSG Admin", "https://localhost/login");
+        var model = new WelcomeEmailModel("Ana", "MSG Admin", "https://localhost/set-password");
         var result = await CreateSut().RenderAsync("welcome", model, "fr");
 
         result.Should().Contain("Hola Ana");
@@ -52,7 +52,7 @@ public class FluidEmailTemplateServiceTests : IDisposable
     [Fact]
     public async Task RenderAsync_ThrowsFileNotFoundException_WhenTemplateDoesNotExist()
     {
-        var model = new WelcomeEmailModel("Ana", "MSG Admin", "https://localhost/login");
+        var model = new WelcomeEmailModel("Ana", "MSG Admin", "https://localhost/set-password");
 
         var act = async () => await CreateSut().RenderAsync("nonexistent", model, "es");
 

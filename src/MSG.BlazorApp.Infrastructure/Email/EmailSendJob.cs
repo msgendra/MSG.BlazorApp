@@ -45,10 +45,9 @@ public class EmailSendJob
     }
 
     [AutomaticRetry(Attempts = 3)]
-    public async Task SendWelcomeEmailAsync(string to, string displayName, string culture, CancellationToken ct)
+    public async Task SendWelcomeEmailAsync(string to, string displayName, string culture, string setPasswordUrl, CancellationToken ct)
     {
-        var loginUrl = $"{_emailSettings.Value.AppBaseUrl}/login";
-        var model = new WelcomeEmailModel(displayName, "MSG Admin", loginUrl);
+        var model = new WelcomeEmailModel(displayName, "MSG Admin", setPasswordUrl);
         var html = await _templates.RenderAsync("welcome", model, culture);
         var subject = WelcomeSubjects.GetValueOrDefault(culture, WelcomeSubjects["es"]);
         await _provider.SendAsync(to, subject, html, ct);

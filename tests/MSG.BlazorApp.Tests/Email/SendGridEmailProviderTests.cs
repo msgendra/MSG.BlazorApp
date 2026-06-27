@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using MSG.BlazorApp.Infrastructure.Email;
@@ -20,7 +21,7 @@ public class SendGridEmailProviderTests
             FromAddress = "noreply@test.com",
             FromName = "Test App",
         });
-        _sut = new SendGridEmailProvider(_client.Object, emailSettings);
+        _sut = new SendGridEmailProvider(_client.Object, emailSettings, NullLogger<SendGridEmailProvider>.Instance);
     }
 
     [Fact]

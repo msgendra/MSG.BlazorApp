@@ -1,21 +1,18 @@
 using FluentValidation.TestHelper;
 using MSG.BlazorApp.Application.Validators;
 using MSG.BlazorApp.Contracts.Users;
-using MSG.BlazorApp.Tests.Helpers;
 
 namespace MSG.BlazorApp.Tests.Validators;
 
 public class CreateUserRequestValidatorTests
 {
-    private readonly CreateUserRequestValidator _validator = new(MockHelpers.CreateLocalizer());
+    private readonly CreateUserRequestValidator _validator = new();
 
     private static CreateUserRequest ValidRequest() => new()
     {
         FirstName = "Jane",
         LastName = "Smith",
         Email = "jane@test.com",
-        Password = "SecurePass1",
-        ConfirmPassword = "SecurePass1",
         Role = "User"
     };
 
@@ -40,9 +37,9 @@ public class CreateUserRequestValidatorTests
     }
 
     [Fact]
-    public void Should_HaveError_When_Passwords_Mismatch()
+    public void Should_HaveError_When_Role_IsEmpty()
     {
-        var req = ValidRequest(); req.ConfirmPassword = "Wrong1Pass";
-        _validator.TestValidate(req).ShouldHaveValidationErrorFor(x => x.ConfirmPassword);
+        var req = ValidRequest(); req.Role = "";
+        _validator.TestValidate(req).ShouldHaveValidationErrorFor(x => x.Role);
     }
 }

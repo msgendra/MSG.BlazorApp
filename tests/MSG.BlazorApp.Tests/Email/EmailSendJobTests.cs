@@ -31,7 +31,7 @@ public class EmailSendJobTests
             .Setup(t => t.RenderAsync("welcome", It.IsAny<object>(), "es"))
             .ReturnsAsync("<p>Bienvenido</p>");
 
-        await _sut.SendWelcomeEmailAsync("to@test.com", "John", "es", CancellationToken.None);
+        await _sut.SendWelcomeEmailAsync("to@test.com", "John", "es", "https://localhost/reset-password?email=x&token=y", CancellationToken.None);
 
         _templates.Verify(t => t.RenderAsync("welcome", It.IsAny<object>(), "es"), Times.Once);
         _provider.Verify(p => p.SendAsync("to@test.com", "Bienvenido", "<p>Bienvenido</p>", CancellationToken.None), Times.Once);

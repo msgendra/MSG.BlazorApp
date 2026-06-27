@@ -19,8 +19,9 @@
     <div class="header"><h1>{{ appName }}</h1></div>
     <div class="body">
       <h2>Welcome, {{ displayName }}!</h2>
-      <p>Your account has been successfully created. You can now log in and start using the application.</p>
-      <a class="btn" href="{{ loginUrl }}">Log in</a>
+      <p>Your account has been successfully created. To get started, set your password by clicking the button below.</p>
+      <p>This link is valid for 60 minutes.</p>
+      <a class="btn" href="{{ setPasswordUrl }}">Set your password</a>
     </div>
     <div class="footer"><p>&copy; {{ appName }}. All rights reserved.</p></div>
   </div>

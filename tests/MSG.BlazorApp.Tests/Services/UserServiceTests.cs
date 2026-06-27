@@ -1,9 +1,12 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using Moq;
+using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Users;
 using MSG.BlazorApp.Domain.Entities;
 using MSG.BlazorApp.Infrastructure.Services;
+using MSG.BlazorApp.Infrastructure.Settings;
 using MSG.BlazorApp.Tests.Helpers;
 
 namespace MSG.BlazorApp.Tests.Services;
@@ -11,12 +14,14 @@ namespace MSG.BlazorApp.Tests.Services;
 public class UserServiceTests
 {
     private readonly Mock<UserManager<ApplicationUser>> _userManagerMock;
+    private readonly Mock<IEmailJobService> _emailJobMock = new();
     private readonly UserService _sut;
 
     public UserServiceTests()
     {
         _userManagerMock = MockHelpers.CreateUserManager();
-        _sut = new UserService(_userManagerMock.Object);
+        var emailSettings = Options.Create(new EmailSettings { AppBaseUrl = "https://localhost:5001" });
+        _sut = new UserService(_userManagerMock.Object, _emailJobMock.Object, emailSettings);
     }
 
     [Fact]
@@ -55,7 +60,7 @@ public class UserServiceTests
         var result = await _sut.CreateUserAsync(new CreateUserRequest
         {
             Email = "x@x.com", FirstName = "A", LastName = "B",
-            Password = "P@ssword1", ConfirmPassword = "P@ssword1", Role = "User"
+            Role = "User"
         });
 
         result.Success.Should().BeFalse();
@@ -67,18 +72,46 @@ public class UserServiceTests
     {
         _userManagerMock.Setup(m => m.FindByEmailAsync(It.IsAny<string>()))
             .ReturnsAsync((ApplicationUser?)null);
-        _userManagerMock.Setup(m => m.CreateAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
+        _userManagerMock.Setup(m => m.CreateAsync(It.IsAny<ApplicationUser>()))
             .ReturnsAsync(IdentityResult.Success);
         _userManagerMock.Setup(m => m.AddToRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
             .ReturnsAsync(IdentityResult.Success);
+        _userManagerMock.Setup(m => m.GeneratePasswordResetTokenAsync(It.IsAny<ApplicationUser>()))
+            .ReturnsAsync("reset-token");
 
         var result = await _sut.CreateUserAsync(new CreateUserRequest
         {
             Email = "new@x.com", FirstName = "A", LastName = "B",
-            Password = "P@ssword1", ConfirmPassword = "P@ssword1", Role = "User"
+            Role = "User"
         });
 
         result.Success.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CreateUserAsync_EnqueuesWelcomeEmailWithSetPasswordUrl_WhenUserCreated()
+    {
+        _userManagerMock.Setup(m => m.FindByEmailAsync(It.IsAny<string>()))
+            .ReturnsAsync((ApplicationUser?)null);
+        _userManagerMock.Setup(m => m.CreateAsync(It.IsAny<ApplicationUser>()))
+            .ReturnsAsync(IdentityResult.Success);
+        _userManagerMock.Setup(m => m.AddToRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
+            .ReturnsAsync(IdentityResult.Success);
+        _userManagerMock.Setup(m => m.GeneratePasswordResetTokenAsync(It.IsAny<ApplicationUser>()))
+            .ReturnsAsync("reset-token");
+
+        await _sut.CreateUserAsync(new CreateUserRequest
+        {
+            Email = "new@x.com", FirstName = "Ana", LastName = "García",
+            Role = "User"
+        });
+
+        _emailJobMock.Verify(e => e.EnqueueWelcomeEmail(
+            "new@x.com",
+            "Ana García",
+            "es",
+            It.Is<string>(url => url.Contains("/reset-password") && url.Contains("reset-token"))),
+            Times.Once);
     }
 
     [Fact]

@@ -1,24 +1,33 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Users;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Settings;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
 
 public class UserService : IUserService
 {
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IEmailJobService _emailJobService;
+    private readonly EmailSettings _emailSettings;
 
-    public UserService(UserManager<ApplicationUser> userManager)
+    public UserService(UserManager<ApplicationUser> userManager, IEmailJobService emailJobService, IOptions<EmailSettings> emailSettings)
     {
         _userManager = userManager;
+        _emailJobService = emailJobService;
+        _emailSettings = emailSettings.Value;
     }
 
     public async Task<ServiceResult<List<UserDto>>> GetAllUsersAsync()
     {
-        var users = await _userManager.Users.ToListAsync();
+        // AsNoTracking prevents the circuit-scoped DbContext from caching entities,
+        // which would cause optimistic concurrency failures on later mutations when
+        // Identity updates ConcurrencyStamp (e.g. on user login).
+        var users = await _userManager.Users.AsNoTracking().ToListAsync();
         var dtos = new List<UserDto>();
         foreach (var user in users)
         {
@@ -54,11 +63,20 @@ public class UserService : IUserService
             IsActive = true
         };
 
-        var result = await _userManager.CreateAsync(user, request.Password);
+        var result = await _userManager.CreateAsync(user);
         if (!result.Succeeded)
             return ServiceResult.Fail("Failed to create user.", result.Errors.Select(e => e.Description));
 
         await _userManager.AddToRoleAsync(user, request.Role);
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var setPasswordUrl = $"{_emailSettings.AppBaseUrl}/reset-password" +
+                             $"?email={Uri.EscapeDataString(user.Email!)}" +
+                             $"&token={Uri.EscapeDataString(token)}";
+
+        var displayName = $"{request.FirstName} {request.LastName}".Trim();
+        _emailJobService.EnqueueWelcomeEmail(user.Email!, displayName, "es", setPasswordUrl);
+
         return ServiceResult.Ok("User created.");
     }
 

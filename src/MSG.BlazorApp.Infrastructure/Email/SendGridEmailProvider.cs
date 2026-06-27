@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Infrastructure.Settings;
@@ -10,11 +11,13 @@ public class SendGridEmailProvider : IEmailProvider
 {
     private readonly ISendGridClient _client;
     private readonly IOptions<EmailSettings> _emailSettings;
+    private readonly ILogger<SendGridEmailProvider> _logger;
 
-    public SendGridEmailProvider(ISendGridClient client, IOptions<EmailSettings> emailSettings)
+    public SendGridEmailProvider(ISendGridClient client, IOptions<EmailSettings> emailSettings, ILogger<SendGridEmailProvider> logger)
     {
         _client = client;
         _emailSettings = emailSettings;
+        _logger = logger;
     }
 
     public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
@@ -30,6 +33,14 @@ public class SendGridEmailProvider : IEmailProvider
         };
         msg.AddTo(new EmailAddress(to));
 
-        await _client.SendEmailAsync(msg, ct).ConfigureAwait(false);
+        var response = await _client.SendEmailAsync(msg, ct).ConfigureAwait(false);
+
+        if ((int)response.StatusCode >= 400)
+        {
+            var body = await response.Body.ReadAsStringAsync(ct).ConfigureAwait(false);
+            _logger.LogError("SendGrid error {StatusCode} sending to {To}: {Body}", (int)response.StatusCode, to, body);
+            throw new InvalidOperationException(
+                $"SendGrid returned {(int)response.StatusCode}: {body}");
+        }
     }
 }
