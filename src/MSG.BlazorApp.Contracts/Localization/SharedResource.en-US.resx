@@ -172,4 +172,28 @@
   <data name="Validation.InvalidPhoneFormat" xml:space="preserve"><value>Invalid phone number format.</value></data>
   <data name="Validation.BirthDateMustBeInPast" xml:space="preserve"><value>Birth date must be in the past.</value></data>
   <data name="Validation.InvalidCulture" xml:space="preserve"><value>The selected language is not valid.</value></data>
+  <data name="Validation.InvalidUrl" xml:space="preserve"><value>Image URL must be a valid absolute URL.</value></data>
+
+  <!-- ItemCategories -->
+  <data name="Nav.Catalog" xml:space="preserve"><value>Catalog</value></data>
+  <data name="Nav.ItemCategories" xml:space="preserve"><value>Item Categories</value></data>
+  <data name="ItemCategories.Title" xml:space="preserve"><value>Item Categories</value></data>
+  <data name="ItemCategories.NewCategory" xml:space="preserve"><value>New Category</value></data>
+  <data name="ItemCategories.CreateTitle" xml:space="preserve"><value>Create Category</value></data>
+  <data name="ItemCategories.EditTitle" xml:space="preserve"><value>Edit Category</value></data>
+  <data name="ItemCategories.ColumnThumbnail" xml:space="preserve"><value>Image</value></data>
+  <data name="ItemCategories.ColumnName" xml:space="preserve"><value>Name</value></data>
+  <data name="ItemCategories.ColumnDescription" xml:space="preserve"><value>Description</value></data>
+  <data name="ItemCategories.ColumnCreatedAt" xml:space="preserve"><value>Created</value></data>
+  <data name="ItemCategories.ColumnActions" xml:space="preserve"><value>Actions</value></data>
+  <data name="ItemCategories.SearchPlaceholder" xml:space="preserve"><value>Search by name...</value></data>
+  <data name="ItemCategories.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="ItemCategories.Description" xml:space="preserve"><value>Description</value></data>
+  <data name="ItemCategories.ImageUrl" xml:space="preserve"><value>Image URL</value></data>
+  <data name="ItemCategories.DeleteConfirmTitle" xml:space="preserve"><value>Delete Category</value></data>
+  <data name="ItemCategories.DeleteConfirmMessage" xml:space="preserve"><value>Delete "{0}"? This action cannot be undone.</value></data>
+  <data name="ItemCategories.LoadError" xml:space="preserve"><value>Could not load the category.</value></data>
+  <data name="Msg.CategoryCreated" xml:space="preserve"><value>Category created successfully.</value></data>
+  <data name="Msg.CategoryUpdated" xml:space="preserve"><value>Category updated successfully.</value></data>
+  <data name="Msg.CategoryDeleted" xml:space="preserve"><value>Category deleted successfully.</value></data>
 </root>

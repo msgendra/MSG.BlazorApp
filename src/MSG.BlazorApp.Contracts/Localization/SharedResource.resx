@@ -184,4 +184,28 @@
   <data name="Validation.InvalidPhoneFormat" xml:space="preserve"><value>Formato de número de teléfono inválido.</value></data>
   <data name="Validation.BirthDateMustBeInPast" xml:space="preserve"><value>La fecha de nacimiento debe ser en el pasado.</value></data>
   <data name="Validation.InvalidCulture" xml:space="preserve"><value>El idioma seleccionado no es válido.</value></data>
+  <data name="Validation.InvalidUrl" xml:space="preserve"><value>La URL de imagen debe ser una URL absoluta válida.</value></data>
+
+  <!-- ItemCategories -->
+  <data name="Nav.Catalog" xml:space="preserve"><value>Catálogo</value></data>
+  <data name="Nav.ItemCategories" xml:space="preserve"><value>Categorías</value></data>
+  <data name="ItemCategories.Title" xml:space="preserve"><value>Categorías de Ítems</value></data>
+  <data name="ItemCategories.NewCategory" xml:space="preserve"><value>Nueva Categoría</value></data>
+  <data name="ItemCategories.CreateTitle" xml:space="preserve"><value>Crear Categoría</value></data>
+  <data name="ItemCategories.EditTitle" xml:space="preserve"><value>Editar Categoría</value></data>
+  <data name="ItemCategories.ColumnThumbnail" xml:space="preserve"><value>Imagen</value></data>
+  <data name="ItemCategories.ColumnName" xml:space="preserve"><value>Nombre</value></data>
+  <data name="ItemCategories.ColumnDescription" xml:space="preserve"><value>Descripción</value></data>
+  <data name="ItemCategories.ColumnCreatedAt" xml:space="preserve"><value>Creado</value></data>
+  <data name="ItemCategories.ColumnActions" xml:space="preserve"><value>Acciones</value></data>
+  <data name="ItemCategories.SearchPlaceholder" xml:space="preserve"><value>Buscar por nombre...</value></data>
+  <data name="ItemCategories.Name" xml:space="preserve"><value>Nombre</value></data>
+  <data name="ItemCategories.Description" xml:space="preserve"><value>Descripción</value></data>
+  <data name="ItemCategories.ImageUrl" xml:space="preserve"><value>URL de Imagen</value></data>
+  <data name="ItemCategories.DeleteConfirmTitle" xml:space="preserve"><value>Eliminar Categoría</value></data>
+  <data name="ItemCategories.DeleteConfirmMessage" xml:space="preserve"><value>¿Eliminar "{0}"? Esta acción no se puede deshacer.</value></data>
+  <data name="ItemCategories.LoadError" xml:space="preserve"><value>No se pudo cargar la categoría.</value></data>
+  <data name="Msg.CategoryCreated" xml:space="preserve"><value>Categoría creada correctamente.</value></data>
+  <data name="Msg.CategoryUpdated" xml:space="preserve"><value>Categoría actualizada correctamente.</value></data>
+  <data name="Msg.CategoryDeleted" xml:space="preserve"><value>Categoría eliminada correctamente.</value></data>
 </root>
