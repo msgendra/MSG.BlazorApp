@@ -1,0 +1,40 @@
+@using MSG.BlazorApp.Contracts.Audit
+
+<MudDialog>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12" sm="5">
+                <MudField Label="@L["Audit.FieldTimestamp"]" Variant="Variant.Outlined">
+                    @Entry.Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff zzz")
+                </MudField>
+            </MudItem>
+            <MudItem xs="12" sm="2">
+                <MudField Label="@L["Audit.FieldLevel"]" Variant="Variant.Outlined">
+                    <MudChip T="string" Size="Size.Small" Color="@GetLevelColor(Entry.Level)">@Entry.Level</MudChip>
+                </MudField>
+            </MudItem>
+            <MudItem xs="12" sm="5">
+                <MudField Label="@L["Audit.FieldFile"]" Variant="Variant.Outlined">
+                    @Entry.FileName
+                </MudField>
+            </MudItem>
+            <MudItem xs="12">
+                <MudField Label="@L["Audit.FieldMessage"]" Variant="Variant.Outlined">
+                    @Entry.Message
+                </MudField>
+            </MudItem>
+            @if (Entry.HasException)
+            {
+                <MudItem xs="12">
+                    <MudText Typo="Typo.subtitle2" Class="mb-1">@L["Audit.FieldException"]</MudText>
+                    <MudPaper Outlined="true" Class="pa-3" Style="overflow-x: auto; background-color: var(--mud-palette-background-grey);">
+                        <pre style="margin: 0; font-size: 0.78rem; white-space: pre-wrap; word-break: break-all;">@Entry.Exception</pre>
+                    </MudPaper>
+                </MudItem>
+            }
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Close" Variant="Variant.Filled">@L["Common.Cancel"]</MudButton>
+    </DialogActions>
+</MudDialog>

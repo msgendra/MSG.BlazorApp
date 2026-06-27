@@ -48,6 +48,8 @@
   <data name="Nav.Users" xml:space="preserve"><value>Usuarios</value></data>
   <data name="Nav.MyProfile" xml:space="preserve"><value>Mi Perfil</value></data>
   <data name="Nav.Logout" xml:space="preserve"><value>Cerrar sesión</value></data>
+  <data name="Nav.Audit" xml:space="preserve"><value>Auditoría</value></data>
+  <data name="Nav.Logs" xml:space="preserve"><value>Registros</value></data>
 
   <!-- Dashboard -->
   <data name="Dashboard.Title" xml:space="preserve"><value>Panel</value></data>
@@ -121,6 +123,24 @@
   <data name="Msg.UserCreateFailed" xml:space="preserve"><value>Error al crear el usuario.</value></data>
   <data name="Msg.UserUpdated" xml:space="preserve"><value>Usuario actualizado.</value></data>
   <data name="Msg.UserUpdateFailed" xml:space="preserve"><value>Error al actualizar el usuario.</value></data>
+
+  <!-- Audit -->
+  <data name="Audit.Title" xml:space="preserve"><value>Registros del Sistema</value></data>
+  <data name="Audit.SearchPlaceholder" xml:space="preserve"><value>Buscar en registros...</value></data>
+  <data name="Audit.FilterLevel" xml:space="preserve"><value>Nivel</value></data>
+  <data name="Audit.ColumnTimestamp" xml:space="preserve"><value>Fecha y Hora</value></data>
+  <data name="Audit.ColumnLevel" xml:space="preserve"><value>Nivel</value></data>
+  <data name="Audit.ColumnMessage" xml:space="preserve"><value>Mensaje</value></data>
+  <data name="Audit.ColumnFile" xml:space="preserve"><value>Archivo</value></data>
+  <data name="Audit.ColumnActions" xml:space="preserve"><value>Acciones</value></data>
+  <data name="Audit.NoLogs" xml:space="preserve"><value>No hay registros disponibles.</value></data>
+  <data name="Audit.LoadError" xml:space="preserve"><value>Error al cargar los registros del sistema.</value></data>
+  <data name="Audit.DetailTitle" xml:space="preserve"><value>Detalle del Registro</value></data>
+  <data name="Audit.FieldTimestamp" xml:space="preserve"><value>Fecha y Hora</value></data>
+  <data name="Audit.FieldLevel" xml:space="preserve"><value>Nivel</value></data>
+  <data name="Audit.FieldFile" xml:space="preserve"><value>Archivo</value></data>
+  <data name="Audit.FieldMessage" xml:space="preserve"><value>Mensaje</value></data>
+  <data name="Audit.FieldException" xml:space="preserve"><value>Excepción</value></data>
 
   <!-- Errors -->
   <data name="Errors.PageNotFoundTitle" xml:space="preserve"><value>Página no encontrada</value></data>

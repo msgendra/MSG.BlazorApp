@@ -1,0 +1,76 @@
+@page "/audit/logs"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Roles = "Admin")]
+@using MSG.BlazorApp.Contracts.Audit
+
+<AppPageTitle Title="@L["Audit.Title"]" />
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Audit.Title"]</MudText>
+
+<MudPaper Elevation="2" Class="pa-4">
+    <MudToolBar Gutters="false" Class="mb-3">
+        <MudTextField T="string"
+                      @bind-Value="_searchString"
+                      Immediate="true"
+                      DebounceInterval="400"
+                      OnDebounceIntervalElapsed="@(() => _table.ReloadServerData())"
+                      Placeholder="@L["Audit.SearchPlaceholder"]"
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Filled.Search"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Style="max-width: 320px" />
+        <MudSelect T="string"
+                   Value="_selectedLevel"
+                   ValueChanged="OnLevelChanged"
+                   Placeholder="@L["Audit.FilterLevel"]"
+                   Clearable="true"
+                   Variant="Variant.Outlined"
+                   Margin="Margin.Dense"
+                   Style="max-width: 130px"
+                   Class="ml-3">
+            @foreach (var lvl in _availableLevels)
+            {
+                <MudSelectItem T="string" Value="@lvl">@lvl</MudSelectItem>
+            }
+        </MudSelect>
+    </MudToolBar>
+
+    <MudTable @ref="_table"
+              T="LogEntryDto"
+              ServerData="ServerReload"
+              Dense="true"
+              Hover="true"
+              FixedHeader="true"
+              FixedFooter="true"
+              Height="600px">
+        <HeaderContent>
+            <MudTh><MudTableSortLabel T="LogEntryDto" SortLabel="Timestamp" InitialDirection="SortDirection.Descending">@L["Audit.ColumnTimestamp"]</MudTableSortLabel></MudTh>
+            <MudTh><MudTableSortLabel T="LogEntryDto" SortLabel="Level">@L["Audit.ColumnLevel"]</MudTableSortLabel></MudTh>
+            <MudTh>@L["Audit.ColumnMessage"]</MudTh>
+            <MudTh>@L["Audit.ColumnFile"]</MudTh>
+            <MudTh>@L["Audit.ColumnActions"]</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</MudTd>
+            <MudTd>
+                <MudChip T="string" Size="Size.Small" Color="@GetLevelColor(context.Level)">@context.Level</MudChip>
+            </MudTd>
+            <MudTd Style="max-width: 480px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                @context.Message
+            </MudTd>
+            <MudTd>@context.FileName</MudTd>
+            <MudTd>
+                <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                               Size="Size.Small"
+                               OnClick="@(() => OpenDetailDialog(context))" />
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-4">@L["Audit.NoLogs"]</MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }" />
+        </PagerContent>
+    </MudTable>
+</MudPaper>
