@@ -186,6 +186,7 @@
   <data name="Validation.BirthDateMustBeInPast" xml:space="preserve"><value>La fecha de nacimiento debe ser en el pasado.</value></data>
   <data name="Validation.InvalidCulture" xml:space="preserve"><value>El idioma seleccionado no es válido.</value></data>
   <data name="Validation.InvalidUrl" xml:space="preserve"><value>La URL de imagen debe ser una URL absoluta válida.</value></data>
+  <data name="Validation.CategoryNameAlreadyExists" xml:space="preserve"><value>Ya existe una categoría con ese nombre.</value></data>
 
   <!-- ItemCategories -->
   <data name="Nav.Catalog" xml:space="preserve"><value>Catálogo</value></data>

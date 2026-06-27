@@ -11,4 +11,5 @@ public interface IItemCategoryService
     Task<ServiceResult> UpdateAsync(UpdateItemCategoryRequest request, CancellationToken ct = default);
     Task<ServiceResult> DeleteAsync(int id, CancellationToken ct = default);
     Task<ServiceResult<string>> SaveImageAsync(Stream imageStream, string fileName, CancellationToken ct = default);
+    Task<bool> NameExistsAsync(string name, int? excludeId = null, CancellationToken ct = default);
 }

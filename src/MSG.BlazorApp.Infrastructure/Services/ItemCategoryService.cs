@@ -138,6 +138,16 @@ public class ItemCategoryService : IItemCategoryService
         catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
     }
 
+    public async Task<bool> NameExistsAsync(string name, int? excludeId = null, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        var query = db.ItemCategories.AsNoTracking()
+            .Where(x => x.Name.ToLower() == name.ToLower());
+        if (excludeId.HasValue)
+            query = query.Where(x => x.Id != excludeId.Value);
+        return await query.AnyAsync(ct);
+    }
+
     public async Task<ServiceResult<string>> SaveImageAsync(
         Stream imageStream, string fileName, CancellationToken ct = default)
     {
