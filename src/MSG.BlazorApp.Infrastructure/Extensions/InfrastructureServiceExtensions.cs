@@ -4,10 +4,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Email;
 using MSG.BlazorApp.Infrastructure.Persistence;
 using MSG.BlazorApp.Infrastructure.Services;
+using MSG.BlazorApp.Infrastructure.Settings;
+using SendGrid;
 
 namespace MSG.BlazorApp.Infrastructure.Extensions;
 
@@ -73,6 +77,31 @@ public static class InfrastructureServiceExtensions
                 ?? new[] { "critical", "default", "low" };
             options.WorkerCount = configuration.GetValue("Hangfire:WorkerCount", Environment.ProcessorCount * 2);
         });
+
+        // Email settings
+        services.Configure<EmailSettings>(configuration.GetSection("Email"));
+        services.Configure<SmtpSettings>(configuration.GetSection("Smtp"));
+        services.Configure<SendGridSettings>(configuration.GetSection("SendGrid"));
+
+        // Template service (singleton — caches parsed templates across requests)
+        services.AddSingleton<IEmailTemplateService, FluidEmailTemplateService>();
+
+        // Provider — config-driven switch
+        var emailProvider = configuration.GetValue<string>("Email:Provider") ?? "Smtp";
+        if (emailProvider.Equals("SendGrid", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<ISendGridClient>(sp =>
+                new SendGridClient(sp.GetRequiredService<IOptions<SendGridSettings>>().Value.ApiKey));
+            services.AddScoped<IEmailProvider, SendGridEmailProvider>();
+        }
+        else
+        {
+            services.AddScoped<IEmailProvider, SmtpEmailProvider>();
+        }
+
+        // Job service (scoped) + job class (transient — Hangfire resolves fresh per execution)
+        services.AddScoped<IEmailJobService, EmailJobService>();
+        services.AddTransient<EmailSendJob>();
 
         services.AddScoped<IBackgroundJobService, HangfireBackgroundJobService>();
         services.AddScoped<IImageService, ImageService>();
