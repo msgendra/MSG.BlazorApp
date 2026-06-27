@@ -72,6 +72,19 @@ manager.AddOrUpdate<IMyService>(
 - Global retry: 5 attempts with delays `60 → 300 → 900 → 1800 → 3600` seconds
 - Per-job override: `[AutomaticRetry(Attempts = N)]` attribute on the job method
 
+## Suppressing Hangfire Noise in Serilog
+
+Hangfire logs every job poll and heartbeat at Information level — very noisy in the file sink. Suppress everything below Error:
+
+```json
+// appsettings.json — under Serilog:MinimumLevel:Override
+"Hangfire": "Error",
+"Hangfire.BackgroundJobServer": "Error",
+"Hangfire.Server.BackgroundProcessingServer": "Error"
+```
+
+Error-level exceptions from job execution (e.g. a failed send) still appear. Job-level errors are also surfaced via `ILogger` injected into the job class itself — always inject and log before rethrowing so the error is visible in the file sink regardless.
+
 ## Gotchas
 
 **Jobs that need DB access must use `IDbContextFactory<AppDbContext>`** — never a scoped `DbContext`. Background threads run outside the Blazor circuit scope; injecting a scoped `DbContext` directly will cause scope lifetime errors. See [[dotnet-architecture]] for the factory pattern.

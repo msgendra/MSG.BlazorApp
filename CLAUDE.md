@@ -19,6 +19,13 @@ dotnet ef migrations add <Name> --project src/MSG.BlazorApp.Infrastructure --sta
 dotnet ef database update --project src/MSG.BlazorApp.Infrastructure --startup-project src/MSG.BlazorApp.Web
 ```
 
+## Branching
+Always create a new branch before starting any new feature or non-trivial change:
+```powershell
+git -C "G:\Development\Personal\Projects\MSG.BlazorApp" checkout -b feature/<short-name>
+```
+Never develop directly on `master`. Branch from `master`, commit there, then merge/PR back.
+
 ## After Every Feature or Change
 After creating or updating any feature, always:
 1. Add or update unit tests covering the new/changed behaviour
@@ -73,6 +80,8 @@ All project rules and knowledge are in `.claude/memory/`. Read `.claude/memory/M
 - `.claude/memory/localization.md` — shared resource pattern, culture cookie, resx key namespaces
 - `.claude/memory/project_user_profile.md` — user profile feature details
 - `.claude/memory/project_audit_log.md` — entity-change history feature details
+- `.claude/memory/project_background_jobs.md` — Hangfire jobs, IBackgroundJobService, Serilog suppression
+- `.claude/memory/project_email_service.md` — email templates, SMTP/SendGrid, welcome email token flow
 - `.claude/memory/feedback_test_after_feature.md` — test/build rule after every change
 
 ## Claude Code Terminal Rules

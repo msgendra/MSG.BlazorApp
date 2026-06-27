@@ -82,6 +82,24 @@ public async Task<ServiceResult<...>> GetSomethingAsync(CancellationToken ct = d
 }
 ```
 
+## AsNoTracking for List Reads (Blazor Server Concurrency)
+
+**Rule:** All service methods that load a list for display (not for mutation) **must** use `AsNoTracking()`.
+
+```csharp
+// Correct — list page
+var users = await _userManager.Users.AsNoTracking().ToListAsync();
+
+// Wrong — leaves tracked entities in the circuit-scoped DbContext
+var users = await _userManager.Users.ToListAsync();
+```
+
+**Why:** Blazor Server circuits share a single scoped `DbContext` for the lifetime of the circuit. When a list loads user entities and tracks them, Identity operations (login, password change) in a separate HTTP request will update `ConcurrencyStamp` in the DB. The circuit's tracked entity still holds the old stamp. When the admin subsequently tries to delete/update that user, EF's optimistic concurrency check (WHERE clause on `ConcurrencyStamp`) matches zero rows → `DbUpdateConcurrencyException: Optimistic concurrency failure, object has been modified`.
+
+**Also relevant for `UserManager` list reads:** `_userManager.Users` is a `DbSet<ApplicationUser>` — it honours `.AsNoTracking()` exactly like any EF query.
+
+**Single-entity reads for mutation** (edit dialogs, toggle, delete): these should still use `FindByIdAsync` / `FindByEmailAsync` so they always go to the DB and get a fresh `ConcurrencyStamp`.
+
 ## OperationCanceledException in MudTable ServerData
 
 `MudTable` automatically cancels the previous `ServerData` task when a new reload is triggered (rapid filter changes). The token propagates through to EF queries.

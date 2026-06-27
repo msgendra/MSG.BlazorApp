@@ -1,10 +1,11 @@
 # Memory Index — MSG.BlazorApp
 
-- [.NET Architecture Rules](dotnet-architecture.md) — layers, DI, ServiceResult, Identity, IDbContextFactory/Blazor concurrency, OperationCanceledException, TestDbContextFactory
+- [.NET Architecture Rules](dotnet-architecture.md) — layers, DI, ServiceResult, Identity, IDbContextFactory/Blazor concurrency, AsNoTracking list rule, OperationCanceledException, TestDbContextFactory
 - [Frontend Styling Rules](frontend-styling.md) — MudBlazor 9.x layout, date picker standard (DatePickerHelper), forms, dialogs, tables, avatar, navigation
 - [Data Privacy Rules](data-privacy.md) — user secrets, PersonalData, password policy, auth cookie, audit trail, HTTPS
 - [Localization Rules](localization.md) — shared resource pattern, culture cookie, FluentValidation display names, resx key namespaces, per-user culture from DB
 - [User Profile Feature](project_user_profile.md) — files, avatar storage, MudBlazor 9.x gotchas, IBrowserFile rule, DateOnly bridge
 - [Audit Log Feature](project_audit_log.md) — entity-change history, AuditIgnore, IDbContextFactory pattern, resx keys, MudDateRangePicker null guard
-- [Background Jobs Feature](project_background_jobs.md) — Hangfire infrastructure, IBackgroundJobService usage, dashboard at /jobs, recurring jobs pattern, UTC timezone gotcha
+- [Background Jobs Feature](project_background_jobs.md) — Hangfire infrastructure, IBackgroundJobService usage, dashboard at /jobs, recurring jobs pattern, UTC timezone gotcha, Serilog noise suppression
+- [Email Service Feature](project_email_service.md) — Fluid/Liquid templates, SMTP/SendGrid providers, EmailSendJob, welcome email with reset-password token flow, Fluid 2.14.0 gotchas, SendGrid response check
 - [Test After Every Feature](feedback_test_after_feature.md) — always add/update tests, build, and run tests before marking any task done
