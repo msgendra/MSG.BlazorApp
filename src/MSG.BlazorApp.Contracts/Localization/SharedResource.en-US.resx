@@ -160,6 +160,7 @@
   <data name="AuditLog.FieldProperty" xml:space="preserve"><value>Property</value></data>
   <data name="AuditLog.FieldOldValue" xml:space="preserve"><value>Old Value</value></data>
   <data name="AuditLog.FieldNewValue" xml:space="preserve"><value>New Value</value></data>
+  <data name="AuditLog.ActionSoftDelete" xml:space="preserve"><value>Soft Delete</value></data>
   <data name="AuditLog.SystemUser" xml:space="preserve"><value>System</value></data>
 
   <data name="Errors.PageNotFoundTitle" xml:space="preserve"><value>Not found</value></data>
@@ -193,6 +194,7 @@
   <data name="ItemCategories.DeleteConfirmTitle" xml:space="preserve"><value>Delete Category</value></data>
   <data name="ItemCategories.DeleteConfirmMessage" xml:space="preserve"><value>Delete "{0}"? This action cannot be undone.</value></data>
   <data name="ItemCategories.LoadError" xml:space="preserve"><value>Could not load the category.</value></data>
+  <data name="ItemCategories.NoRecords" xml:space="preserve"><value>No categories found.</value></data>
   <data name="Msg.CategoryCreated" xml:space="preserve"><value>Category created successfully.</value></data>
   <data name="Msg.CategoryUpdated" xml:space="preserve"><value>Category updated successfully.</value></data>
   <data name="Msg.CategoryDeleted" xml:space="preserve"><value>Category deleted successfully.</value></data>

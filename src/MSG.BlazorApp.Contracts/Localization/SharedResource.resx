@@ -170,6 +170,7 @@
   <data name="AuditLog.FieldProperty" xml:space="preserve"><value>Propiedad</value></data>
   <data name="AuditLog.FieldOldValue" xml:space="preserve"><value>Valor Anterior</value></data>
   <data name="AuditLog.FieldNewValue" xml:space="preserve"><value>Nuevo Valor</value></data>
+  <data name="AuditLog.ActionSoftDelete" xml:space="preserve"><value>Eliminación suave</value></data>
   <data name="AuditLog.SystemUser" xml:space="preserve"><value>Sistema</value></data>
 
   <!-- Errors -->
@@ -205,6 +206,7 @@
   <data name="ItemCategories.DeleteConfirmTitle" xml:space="preserve"><value>Eliminar Categoría</value></data>
   <data name="ItemCategories.DeleteConfirmMessage" xml:space="preserve"><value>¿Eliminar "{0}"? Esta acción no se puede deshacer.</value></data>
   <data name="ItemCategories.LoadError" xml:space="preserve"><value>No se pudo cargar la categoría.</value></data>
+  <data name="ItemCategories.NoRecords" xml:space="preserve"><value>No se encontraron categorías.</value></data>
   <data name="Msg.CategoryCreated" xml:space="preserve"><value>Categoría creada correctamente.</value></data>
   <data name="Msg.CategoryUpdated" xml:space="preserve"><value>Categoría actualizada correctamente.</value></data>
   <data name="Msg.CategoryDeleted" xml:space="preserve"><value>Categoría eliminada correctamente.</value></data>

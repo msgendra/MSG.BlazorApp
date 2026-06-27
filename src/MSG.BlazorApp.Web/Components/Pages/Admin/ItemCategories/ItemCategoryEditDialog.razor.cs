@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.Localization;
 using MudBlazor;
 using MSG.BlazorApp.Application.Interfaces;
@@ -50,12 +49,9 @@ public partial class ItemCategoryEditDialog
         }
     }
 
-    private async Task OnFileSelected(IBrowserFile file)
+    private void OnFileSelected(string imageDataUrl)
     {
-        using var stream = file.OpenReadStream(maxAllowedSize: 5L * 1024 * 1024);
-        using var ms = new MemoryStream();
-        await stream.CopyToAsync(ms);
-        _model.ImageUrl = $"data:{file.ContentType};base64,{Convert.ToBase64String(ms.ToArray())}";
+        _model.ImageUrl = imageDataUrl;
     }
 
     private void OnFileCleared() => _model.ImageUrl = null;
