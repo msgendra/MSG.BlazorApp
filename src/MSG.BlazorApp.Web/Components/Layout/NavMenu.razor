@@ -2,13 +2,15 @@
     <MudNavLink Href="/dashboard" Icon="@Icons.Material.Filled.Dashboard" Match="NavLinkMatch.Prefix">
         @L["Nav.Dashboard"]
     </MudNavLink>
-    <AuthorizeView Roles="Admin,Manager">
+
+    <AuthorizeView Policy="Permission:ItemCategories.View">
         <MudNavGroup Title="@L["Nav.Catalog"]" Icon="@Icons.Material.Filled.Storefront" Expanded="false">
             <MudNavLink Href="/catalog/item-categories" Icon="@Icons.Material.Filled.Category" Match="NavLinkMatch.Prefix">
                 @L["Nav.ItemCategories"]
             </MudNavLink>
         </MudNavGroup>
     </AuthorizeView>
+
     <AuthorizeView Roles="Admin">
         <MudNavGroup Title="@L["Nav.Settings"]" Icon="@Icons.Material.Filled.Settings" Expanded="false">
             <MudNavLink Href="/users" Icon="@Icons.Material.Filled.People" Match="NavLinkMatch.Prefix">
@@ -18,6 +20,9 @@
                 @L["Nav.Permissions"]
             </MudNavLink>
         </MudNavGroup>
+    </AuthorizeView>
+
+    <AuthorizeView Policy="Permission:AuditLog.View">
         <MudNavGroup Title="@L["Nav.Audit"]" Icon="@Icons.Material.Filled.AdminPanelSettings" Expanded="false">
             <MudNavLink Href="/audit/logs" Icon="@Icons.Material.Filled.Article" Match="NavLinkMatch.Prefix">
                 @L["Nav.Logs"]
@@ -25,9 +30,12 @@
             <MudNavLink Href="/audit/entity-log" Icon="@Icons.Material.Filled.ManageSearch" Match="NavLinkMatch.Prefix">
                 @L["Nav.EntityLog"]
             </MudNavLink>
-            <MudNavLink Href="/jobs" Icon="@Icons.Material.Filled.WorkHistory" Match="NavLinkMatch.Prefix">
-                @L["Nav.Jobs"]
-            </MudNavLink>
         </MudNavGroup>
+    </AuthorizeView>
+
+    <AuthorizeView Policy="Permission:BackgroundJobs.View">
+        <MudNavLink Href="/jobs" Icon="@Icons.Material.Filled.WorkHistory" Match="NavLinkMatch.Prefix">
+            @L["Nav.Jobs"]
+        </MudNavLink>
     </AuthorizeView>
 </MudNavMenu>
