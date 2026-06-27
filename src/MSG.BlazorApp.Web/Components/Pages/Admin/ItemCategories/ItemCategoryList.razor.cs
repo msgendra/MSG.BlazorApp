@@ -20,24 +20,31 @@ public partial class ItemCategoryList
 
     private async Task<TableData<ItemCategoryDto>> ServerReload(TableState state, CancellationToken ct)
     {
-        var request = new PagedItemCategoryRequest
+        try
         {
-            Page = state.Page,
-            PageSize = state.PageSize,
-            SortLabel = state.SortLabel ?? "Name",
-            SortAscending = state.SortDirection != SortDirection.Descending,
-            Search = _searchString
-        };
+            var request = new PagedItemCategoryRequest
+            {
+                Page = state.Page,
+                PageSize = state.PageSize,
+                SortLabel = state.SortLabel ?? "Name",
+                SortAscending = state.SortDirection != SortDirection.Descending,
+                Search = _searchString
+            };
 
-        var result = await ItemCategoryService.GetPagedAsync(request, ct);
-        if (!result.Success)
+            var result = await ItemCategoryService.GetPagedAsync(request, ct);
+            if (!result.Success)
+                return new TableData<ItemCategoryDto> { Items = [], TotalItems = 0 };
+
+            return new TableData<ItemCategoryDto>
+            {
+                Items = result.Data?.Items ?? [],
+                TotalItems = result.Data?.TotalCount ?? 0
+            };
+        }
+        catch (OperationCanceledException)
+        {
             return new TableData<ItemCategoryDto> { Items = [], TotalItems = 0 };
-
-        return new TableData<ItemCategoryDto>
-        {
-            Items = result.Data?.Items ?? [],
-            TotalItems = result.Data?.TotalCount ?? 0
-        };
+        }
     }
 
     private async Task OpenCreateDialog()
