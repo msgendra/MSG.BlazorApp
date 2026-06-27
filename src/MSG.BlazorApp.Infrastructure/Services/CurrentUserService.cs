@@ -13,12 +13,20 @@ public class CurrentUserService : ICurrentUserService
         _httpContextAccessor = httpContextAccessor;
     }
 
+    private ClaimsPrincipal? User => _httpContextAccessor.HttpContext?.User;
+
     public string? UserId =>
-        _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        User?.FindFirstValue(ClaimTypes.NameIdentifier);
 
     public string? UserName =>
-        _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.Name);
+        User?.FindFirstValue(ClaimTypes.Name);
 
     public bool IsAuthenticated =>
-        _httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated == true;
+        User?.Identity?.IsAuthenticated == true;
+
+    public bool IsAdmin =>
+        User?.IsInRole("Admin") == true;
+
+    public bool HasPermission(string permission) =>
+        User?.HasClaim("Permission", permission) == true;
 }

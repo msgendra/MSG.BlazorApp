@@ -20,4 +20,6 @@ internal class DesignTimeCurrentUserService : MSG.BlazorApp.Application.Interfac
     public string? UserId => null;
     public string? UserName => null;
     public bool IsAuthenticated => false;
+    public bool IsAdmin => false;
+    public bool HasPermission(string permission) => false;
 }
