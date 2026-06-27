@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using MSG.BlazorApp.Contracts.Permissions;
 using MSG.BlazorApp.Domain.Entities;
 
 namespace MSG.BlazorApp.Infrastructure.Persistence;
@@ -14,6 +16,13 @@ public class SeedDataService
     private readonly AppDbContext _db;
 
     private static readonly string[] Roles = ["Admin", "Manager", "User"];
+
+    // Default permissions per non-Admin role: (view, add, edit, delete)
+    private static readonly Dictionary<string, (bool view, bool add, bool edit, bool delete)> DefaultPermissions = new()
+    {
+        ["Manager"] = (true, true, true, false),
+        ["User"]    = (true, false, false, false),
+    };
 
     public SeedDataService(
         UserManager<ApplicationUser> userManager,
@@ -36,6 +45,7 @@ public class SeedDataService
         {
             await SeedRolesAsync();
             await SeedAdminUserAsync();
+            await SeedDefaultPermissionsAsync();
         }
         finally
         {
@@ -88,5 +98,35 @@ public class SeedDataService
             _logger.LogError("Failed to seed admin user: {Errors}",
                 string.Join(", ", result.Errors.Select(e => e.Description)));
         }
+    }
+
+    private async Task SeedDefaultPermissionsAsync()
+    {
+        foreach (var (roleName, defaults) in DefaultPermissions)
+        {
+            var role = await _roleManager.FindByNameAsync(roleName);
+            if (role is null) continue;
+
+            foreach (var feature in AppFeatures.All)
+            {
+                var exists = await _db.FeaturePermissions
+                    .AnyAsync(fp => fp.RoleId == role.Id && fp.Feature == feature);
+
+                if (exists) continue;
+
+                _db.FeaturePermissions.Add(new FeaturePermission
+                {
+                    RoleId = role.Id,
+                    Feature = feature,
+                    CanView   = defaults.view,
+                    CanAdd    = defaults.add,
+                    CanEdit   = defaults.edit,
+                    CanDelete = defaults.delete
+                });
+            }
+        }
+
+        await _db.SaveChangesAsync();
+        _logger.LogInformation("Seeded default feature permissions");
     }
 }
