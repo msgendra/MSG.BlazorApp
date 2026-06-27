@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirm your email</title>
+  <style>
+    body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
+    .container { max-width: 600px; margin: 40px auto; background: #ffffff; border-radius: 8px; overflow: hidden; }
+    .header { background-color: #1976d2; padding: 24px; text-align: center; }
+    .header h1 { color: #ffffff; margin: 0; font-size: 24px; }
+    .body { padding: 32px; color: #333333; line-height: 1.6; }
+    .btn { display: inline-block; margin-top: 24px; padding: 12px 24px; background-color: #1976d2; color: #ffffff; text-decoration: none; border-radius: 4px; font-size: 16px; }
+    .footer { background-color: #f4f4f4; padding: 16px; text-align: center; font-size: 12px; color: #999999; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header"><h1>{{ appName }}</h1></div>
+    <div class="body">
+      <h2>Hi, {{ displayName }}</h2>
+      <p>Please confirm your email address by clicking the button below.</p>
+      <a class="btn" href="{{ confirmLink }}">Confirm email</a>
+      <p style="margin-top: 16px; font-size: 13px; color: #666666;">If you did not create an account, you can safely ignore this email.</p>
+    </div>
+    <div class="footer"><p>&copy; {{ appName }}. All rights reserved.</p></div>
+  </div>
+</body>
+</html>
