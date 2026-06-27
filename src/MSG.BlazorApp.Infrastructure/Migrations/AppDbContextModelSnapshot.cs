@@ -199,6 +199,56 @@ namespace MSG.BlazorApp.Infrastructure.Migrations
                     b.ToTable("AuditLogs", (string)null);
                 });
 
+            modelBuilder.Entity("MSG.BlazorApp.Domain.Entities.FeaturePermission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("CanAdd")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("CanDelete")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("CanEdit")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("CanView")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Feature")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("RoleId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoleId", "Feature")
+                        .IsUnique();
+
+                    b.ToTable("FeaturePermissions", (string)null);
+                });
+
             modelBuilder.Entity("MSG.BlazorApp.Domain.Entities.ItemCategory", b =>
                 {
                     b.Property<int>("Id")
@@ -349,6 +399,17 @@ namespace MSG.BlazorApp.Infrastructure.Migrations
                     b.ToTable("UserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("MSG.BlazorApp.Domain.Entities.FeaturePermission", b =>
+                {
+                    b.HasOne("MSG.BlazorApp.Domain.Entities.ApplicationRole", "Role")
+                        .WithMany("FeaturePermissions")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("MSG.BlazorApp.Domain.Entities.ApplicationRole", null)
@@ -398,6 +459,11 @@ namespace MSG.BlazorApp.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("MSG.BlazorApp.Domain.Entities.ApplicationRole", b =>
+                {
+                    b.Navigation("FeaturePermissions");
                 });
 #pragma warning restore 612, 618
         }

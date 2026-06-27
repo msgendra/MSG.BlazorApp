@@ -138,6 +138,9 @@
   <data name="Common.Delete" xml:space="preserve">
     <value>Eliminar</value>
   </data>
+  <data name="Common.Discard" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
   <data name="Common.Create" xml:space="preserve">
     <value>Crear</value>
   </data>
@@ -248,6 +251,9 @@
   </data>
   <data name="Nav.Jobs" xml:space="preserve">
     <value>Trabajos</value>
+  </data>
+  <data name="Nav.Permissions" xml:space="preserve">
+    <value>Permisos</value>
   </data>
   <data name="Dashboard.Title" xml:space="preserve">
     <value>Panel</value>
@@ -567,6 +573,9 @@
   <data name="AuditLog.SystemUser" xml:space="preserve">
     <value>Sistema</value>
   </data>
+  <data name="Errors.AccessDenied" xml:space="preserve">
+    <value>Acceso denegado</value>
+  </data>
   <data name="Errors.PageNotFoundTitle" xml:space="preserve">
     <value>Página no encontrada</value>
   </data>
@@ -680,5 +689,59 @@
   </data>
   <data name="Nav.Settings" xml:space="preserve">
     <value>Configuraciones</value>
+  </data>
+  <data name="Permissions.Title" xml:space="preserve">
+    <value>Gestión de Permisos</value>
+  </data>
+  <data name="Permissions.SaveSuccess" xml:space="preserve">
+    <value>Permisos guardados correctamente</value>
+  </data>
+  <data name="Permissions.SaveError" xml:space="preserve">
+    <value>Error al guardar los permisos</value>
+  </data>
+  <data name="Permissions.Feature" xml:space="preserve">
+    <value>Funcionalidad</value>
+  </data>
+  <data name="Permissions.CanView" xml:space="preserve">
+    <value>Ver</value>
+  </data>
+  <data name="Permissions.CanAdd" xml:space="preserve">
+    <value>Agregar</value>
+  </data>
+  <data name="Permissions.CanEdit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="Permissions.CanDelete" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="Permissions.Catalog" xml:space="preserve">
+    <value>Catálogo</value>
+  </data>
+  <data name="Permissions.Admin" xml:space="preserve">
+    <value>Administración</value>
+  </data>
+  <data name="Permissions.DirtyConfirmTitle" xml:space="preserve">
+    <value>Cambios sin guardar</value>
+  </data>
+  <data name="Permissions.DirtyConfirmMessage" xml:space="preserve">
+    <value>Hay cambios sin guardar. ¿Desea descartarlos?</value>
+  </data>
+  <data name="Permissions.Feature.ItemCategories" xml:space="preserve">
+    <value>Categorías de Ítems</value>
+  </data>
+  <data name="Permissions.Feature.Users" xml:space="preserve">
+    <value>Usuarios</value>
+  </data>
+  <data name="Permissions.Feature.Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Permissions.Feature.AuditLog" xml:space="preserve">
+    <value>Registro de Auditoría</value>
+  </data>
+  <data name="Permissions.Feature.BackgroundJobs" xml:space="preserve">
+    <value>Tareas en Segundo Plano</value>
+  </data>
+  <data name="Permissions.NoRoles" xml:space="preserve">
+    <value>No hay roles gestionables.</value>
   </data>
 </root>

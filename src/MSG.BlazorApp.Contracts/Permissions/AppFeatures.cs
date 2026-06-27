@@ -1,0 +1,32 @@
+namespace MSG.BlazorApp.Contracts.Permissions;
+
+public static class AppFeatures
+{
+    public const string ItemCategories = "ItemCategories";
+    public const string Users          = "Users";
+    public const string Roles          = "Roles";
+    public const string AuditLog       = "AuditLog";
+    public const string BackgroundJobs = "BackgroundJobs";
+
+    public static class Actions
+    {
+        public const string View   = "View";
+        public const string Add    = "Add";
+        public const string Edit   = "Edit";
+        public const string Delete = "Delete";
+
+        public static readonly IReadOnlyList<string> All = [View, Add, Edit, Delete];
+    }
+
+    public static readonly IReadOnlyDictionary<string, string[]> Groups =
+        new Dictionary<string, string[]>
+        {
+            ["Catalog"] = [ItemCategories],
+            ["Admin"]   = [Users, Roles, AuditLog, BackgroundJobs]
+        };
+
+    public static readonly IReadOnlyList<string> All =
+        Groups.Values.SelectMany(v => v).ToList();
+
+    public static string Permission(string feature, string action) => $"{feature}.{action}";
+}

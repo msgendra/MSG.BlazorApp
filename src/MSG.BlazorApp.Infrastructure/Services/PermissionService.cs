@@ -1,0 +1,85 @@
+using Microsoft.EntityFrameworkCore;
+using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.Common;
+using MSG.BlazorApp.Contracts.Permissions;
+using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Persistence;
+
+namespace MSG.BlazorApp.Infrastructure.Services;
+
+public class PermissionService : IPermissionService
+{
+    private readonly IDbContextFactory<AppDbContext> _dbFactory;
+    private readonly ICurrentUserService _currentUser;
+
+    public PermissionService(IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser)
+    {
+        _dbFactory = dbFactory;
+        _currentUser = currentUser;
+    }
+
+    public async Task<ServiceResult<List<FeaturePermissionDto>>> GetRolePermissionsAsync(
+        string roleId, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        try
+        {
+            var existing = await db.FeaturePermissions
+                .AsNoTracking()
+                .Where(fp => fp.RoleId == roleId)
+                .ToDictionaryAsync(fp => fp.Feature, ct);
+
+            var result = AppFeatures.All
+                .Select(feature => existing.TryGetValue(feature, out var fp)
+                    ? new FeaturePermissionDto(feature, fp.CanView, fp.CanAdd, fp.CanEdit, fp.CanDelete)
+                    : new FeaturePermissionDto(feature, false, false, false, false))
+                .ToList();
+
+            return ServiceResult<List<FeaturePermissionDto>>.Ok(result);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { return ServiceResult<List<FeaturePermissionDto>>.Fail(ex.Message); }
+    }
+
+    public async Task<ServiceResult> SaveRolePermissionsAsync(
+        SaveRolePermissionsRequest request, CancellationToken ct = default)
+    {
+        if (!_currentUser.IsAdmin)
+            return ServiceResult.Fail("Access denied.");
+
+        var invalidFeatures = request.Permissions
+            .Select(p => p.Feature)
+            .Except(AppFeatures.All)
+            .ToList();
+
+        if (invalidFeatures.Count > 0)
+            return ServiceResult.Fail($"Unknown features: {string.Join(", ", invalidFeatures)}");
+
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        try
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            var existing = await db.FeaturePermissions
+                .Where(fp => fp.RoleId == request.RoleId)
+                .ToListAsync(ct);
+            db.FeaturePermissions.RemoveRange(existing);
+
+            db.FeaturePermissions.AddRange(request.Permissions.Select(p => new FeaturePermission
+            {
+                RoleId    = request.RoleId,
+                Feature   = p.Feature,
+                CanView   = p.CanView,
+                CanAdd    = p.CanAdd,
+                CanEdit   = p.CanEdit,
+                CanDelete = p.CanDelete
+            }));
+
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return ServiceResult.Ok();
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+    }
+}

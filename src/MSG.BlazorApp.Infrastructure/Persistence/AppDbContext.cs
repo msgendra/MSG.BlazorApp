@@ -24,6 +24,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ItemCategory> ItemCategories => Set<ItemCategory>();
+    public DbSet<FeaturePermission> FeaturePermissions => Set<FeaturePermission>();
 
     private static readonly HashSet<Type> _skippedEntityTypes =
     [
@@ -116,6 +117,19 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
         });
 
         builder.Entity<ItemCategory>().ToTable("ItemCategories");
+
+        builder.Entity<FeaturePermission>(e =>
+        {
+            e.ToTable("FeaturePermissions");
+            e.HasKey(fp => fp.Id);
+            e.HasIndex(fp => new { fp.RoleId, fp.Feature }).IsUnique();
+            e.Property(fp => fp.Feature).HasMaxLength(100).IsRequired();
+            e.Property(fp => fp.RoleId).HasMaxLength(450).IsRequired();
+            e.HasOne(fp => fp.Role)
+                .WithMany(r => r.FeaturePermissions)
+                .HasForeignKey(fp => fp.RoleId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         foreach (var entityType in builder.Model.GetEntityTypes())
         {

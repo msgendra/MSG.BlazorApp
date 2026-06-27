@@ -20,6 +20,8 @@ public class ItemCategoryServiceTests : IDisposable
     {
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.Setup(s => s.UserId).Returns("test-user-id");
+        currentUser.Setup(s => s.IsAdmin).Returns(false);
+        currentUser.Setup(s => s.HasPermission(It.IsAny<string>())).Returns(true);
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
@@ -31,7 +33,7 @@ public class ItemCategoryServiceTests : IDisposable
         var env = new Mock<IWebHostEnvironment>();
         env.Setup(e => e.WebRootPath).Returns(Path.GetTempPath());
 
-        _sut = new ItemCategoryService(new TestDbContextFactory(options, currentUser.Object), env.Object);
+        _sut = new ItemCategoryService(new TestDbContextFactory(options, currentUser.Object), env.Object, currentUser.Object);
     }
 
     public void Dispose() => _db.Dispose();
@@ -168,5 +170,52 @@ public class ItemCategoryServiceTests : IDisposable
         var result = await _sut.DeleteAsync(9999);
 
         result.Success.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task CreateAsync_ReturnsFail_WhenNoAddPermission()
+    {
+        // Arrange — override the default "allow all" setup
+        var restrictedUser = new Mock<ICurrentUserService>();
+        restrictedUser.Setup(s => s.UserId).Returns("restricted-user");
+        restrictedUser.Setup(s => s.HasPermission(It.IsAny<string>())).Returns(false);
+
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+        var db = new AppDbContext(options, restrictedUser.Object);
+        var env = new Mock<IWebHostEnvironment>();
+        env.Setup(e => e.WebRootPath).Returns(Path.GetTempPath());
+        var sut = new ItemCategoryService(new TestDbContextFactory(options, restrictedUser.Object), env.Object, restrictedUser.Object);
+
+        var result = await sut.CreateAsync(new CreateItemCategoryRequest { Name = "X" });
+
+        result.Success.Should().BeFalse();
+        result.Message.Should().Contain("Access denied");
+        db.Dispose();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ReturnsFail_WhenNoDeletePermission()
+    {
+        var restrictedUser = new Mock<ICurrentUserService>();
+        restrictedUser.Setup(s => s.UserId).Returns("restricted-user");
+        restrictedUser.Setup(s => s.HasPermission(It.IsAny<string>())).Returns(false);
+
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+        var db = new AppDbContext(options, restrictedUser.Object);
+        var env = new Mock<IWebHostEnvironment>();
+        env.Setup(e => e.WebRootPath).Returns(Path.GetTempPath());
+        var sut = new ItemCategoryService(new TestDbContextFactory(options, restrictedUser.Object), env.Object, restrictedUser.Object);
+
+        var result = await sut.DeleteAsync(1);
+
+        result.Success.Should().BeFalse();
+        result.Message.Should().Contain("Access denied");
+        db.Dispose();
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.ItemCategories;
+using MSG.BlazorApp.Contracts.Permissions;
 using MSG.BlazorApp.Domain.Entities;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
@@ -12,13 +13,18 @@ public class ItemCategoryService : IItemCategoryService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly IWebHostEnvironment _env;
+    private readonly ICurrentUserService _currentUser;
 
     private const string UploadFolder = "ItemCategories";
 
-    public ItemCategoryService(IDbContextFactory<AppDbContext> dbFactory, IWebHostEnvironment env)
+    public ItemCategoryService(
+        IDbContextFactory<AppDbContext> dbFactory,
+        IWebHostEnvironment env,
+        ICurrentUserService currentUser)
     {
         _dbFactory = dbFactory;
         _env = env;
+        _currentUser = currentUser;
     }
 
     public async Task<ServiceResult<PagedResult<ItemCategoryDto>>> GetPagedAsync(
@@ -83,6 +89,9 @@ public class ItemCategoryService : IItemCategoryService
 
     public async Task<ServiceResult> CreateAsync(CreateItemCategoryRequest request, CancellationToken ct = default)
     {
+        if (!_currentUser.HasPermission(AppFeatures.Permission(AppFeatures.ItemCategories, AppFeatures.Actions.Add)))
+            return ServiceResult.Fail("Access denied.");
+
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
         try
         {
@@ -101,6 +110,9 @@ public class ItemCategoryService : IItemCategoryService
 
     public async Task<ServiceResult> UpdateAsync(UpdateItemCategoryRequest request, CancellationToken ct = default)
     {
+        if (!_currentUser.HasPermission(AppFeatures.Permission(AppFeatures.ItemCategories, AppFeatures.Actions.Edit)))
+            return ServiceResult.Fail("Access denied.");
+
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
         try
         {
@@ -120,6 +132,9 @@ public class ItemCategoryService : IItemCategoryService
 
     public async Task<ServiceResult> DeleteAsync(int id, CancellationToken ct = default)
     {
+        if (!_currentUser.HasPermission(AppFeatures.Permission(AppFeatures.ItemCategories, AppFeatures.Actions.Delete)))
+            return ServiceResult.Fail("Access denied.");
+
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
         try
         {

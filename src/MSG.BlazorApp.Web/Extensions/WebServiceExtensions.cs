@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using MudBlazor;
 using MudBlazor.Services;
+using MSG.BlazorApp.Web.Authorization;
 using MSG.BlazorApp.Web.Configuration;
 using MSG.BlazorApp.Web.Services;
 using Serilog;
@@ -19,6 +21,8 @@ public static class WebServiceExtensions
             .AddInteractiveServerComponents();
 
         builder.Services.AddCascadingAuthenticationState();
+        builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+        builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddLocalization();
 
