@@ -23,26 +23,26 @@ else
                 </tr>
             </thead>
             <tbody>
-                @foreach (var feature in features)
+                @foreach (var feature in features.OrderBy(name => name))
                 {
                     var row = _rows.FirstOrDefault(r => r.Feature == feature);
                     if (row is null) continue;
                     <tr>
                         <td>@L[$"Permissions.Feature.{feature}"]</td>
                         <td style="text-align: center;">
-                            <MudCheckBox T="bool" Value="row.CanView"
+                            <MudSwitch T="bool" Value="row.CanView" Color="Color.Success" style="display: inline-block"
                                          ValueChanged="@(async v => { row.CanView = v; await NotifyDirtyAsync(); })" />
                         </td>
                         <td style="text-align: center;">
-                            <MudCheckBox T="bool" Value="row.CanAdd"
+                            <MudSwitch T="bool" Value="row.CanAdd" Color="Color.Success" style="display: inline-block"
                                          ValueChanged="@(async v => { row.CanAdd = v; await NotifyDirtyAsync(); })" />
                         </td>
                         <td style="text-align: center;">
-                            <MudCheckBox T="bool" Value="row.CanEdit"
+                            <MudSwitch T="bool" Value="row.CanEdit" Color="Color.Success" style="display: inline-block"
                                          ValueChanged="@(async v => { row.CanEdit = v; await NotifyDirtyAsync(); })" />
                         </td>
                         <td style="text-align: center;">
-                            <MudCheckBox T="bool" Value="row.CanDelete"
+                            <MudSwitch T="bool" Value="row.CanDelete" Color="Color.Success" style="display: inline-block"
                                          ValueChanged="@(async v => { row.CanDelete = v; await NotifyDirtyAsync(); })" />
                         </td>
                     </tr>

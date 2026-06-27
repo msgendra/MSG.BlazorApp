@@ -736,7 +736,7 @@
     <value>Roles</value>
   </data>
   <data name="Permissions.Feature.AuditLog" xml:space="preserve">
-    <value>Registro de Auditoría</value>
+    <value>Historial de Cambios</value>
   </data>
   <data name="Permissions.Feature.BackgroundJobs" xml:space="preserve">
     <value>Tareas en Segundo Plano</value>
