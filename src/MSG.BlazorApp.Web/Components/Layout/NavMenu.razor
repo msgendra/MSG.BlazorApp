@@ -18,4 +18,11 @@
             </MudNavLink>
         </MudNavGroup>
     </AuthorizeView>
+    <AuthorizeView Roles="Admin,Manager">
+        <MudNavGroup Title="@L["Nav.Catalog"]" Icon="@Icons.Material.Filled.Storefront" Expanded="false">
+            <MudNavLink Href="/catalog/item-categories" Icon="@Icons.Material.Filled.Category" Match="NavLinkMatch.Prefix">
+                @L["Nav.ItemCategories"]
+            </MudNavLink>
+        </MudNavGroup>
+    </AuthorizeView>
 </MudNavMenu>
