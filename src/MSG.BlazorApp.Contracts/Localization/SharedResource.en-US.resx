@@ -9,6 +9,8 @@
   <data name="Common.SaveChanges" xml:space="preserve"><value>Save Changes</value></data>
   <data name="Common.Saving" xml:space="preserve"><value>Saving...</value></data>
   <data name="Common.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Common.Download" xml:space="preserve"><value>Download</value></data>
   <data name="Common.Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Common.Create" xml:space="preserve"><value>Create</value></data>
   <data name="Common.Creating" xml:space="preserve"><value>Creating...</value></data>
@@ -160,6 +162,7 @@
   <data name="AuditLog.FieldProperty" xml:space="preserve"><value>Property</value></data>
   <data name="AuditLog.FieldOldValue" xml:space="preserve"><value>Old Value</value></data>
   <data name="AuditLog.FieldNewValue" xml:space="preserve"><value>New Value</value></data>
+  <data name="AuditLog.ActionSoftDelete" xml:space="preserve"><value>Soft Delete</value></data>
   <data name="AuditLog.SystemUser" xml:space="preserve"><value>System</value></data>
 
   <data name="Errors.PageNotFoundTitle" xml:space="preserve"><value>Not found</value></data>
@@ -172,4 +175,36 @@
   <data name="Validation.InvalidPhoneFormat" xml:space="preserve"><value>Invalid phone number format.</value></data>
   <data name="Validation.BirthDateMustBeInPast" xml:space="preserve"><value>Birth date must be in the past.</value></data>
   <data name="Validation.InvalidCulture" xml:space="preserve"><value>The selected language is not valid.</value></data>
+  <data name="Validation.InvalidUrl" xml:space="preserve"><value>Image URL must be a valid absolute URL.</value></data>
+  <data name="Validation.CategoryNameAlreadyExists" xml:space="preserve"><value>A category with that name already exists.</value></data>
+
+  <!-- ItemCategories -->
+  <data name="Nav.Catalog" xml:space="preserve"><value>Catalog</value></data>
+  <data name="Nav.ItemCategories" xml:space="preserve"><value>Item Categories</value></data>
+  <data name="ItemCategories.Title" xml:space="preserve"><value>Item Categories</value></data>
+  <data name="ItemCategories.NewCategory" xml:space="preserve"><value>New Category</value></data>
+  <data name="ItemCategories.CreateTitle" xml:space="preserve"><value>Create Category</value></data>
+  <data name="ItemCategories.EditTitle" xml:space="preserve"><value>Edit Category</value></data>
+  <data name="ItemCategories.ColumnThumbnail" xml:space="preserve"><value>Image</value></data>
+  <data name="ItemCategories.ColumnName" xml:space="preserve"><value>Name</value></data>
+  <data name="ItemCategories.ColumnDescription" xml:space="preserve"><value>Description</value></data>
+  <data name="ItemCategories.ColumnCreatedAt" xml:space="preserve"><value>Created</value></data>
+  <data name="ItemCategories.ColumnActions" xml:space="preserve"><value>Actions</value></data>
+  <data name="ItemCategories.SearchPlaceholder" xml:space="preserve"><value>Search by name...</value></data>
+  <data name="ItemCategories.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="ItemCategories.Description" xml:space="preserve"><value>Description</value></data>
+  <data name="ItemCategories.ImageUrl" xml:space="preserve"><value>Image URL</value></data>
+  <data name="ItemCategories.DeleteConfirmTitle" xml:space="preserve"><value>Delete Category</value></data>
+  <data name="ItemCategories.DeleteConfirmMessage" xml:space="preserve"><value>Delete "{0}"? This action cannot be undone.</value></data>
+  <data name="ItemCategories.LoadError" xml:space="preserve"><value>Could not load the category.</value></data>
+  <data name="ItemCategories.NoRecords" xml:space="preserve"><value>No categories found.</value></data>
+  <data name="Msg.CategoryCreated" xml:space="preserve"><value>Category created successfully.</value></data>
+  <data name="Msg.CategoryUpdated" xml:space="preserve"><value>Category updated successfully.</value></data>
+  <data name="Msg.CategoryDeleted" xml:space="preserve"><value>Category deleted successfully.</value></data>
+
+  <!-- MultimediaUpload -->
+  <data name="MultimediaUpload.SelectFile" xml:space="preserve"><value>Select File</value></data>
+  <data name="MultimediaUpload.AddFiles" xml:space="preserve"><value>Add Files</value></data>
+  <data name="MultimediaUpload.DragDropHint" xml:space="preserve"><value>Drag files here or click to browse</value></data>
+  <data name="MultimediaUpload.Remove" xml:space="preserve"><value>Remove</value></data>
 </root>

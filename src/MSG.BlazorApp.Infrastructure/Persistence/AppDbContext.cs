@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -22,6 +23,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public bool AuditingEnabled { get; set; } = true;
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<ItemCategory> ItemCategories => Set<ItemCategory>();
 
     private static readonly HashSet<Type> _skippedEntityTypes =
     [
@@ -36,13 +38,23 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     [
         "PasswordHash", "SecurityStamp", "ConcurrencyStamp",
         "NormalizedEmail", "NormalizedUserName",
-        "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy"
+        "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy",
+        "IsDeleted", "DeletedAt", "DeletedBy"
     ];
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         var now = DateTimeOffset.UtcNow;
         var userId = _currentUserService.UserId;
+
+        foreach (var entry in ChangeTracker.Entries<ISoftDeletableEntity>()
+            .Where(e => e.State == EntityState.Deleted).ToList())
+        {
+            entry.State = EntityState.Modified;
+            entry.Entity.IsDeleted = true;
+            entry.Entity.DeletedAt = now.UtcDateTime;
+            entry.Entity.DeletedBy = userId;
+        }
 
         foreach (var entry in ChangeTracker.Entries<IAuditableEntity>())
         {
@@ -102,6 +114,20 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             e.HasIndex(a => a.Timestamp);
             e.HasIndex(a => a.UserId);
         });
+
+        builder.Entity<ItemCategory>().ToTable("ItemCategories");
+
+        foreach (var entityType in builder.Model.GetEntityTypes())
+        {
+            if (typeof(ISoftDeletableEntity).IsAssignableFrom(entityType.ClrType))
+            {
+                var param = Expression.Parameter(entityType.ClrType, "e");
+                var filter = Expression.Lambda(
+                    Expression.Not(Expression.Property(param, nameof(ISoftDeletableEntity.IsDeleted))),
+                    param);
+                builder.Entity(entityType.ClrType).HasQueryFilter(filter);
+            }
+        }
     }
 
     private static AuditLog? BuildAuditLog(
@@ -118,6 +144,14 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             EntityState.Deleted => AuditAction.Delete,
             _ => (AuditAction?)null
         };
+
+        if (action == AuditAction.Update
+            && entry.Entity is ISoftDeletableEntity
+            && entry.Property(nameof(ISoftDeletableEntity.IsDeleted)).CurrentValue is true
+            && entry.Property(nameof(ISoftDeletableEntity.IsDeleted)).IsModified)
+        {
+            action = AuditAction.SoftDelete;
+        }
 
         if (action is null) return null;
 
@@ -141,7 +175,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             oldValuesJson = JsonSerializer.Serialize(oldValues);
             newValuesJson = JsonSerializer.Serialize(newValues);
         }
-        else
+        else // Delete or SoftDelete — full pre-delete snapshot in OldValues
         {
             var values = ExtractValues(entry, useOriginal: true, modifiedOnly: false);
             oldValuesJson = JsonSerializer.Serialize(values);

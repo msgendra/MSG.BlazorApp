@@ -9,57 +9,66 @@
     <MudText Typo="Typo.h4" Class="mb-4">@L["AuditLog.Title"]</MudText>
 
     <MudPaper Elevation="2" Class="pa-4 d-flex flex-column" Style="flex: 1; min-height: 0; overflow: hidden;">
-        <MudToolBar Gutters="false" Class="mb-3" Style="flex-wrap: wrap; gap: 8px; height: auto; min-height: 48px;">
-            <MudSelect T="string"
-                       Value="_tableFilter"
-                       ValueChanged="OnTableFilterChanged"
-                       Placeholder="@L["AuditLog.FilterTable"]"
-                       Clearable="true"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Style="max-width: 160px">
-                @foreach (var t in _availableTables)
-                {
-                    <MudSelectItem T="string" Value="@t">@t</MudSelectItem>
-                }
-            </MudSelect>
+        <MudGrid Class="mb-3" Spacing="2">
+            <MudItem xs="12" sm="6" md="3">
+                <MudSelect T="string"
+                           Value="_tableFilter"
+                           ValueChanged="OnTableFilterChanged"
+                           Placeholder="@L["AuditLog.FilterTable"]"
+                           Clearable="true"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           FullWidth="true">
+                    @foreach (var t in _availableTables)
+                    {
+                        <MudSelectItem T="string" Value="@t">@t</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
 
-            <MudSelect T="string"
-                       Value="_actionFilter"
-                       ValueChanged="OnActionFilterChanged"
-                       Placeholder="@L["AuditLog.FilterAction"]"
-                       Clearable="true"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Style="max-width: 150px">
-                <MudSelectItem T="string" Value="@("Insert")">Insert</MudSelectItem>
-                <MudSelectItem T="string" Value="@("Update")">Update</MudSelectItem>
-                <MudSelectItem T="string" Value="@("Delete")">Delete</MudSelectItem>
-            </MudSelect>
+            <MudItem xs="12" sm="6" md="3">
+                <MudSelect T="string"
+                           Value="_actionFilter"
+                           ValueChanged="OnActionFilterChanged"
+                           Placeholder="@L["AuditLog.FilterAction"]"
+                           Clearable="true"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           FullWidth="true">
+                    <MudSelectItem T="string" Value="@("Insert")">Insert</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Update")">Update</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Delete")">Delete</MudSelectItem>
+                </MudSelect>
+            </MudItem>
 
-            <MudTextField T="string"
-                          @bind-Value="_userFilter"
-                          Immediate="true"
-                          DebounceInterval="400"
-                          OnDebounceIntervalElapsed="@(() => _table.ReloadServerData())"
-                          Placeholder="@L["AuditLog.FilterUser"]"
-                          Adornment="Adornment.Start"
-                          AdornmentIcon="@Icons.Material.Filled.Person"
-                          Variant="Variant.Outlined"
-                          Margin="Margin.Dense"
-                          Style="max-width: 220px" />
+            <MudItem xs="12" sm="6" md="3">
+                <MudTextField T="string"
+                              @bind-Value="_userFilter"
+                              Immediate="true"
+                              DebounceInterval="400"
+                              OnDebounceIntervalElapsed="@(() => _table.ReloadServerData())"
+                              Placeholder="@L["AuditLog.FilterUser"]"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Person"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              FullWidth="true"/>
+            </MudItem>
 
-            <MudDateRangePicker DateRange="_dateRange"
-                               DateRangeChanged="OnDateRangeChanged"
-                               Label="@L["AuditLog.FilterDateRange"]"
-                               Culture="@CultureInfo.CurrentUICulture"
-                               DateFormat="@DatePickerHelper.Format"
-                               Variant="Variant.Outlined"
-                               Margin="Margin.Dense"
-                               Clearable="true"
-                               ShowToolbar="false"
-                               DisplayMonths="2"/>
-        </MudToolBar>
+            <MudItem xs="12" sm="6" md="3">
+                <MudDateRangePicker DateRange="_dateRange"
+                                   DateRangeChanged="OnDateRangeChanged"
+                                   PlaceholderStart="@L["AuditLog.FilterFrom"]"
+                                   PlaceholderEnd="@L["AuditLog.FilterTo"]"
+                                   Culture="@CultureInfo.CurrentUICulture"
+                                   DateFormat="@DatePickerHelper.Format"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   Clearable="true"
+                                   ShowToolbar="false"
+                                   DisplayMonths="2"/>
+            </MudItem>
+        </MudGrid>
 
         <div style="flex: 1; min-height: 0;">
             <MudTable @ref="_table"

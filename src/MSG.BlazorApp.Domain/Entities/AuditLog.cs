@@ -12,4 +12,4 @@ public class AuditLog
     public string? NewValues { get; set; }
 }
 
-public enum AuditAction { Insert, Update, Delete }
+public enum AuditAction { Insert, Update, Delete, SoftDelete }

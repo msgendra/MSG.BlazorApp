@@ -38,7 +38,11 @@ public class AuditLogService : IAuditLogService
                 query = query.Where(a => a.TableName == tableName);
 
             if (!string.IsNullOrEmpty(action) && Enum.TryParse<AuditAction>(action, out var actionEnum))
-                query = query.Where(a => a.Action == actionEnum);
+            {
+                query = actionEnum == AuditAction.Delete
+                    ? query.Where(a => a.Action == AuditAction.Delete || a.Action == AuditAction.SoftDelete)
+                    : query.Where(a => a.Action == actionEnum);
+            }
 
             if (from.HasValue)
                 query = query.Where(a => a.Timestamp >= from.Value);
@@ -89,7 +93,7 @@ public class AuditLogService : IAuditLogService
             {
                 Id = a.Id,
                 TableName = a.TableName,
-                Action = a.Action.ToString(),
+                Action = a.Action == AuditAction.SoftDelete ? nameof(AuditAction.Delete) : a.Action.ToString(),
                 Timestamp = a.Timestamp,
                 UserDisplay = a.UserId is null ? null : userEmails.GetValueOrDefault(a.UserId),
                 EntityId = a.EntityId,

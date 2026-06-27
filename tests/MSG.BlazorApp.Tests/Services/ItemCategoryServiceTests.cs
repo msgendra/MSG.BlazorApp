@@ -1,0 +1,172 @@
+using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Moq;
+using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.ItemCategories;
+using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Persistence;
+using MSG.BlazorApp.Infrastructure.Services;
+
+namespace MSG.BlazorApp.Tests.Services;
+
+public class ItemCategoryServiceTests : IDisposable
+{
+    private readonly AppDbContext _db;
+    private readonly ItemCategoryService _sut;
+
+    public ItemCategoryServiceTests()
+    {
+        var currentUser = new Mock<ICurrentUserService>();
+        currentUser.Setup(s => s.UserId).Returns("test-user-id");
+
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+
+        _db = new AppDbContext(options, currentUser.Object);
+
+        var env = new Mock<IWebHostEnvironment>();
+        env.Setup(e => e.WebRootPath).Returns(Path.GetTempPath());
+
+        _sut = new ItemCategoryService(new TestDbContextFactory(options, currentUser.Object), env.Object);
+    }
+
+    public void Dispose() => _db.Dispose();
+
+    private sealed class TestDbContextFactory(
+        DbContextOptions<AppDbContext> options,
+        ICurrentUserService currentUser) : IDbContextFactory<AppDbContext>
+    {
+        public AppDbContext CreateDbContext() => new(options, currentUser);
+        public Task<AppDbContext> CreateDbContextAsync(CancellationToken ct = default)
+            => Task.FromResult(CreateDbContext());
+    }
+
+    private async Task SeedAsync(params ItemCategory[] categories)
+    {
+        _db.ItemCategories.AddRange(categories);
+        await _db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_ReturnsCorrectPage()
+    {
+        await SeedAsync(
+            new ItemCategory { Name = "A" },
+            new ItemCategory { Name = "B" },
+            new ItemCategory { Name = "C" },
+            new ItemCategory { Name = "D" },
+            new ItemCategory { Name = "E" });
+
+        var result = await _sut.GetPagedAsync(new PagedItemCategoryRequest { Page = 0, PageSize = 2 });
+
+        result.Success.Should().BeTrue();
+        result.Data!.Items.Should().HaveCount(2);
+        result.Data.TotalCount.Should().Be(5);
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_FiltersByName()
+    {
+        await SeedAsync(
+            new ItemCategory { Name = "FooBar" },
+            new ItemCategory { Name = "Baz" });
+
+        var result = await _sut.GetPagedAsync(new PagedItemCategoryRequest { Page = 0, PageSize = 25, Search = "foo" });
+
+        result.Success.Should().BeTrue();
+        result.Data!.Items.Should().HaveCount(1);
+        result.Data.Items[0].Name.Should().Be("FooBar");
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_ReturnsDto()
+    {
+        var cat = new ItemCategory { Name = "Electronics", Description = "Desc", ImageUrl = "https://img.test/e.png" };
+        await SeedAsync(cat);
+
+        var result = await _sut.GetByIdAsync(cat.Id);
+
+        result.Success.Should().BeTrue();
+        result.Data!.Name.Should().Be("Electronics");
+        result.Data.Description.Should().Be("Desc");
+        result.Data.ImageUrl.Should().Be("https://img.test/e.png");
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_NotFound_ReturnsFail()
+    {
+        var result = await _sut.GetByIdAsync(9999);
+
+        result.Success.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task CreateAsync_PersistsEntity()
+    {
+        var request = new CreateItemCategoryRequest { Name = "Books", Description = "All books" };
+
+        var result = await _sut.CreateAsync(request);
+
+        result.Success.Should().BeTrue();
+        var saved = await _db.ItemCategories.FirstOrDefaultAsync(x => x.Name == "Books");
+        saved.Should().NotBeNull();
+        saved!.Description.Should().Be("All books");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_MutatesEntity()
+    {
+        var cat = new ItemCategory { Name = "Old Name" };
+        await SeedAsync(cat);
+
+        var result = await _sut.UpdateAsync(new UpdateItemCategoryRequest
+        {
+            Id = cat.Id,
+            Name = "New Name",
+            Description = "Updated"
+        });
+
+        result.Success.Should().BeTrue();
+        var updated = await _db.ItemCategories.AsNoTracking().FirstOrDefaultAsync(x => x.Id == cat.Id);
+        updated!.Name.Should().Be("New Name");
+        updated.Description.Should().Be("Updated");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_NotFound_ReturnsFail()
+    {
+        var result = await _sut.UpdateAsync(new UpdateItemCategoryRequest { Id = 9999, Name = "X" });
+
+        result.Success.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_SoftDeletes()
+    {
+        var cat = new ItemCategory { Name = "ToDelete" };
+        await SeedAsync(cat);
+        var id = cat.Id;
+
+        var result = await _sut.DeleteAsync(id);
+
+        result.Success.Should().BeTrue();
+        var deleted = await _db.ItemCategories
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(x => x.Id == id);
+        deleted.Should().NotBeNull();
+        deleted!.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_NotFound_ReturnsFail()
+    {
+        var result = await _sut.DeleteAsync(9999);
+
+        result.Success.Should().BeFalse();
+    }
+}

@@ -7,7 +7,7 @@ Entity-change history at `/audit/entity-log` (Admin only). Committed in `b2113df
 | File | Purpose |
 |---|---|
 | `src/MSG.BlazorApp.Domain/Attributes/AuditIgnoreAttribute.cs` | `[AuditIgnore]` — skip a property from audit capture |
-| `src/MSG.BlazorApp.Domain/Entities/AuditLog.cs` | `AuditLog` entity + `AuditAction` enum (Insert/Update/Delete) |
+| `src/MSG.BlazorApp.Domain/Entities/AuditLog.cs` | `AuditLog` entity + `AuditAction` enum (Insert/Update/Delete/SoftDelete) |
 | `src/MSG.BlazorApp.Contracts/Audit/AuditLogDto.cs` | DTO with `GetParsedOldValues()` / `GetParsedNewValues()` → `Dictionary<string, JsonElement>?` |
 | `src/MSG.BlazorApp.Application/Interfaces/IAuditLogService.cs` | `GetAuditLogsAsync(...)` + `GetAuditedTableNamesAsync()` |
 | `src/MSG.BlazorApp.Infrastructure/Services/AuditLogService.cs` | Implements service using `IDbContextFactory<AppDbContext>` |
@@ -39,3 +39,4 @@ All under `AuditLog.*` namespace (in both `SharedResource.resx` and `SharedResou
 - Date range "to" boundary: `End.Value.Date.AddDays(1).AddTicks(-1)` includes all events on the end date
 - `MudTable.ServerData` cancel handling — see `dotnet-architecture.md` for the `OperationCanceledException` pattern
 - `AuditLogService` registered as `services.AddScoped<IAuditLogService, AuditLogService>()` in `InfrastructureServiceExtensions.cs`
+- `AuditAction.SoftDelete` is emitted when a soft-deletable entity is removed (EF intercept converts the `Deleted` state). The DTO mapping in `AuditLogService` (~line 96) maps it to display `"Delete"` so the UI shows a clean action name: `Action = a.Action == AuditAction.SoftDelete ? nameof(AuditAction.Delete) : a.Action.ToString()`

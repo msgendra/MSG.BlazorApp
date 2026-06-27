@@ -1,0 +1,40 @@
+@using MSG.BlazorApp.Contracts.ItemCategories
+
+<MudDialog>
+    <TitleContent>@L["ItemCategories.CreateTitle"]</TitleContent>
+    <DialogContent>
+        <EditForm Model="_model" OnValidSubmit="HandleCreate">
+            <FluentValidationValidator />
+            <MudGrid>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_model.Name"
+                                  Label="@L["ItemCategories.Name"]"
+                                  Variant="Variant.Outlined"
+                                  For="@(() => _model.Name)" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_model.Description"
+                                  Label="@L["ItemCategories.Description"]"
+                                  Variant="Variant.Outlined"
+                                  Lines="3"
+                                  For="@(() => _model.Description)" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MultimediaUpload FileSelected="OnFileSelected"
+                                      FileCleared="OnFileCleared"
+                                      Mode="UploadMode.Button" />
+                </MudItem>
+            </MudGrid>
+            <MudButton ButtonType="ButtonType.Submit"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Class="mt-3"
+                       Disabled="_loading">
+                @(_loading ? L["Common.Creating"] : L["ItemCategories.CreateTitle"])
+            </MudButton>
+        </EditForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Common.Cancel"]</MudButton>
+    </DialogActions>
+</MudDialog>

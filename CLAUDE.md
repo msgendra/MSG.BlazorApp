@@ -41,6 +41,7 @@ Report build and test results before considering the task done.
 - FluentValidation in Blazor via Blazored.FluentValidation (`<FluentValidationValidator />`)
 - Table names strip AspNet prefix (Users, Roles, UserRoles, UserClaims, UserLogins, UserTokens, RoleClaims)
 - `UseAuthentication()` / `UseAuthorization()` NOT needed — cascading auth state handles it
+- **All list pages use server-side pagination (`MudTable.ServerData`) by default** — never use client-side `Items=` unless explicitly requested for a specific page
 
 ## Layer Dependencies
 Domain <- Contracts <- Application <- Infrastructure <- Web
@@ -83,6 +84,7 @@ All project rules and knowledge are in `.claude/memory/`. Read `.claude/memory/M
 - `.claude/memory/project_background_jobs.md` — Hangfire jobs, IBackgroundJobService, Serilog suppression
 - `.claude/memory/project_email_service.md` — email templates, SMTP/SendGrid, welcome email token flow
 - `.claude/memory/feedback_test_after_feature.md` — test/build rule after every change
+- `.claude/memory/project_item_categories.md` — soft delete, image file storage (wwwroot/uploads/), MultimediaUpload component, FluentValidation MustAsync pattern
 
 ## Claude Code Terminal Rules
 - Achieve multi-step goals using a single, direct tool call instead of chaining commands or splitting them into separate steps.

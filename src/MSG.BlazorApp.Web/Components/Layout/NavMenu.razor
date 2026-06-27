@@ -2,6 +2,13 @@
     <MudNavLink Href="/dashboard" Icon="@Icons.Material.Filled.Dashboard" Match="NavLinkMatch.Prefix">
         @L["Nav.Dashboard"]
     </MudNavLink>
+    <AuthorizeView Roles="Admin,Manager">
+        <MudNavGroup Title="@L["Nav.Catalog"]" Icon="@Icons.Material.Filled.Storefront" Expanded="false">
+            <MudNavLink Href="/catalog/item-categories" Icon="@Icons.Material.Filled.Category" Match="NavLinkMatch.Prefix">
+                @L["Nav.ItemCategories"]
+            </MudNavLink>
+        </MudNavGroup>
+    </AuthorizeView>
     <AuthorizeView Roles="Admin">
         <MudNavLink Href="/users" Icon="@Icons.Material.Filled.People" Match="NavLinkMatch.Prefix">
             @L["Nav.Users"]

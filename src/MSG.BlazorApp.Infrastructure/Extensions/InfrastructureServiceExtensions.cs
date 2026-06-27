@@ -112,6 +112,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<ILogFileService, LogFileService>();
         services.AddScoped<IAuditLogService, AuditLogService>();
+        services.AddScoped<IItemCategoryService, ItemCategoryService>();
         services.AddScoped<SeedDataService>();
 
         return services;
