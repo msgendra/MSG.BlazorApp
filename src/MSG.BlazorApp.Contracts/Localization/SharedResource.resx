@@ -208,4 +208,10 @@
   <data name="Msg.CategoryCreated" xml:space="preserve"><value>Categoría creada correctamente.</value></data>
   <data name="Msg.CategoryUpdated" xml:space="preserve"><value>Categoría actualizada correctamente.</value></data>
   <data name="Msg.CategoryDeleted" xml:space="preserve"><value>Categoría eliminada correctamente.</value></data>
+
+  <!-- MultimediaUpload -->
+  <data name="MultimediaUpload.SelectFile" xml:space="preserve"><value>Seleccionar archivo</value></data>
+  <data name="MultimediaUpload.AddFiles" xml:space="preserve"><value>Agregar archivos</value></data>
+  <data name="MultimediaUpload.DragDropHint" xml:space="preserve"><value>Arrastra archivos aquí o haz clic para examinar</value></data>
+  <data name="MultimediaUpload.Remove" xml:space="preserve"><value>Eliminar</value></data>
 </root>

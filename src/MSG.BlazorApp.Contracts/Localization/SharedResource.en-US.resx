@@ -196,4 +196,10 @@
   <data name="Msg.CategoryCreated" xml:space="preserve"><value>Category created successfully.</value></data>
   <data name="Msg.CategoryUpdated" xml:space="preserve"><value>Category updated successfully.</value></data>
   <data name="Msg.CategoryDeleted" xml:space="preserve"><value>Category deleted successfully.</value></data>
+
+  <!-- MultimediaUpload -->
+  <data name="MultimediaUpload.SelectFile" xml:space="preserve"><value>Select File</value></data>
+  <data name="MultimediaUpload.AddFiles" xml:space="preserve"><value>Add Files</value></data>
+  <data name="MultimediaUpload.DragDropHint" xml:space="preserve"><value>Drag files here or click to browse</value></data>
+  <data name="MultimediaUpload.Remove" xml:space="preserve"><value>Remove</value></data>
 </root>
