@@ -1,0 +1,142 @@
+using Microsoft.EntityFrameworkCore;
+using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.Common;
+using MSG.BlazorApp.Contracts.ItemCategories;
+using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Persistence;
+
+namespace MSG.BlazorApp.Infrastructure.Services;
+
+public class ItemCategoryService : IItemCategoryService
+{
+    private readonly IDbContextFactory<AppDbContext> _dbFactory;
+
+    public ItemCategoryService(IDbContextFactory<AppDbContext> dbFactory)
+    {
+        _dbFactory = dbFactory;
+    }
+
+    public async Task<ServiceResult<PagedResult<ItemCategoryDto>>> GetPagedAsync(
+        PagedItemCategoryRequest request, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        try
+        {
+            var query = db.ItemCategories.AsNoTracking();
+
+            if (!string.IsNullOrWhiteSpace(request.Search))
+            {
+                var search = request.Search.ToLower();
+                query = query.Where(x => x.Name.ToLower().Contains(search));
+            }
+
+            query = request.SortLabel switch
+            {
+                "Name" => request.SortAscending
+                    ? query.OrderBy(x => x.Name)
+                    : query.OrderByDescending(x => x.Name),
+                "CreatedAt" => request.SortAscending
+                    ? query.OrderBy(x => x.CreatedAt)
+                    : query.OrderByDescending(x => x.CreatedAt),
+                _ => query.OrderBy(x => x.Name)
+            };
+
+            var totalCount = await query.CountAsync(ct);
+            var items = await query
+                .Skip(request.Page * request.PageSize)
+                .Take(request.PageSize)
+                .Select(x => MapToDto(x))
+                .ToListAsync(ct);
+
+            return ServiceResult<PagedResult<ItemCategoryDto>>.Ok(new PagedResult<ItemCategoryDto>
+            {
+                Items = items,
+                TotalCount = totalCount,
+                Page = request.Page,
+                PageSize = request.PageSize
+            });
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { return ServiceResult<PagedResult<ItemCategoryDto>>.Fail(ex.Message); }
+    }
+
+    public async Task<ServiceResult<ItemCategoryDto>> GetByIdAsync(int id, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        try
+        {
+            var cat = await db.ItemCategories.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (cat is null)
+                return ServiceResult<ItemCategoryDto>.Fail("Category not found.");
+
+            return ServiceResult<ItemCategoryDto>.Ok(MapToDto(cat));
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { return ServiceResult<ItemCategoryDto>.Fail(ex.Message); }
+    }
+
+    public async Task<ServiceResult> CreateAsync(CreateItemCategoryRequest request, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        try
+        {
+            db.ItemCategories.Add(new ItemCategory
+            {
+                Name = request.Name,
+                Description = request.Description,
+                ImageUrl = request.ImageUrl
+            });
+            await db.SaveChangesAsync(ct);
+            return ServiceResult.Ok();
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+    }
+
+    public async Task<ServiceResult> UpdateAsync(UpdateItemCategoryRequest request, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        try
+        {
+            var cat = await db.ItemCategories.FirstOrDefaultAsync(x => x.Id == request.Id, ct);
+            if (cat is null)
+                return ServiceResult.Fail("Category not found.");
+
+            cat.Name = request.Name;
+            cat.Description = request.Description;
+            cat.ImageUrl = request.ImageUrl;
+            await db.SaveChangesAsync(ct);
+            return ServiceResult.Ok();
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+    }
+
+    public async Task<ServiceResult> DeleteAsync(int id, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        try
+        {
+            var cat = await db.ItemCategories.FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (cat is null)
+                return ServiceResult.Fail("Category not found.");
+
+            db.ItemCategories.Remove(cat);
+            await db.SaveChangesAsync(ct);
+            return ServiceResult.Ok();
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+    }
+
+    private static ItemCategoryDto MapToDto(ItemCategory x) => new()
+    {
+        Id = x.Id,
+        Name = x.Name,
+        Description = x.Description,
+        ImageUrl = x.ImageUrl,
+        CreatedAt = x.CreatedAt,
+        CreatedBy = x.CreatedBy
+    };
+}
