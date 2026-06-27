@@ -1,6 +1,6 @@
 @page "/catalog/item-categories"
 @rendermode @(new InteractiveServerRenderMode())
-@attribute [Authorize(Roles = "Admin,Manager")]
+@attribute [Authorize(Policy = "Permission:ItemCategories.View")]
 @using MSG.BlazorApp.Contracts.ItemCategories
 
 <AppPageTitle Title="@L["ItemCategories.Title"]" />
@@ -24,12 +24,14 @@
                               FullWidth="true" />
             </MudItem>
             <MudItem xs="12" sm="6" md="8" Class="d-flex justify-end align-center">
-                <MudButton Variant="Variant.Filled"
-                           Color="Color.Primary"
-                           StartIcon="@Icons.Material.Filled.Add"
-                           OnClick="OpenCreateDialog">
-                    @L["ItemCategories.NewCategory"]
-                </MudButton>
+                <AuthorizeView Policy="Permission:ItemCategories.Add">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="OpenCreateDialog">
+                        @L["ItemCategories.NewCategory"]
+                    </MudButton>
+                </AuthorizeView>
             </MudItem>
         </MudGrid>
 
@@ -70,13 +72,17 @@
                     </MudTd>
                     <MudTd>@context.CreatedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
                     <MudTd>
-                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                       Size="Size.Small"
-                                       OnClick="@(() => OpenEditDialog(context))" />
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                       Size="Size.Small"
-                                       Color="Color.Error"
-                                       OnClick="@(() => DeleteCategory(context))" />
+                        <AuthorizeView Policy="Permission:ItemCategories.Edit" Context="authContext">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                           Size="Size.Small"
+                                           OnClick="@(() => OpenEditDialog(context))" />
+                        </AuthorizeView>
+                        <AuthorizeView Policy="Permission:ItemCategories.Delete" Context="authContext">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Size="Size.Small"
+                                           Color="Color.Error"
+                                           OnClick="@(() => DeleteCategory(context))" />
+                        </AuthorizeView>
                     </MudTd>
                 </RowTemplate>
                 <NoRecordsContent>
