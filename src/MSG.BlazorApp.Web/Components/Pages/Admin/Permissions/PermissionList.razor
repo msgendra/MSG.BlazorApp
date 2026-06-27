@@ -1,0 +1,39 @@
+@page "/admin/permissions"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Roles = "Admin")]
+@using MSG.BlazorApp.Contracts.Roles
+
+<AppPageTitle Title="@L["Permissions.Title"]" />
+
+<div class="d-flex flex-column" style="height: calc(100dvh - 96px);">
+    <MudText Typo="Typo.h4" Class="mb-4">@L["Permissions.Title"]</MudText>
+
+    @if (_roles is null)
+    {
+        <MudProgressCircular Indeterminate="true" />
+    }
+    else if (_roles.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info">No manageable roles found.</MudAlert>
+    }
+    else
+    {
+        <MudPaper Elevation="2" Class="pa-4 d-flex flex-column" Style="flex: 1; min-height: 0;">
+            <MudTabs ActivePanelIndex="_activeIndex"
+                     ActivePanelIndexChanged="OnTabChangedAsync"
+                     Elevation="0"
+                     Rounded="true"
+                     ApplyEffectsToContainer="true"
+                     PanelClass="pt-4">
+                @foreach (var role in _roles)
+                {
+                    <MudTabPanel Text="@role.Name" ID="@role.Id">
+                        <PermissionRolePanel RoleId="@role.Id"
+                                             RoleName="@role.Name"
+                                             IsDirtyChanged="OnPanelDirtyChanged" />
+                    </MudTabPanel>
+                }
+            </MudTabs>
+        </MudPaper>
+    }
+</div>

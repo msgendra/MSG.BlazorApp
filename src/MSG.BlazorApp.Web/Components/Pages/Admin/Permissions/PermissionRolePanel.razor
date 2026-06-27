@@ -1,0 +1,67 @@
+@using MSG.BlazorApp.Contracts.Permissions
+
+@if (_loading)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else
+{
+    @foreach (var (groupKey, features) in AppFeatures.Groups)
+    {
+        <MudText Typo="Typo.subtitle1" Class="mt-4 mb-2 mud-text-secondary">
+            @L[$"Permissions.{groupKey}"]
+        </MudText>
+
+        <MudSimpleTable Dense="true" Bordered="true" Striped="true" Class="mb-4">
+            <thead>
+                <tr>
+                    <th style="width: 40%;">@L["Permissions.Feature"]</th>
+                    <th style="width: 15%; text-align: center;">@L["Permissions.CanView"]</th>
+                    <th style="width: 15%; text-align: center;">@L["Permissions.CanAdd"]</th>
+                    <th style="width: 15%; text-align: center;">@L["Permissions.CanEdit"]</th>
+                    <th style="width: 15%; text-align: center;">@L["Permissions.CanDelete"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var feature in features)
+                {
+                    var row = _rows.FirstOrDefault(r => r.Feature == feature);
+                    if (row is null) continue;
+                    <tr>
+                        <td>@L[$"Permissions.Feature.{feature}"]</td>
+                        <td style="text-align: center;">
+                            <MudCheckBox T="bool" Value="row.CanView"
+                                         ValueChanged="@(v => { row.CanView = v; NotifyDirty(); })" />
+                        </td>
+                        <td style="text-align: center;">
+                            <MudCheckBox T="bool" Value="row.CanAdd"
+                                         ValueChanged="@(v => { row.CanAdd = v; NotifyDirty(); })" />
+                        </td>
+                        <td style="text-align: center;">
+                            <MudCheckBox T="bool" Value="row.CanEdit"
+                                         ValueChanged="@(v => { row.CanEdit = v; NotifyDirty(); })" />
+                        </td>
+                        <td style="text-align: center;">
+                            <MudCheckBox T="bool" Value="row.CanDelete"
+                                         ValueChanged="@(v => { row.CanDelete = v; NotifyDirty(); })" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    }
+
+    <div class="d-flex justify-end mt-2">
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Save"
+                   OnClick="SaveAsync"
+                   Disabled="_saving">
+            @if (_saving)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+            }
+            @L["Common.Save"]
+        </MudButton>
+    </div>
+}
