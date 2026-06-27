@@ -144,7 +144,60 @@ finally
 }
 ```
 
-## Tables
+## Date Pickers
+
+**All date pickers must use `DatePickerHelper.Format` and `CultureInfo.CurrentUICulture`** — never hardcode a format string.
+
+### Utility class
+`src/MSG.BlazorApp.Web/Helpers/DatePickerHelper.cs` — centralizes locale-aware format:
+```csharp
+public static class DatePickerHelper
+{
+    public static string Format =>
+        Regex.Replace(
+            Regex.Replace(
+                CultureInfo.CurrentUICulture.DateTimeFormat.ShortDatePattern,
+                @"(?<!d)d(?!d)", "dd"),
+            @"(?<!M)M(?!M)", "MM");
+}
+```
+Registered globally via `_Imports.razor`: `@using MSG.BlazorApp.Web.Helpers` and `@using System.Globalization`.
+
+### MudDatePicker standard props
+```razor
+<MudDatePicker
+    Culture="@CultureInfo.CurrentUICulture"
+    DateFormat="@DatePickerHelper.Format"
+    ShowToolbar="false" />
+```
+
+### MudDateRangePicker standard props
+```razor
+<MudDateRangePicker
+    DateRange="_dateRange"
+    DateRangeChanged="OnDateRangeChanged"
+    Culture="@CultureInfo.CurrentUICulture"
+    DateFormat="@DatePickerHelper.Format"
+    Clearable="true"
+    ShowToolbar="false"
+    DisplayMonths="2" />
+```
+`_dateRange` must be initialized to `new DateRange(null, null)` — never left as `null`.
+
+### MudDateRangePicker clear guard
+`DateRangeChanged` fires with `null` (not `new DateRange(null, null)`) when the user clicks "Remove date range". Always guard:
+```csharp
+private async Task OnDateRangeChanged(DateRange range)
+{
+    _dateRange = range ?? new DateRange(null, null);
+    await _table.ReloadServerData();
+}
+```
+
+## Tables (Server-Side)
+For server-side paginated tables with `MudTable.ServerData`, see `OperationCanceledException` handling in `dotnet-architecture.md`.
+
+## Tables (Client-Side)
 ```razor
 <MudTable Items="_items" Filter="FilterFunc" Dense="true" Hover="true" Loading="_loading">
     <HeaderContent>...</HeaderContent>

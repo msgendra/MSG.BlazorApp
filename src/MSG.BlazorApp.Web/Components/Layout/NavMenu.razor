@@ -2,10 +2,10 @@
     <MudNavLink Href="/dashboard" Icon="@Icons.Material.Filled.Dashboard" Match="NavLinkMatch.Prefix">
         @L["Nav.Dashboard"]
     </MudNavLink>
-    <MudNavLink Href="/users" Icon="@Icons.Material.Filled.People" Match="NavLinkMatch.Prefix">
-        @L["Nav.Users"]
-    </MudNavLink>
     <AuthorizeView Roles="Admin">
+        <MudNavLink Href="/users" Icon="@Icons.Material.Filled.People" Match="NavLinkMatch.Prefix">
+            @L["Nav.Users"]
+        </MudNavLink>
         <MudNavGroup Title="@L["Nav.Audit"]" Icon="@Icons.Material.Filled.AdminPanelSettings" Expanded="false">
             <MudNavLink Href="/audit/logs" Icon="@Icons.Material.Filled.Article" Match="NavLinkMatch.Prefix">
                 @L["Nav.Logs"]
@@ -13,9 +13,9 @@
             <MudNavLink Href="/audit/entity-log" Icon="@Icons.Material.Filled.ManageSearch" Match="NavLinkMatch.Prefix">
                 @L["Nav.EntityLog"]
             </MudNavLink>
+            <MudNavLink Href="/jobs" Icon="@Icons.Material.Filled.WorkHistory" Match="NavLinkMatch.Prefix">
+                @L["Nav.Jobs"]
+            </MudNavLink>
         </MudNavGroup>
-        <MudNavLink Href="/jobs" Icon="@Icons.Material.Filled.WorkHistory" Match="NavLinkMatch.Prefix">
-            @L["Nav.Jobs"]
-        </MudNavLink>
     </AuthorizeView>
 </MudNavMenu>

@@ -66,10 +66,14 @@ Email: admin@msgapp.com | Password: Admin@123456 (configurable under Seed in app
 - `IMudDialogInstance` for dialog CascadingParameter
 
 ## Memory & Rules
-All project rules and knowledge are in `.claude/`. Read `.claude/MEMORY.md` at the start of any session to find the relevant rule file before making decisions.
-- `.claude/dotnet-architecture.md` — project info, architecture, DI, patterns
-- `.claude/frontend-styling.md` — MudBlazor components and conventions
-- `.claude/data-privacy.md` — secrets, security, data protection
+All project rules and knowledge are in `.claude/memory/`. Read `.claude/memory/MEMORY.md` at the start of any session to find the relevant rule file before making decisions.
+- `.claude/memory/dotnet-architecture.md` — project info, architecture, DI, IDbContextFactory, CancellationToken, patterns
+- `.claude/memory/frontend-styling.md` — MudBlazor components, date picker standard, conventions
+- `.claude/memory/data-privacy.md` — secrets, security, data protection
+- `.claude/memory/localization.md` — shared resource pattern, culture cookie, resx key namespaces
+- `.claude/memory/project_user_profile.md` — user profile feature details
+- `.claude/memory/project_audit_log.md` — entity-change history feature details
+- `.claude/memory/feedback_test_after_feature.md` — test/build rule after every change
 
 ## Claude Code Terminal Rules
 - Achieve multi-step goals using a single, direct tool call instead of chaining commands or splitting them into separate steps.

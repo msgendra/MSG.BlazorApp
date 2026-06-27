@@ -42,8 +42,77 @@ Endpoint mappings (`/auth/perform-login`, `MapRazorComponents`) live in `src/MSG
 
 ## Service Lifetime
 - **Scoped** for all application services (`IAuthService`, `IUserService`, `IRoleService`, `ICurrentUserService`, `IEmailSender`).
-- **Scoped** for `AppDbContext` (EF Core default).
+- **Scoped** for `AppDbContext` — registered via `AddDbContextFactory<AppDbContext>(options, ServiceLifetime.Scoped)`, **not** `AddDbContext`. See below.
 - **Singleton** only for stateless utilities (e.g., `ILookupNormalizer`).
+
+## IDbContextFactory for Blazor Server
+
+Register `AppDbContext` with the factory pattern and `ServiceLifetime.Scoped`:
+
+```csharp
+services.AddDbContextFactory<AppDbContext>(options =>
+    options.UseNpgsql(connectionString, npgsql =>
+    {
+        npgsql.EnableRetryOnFailure();
+    }), ServiceLifetime.Scoped);
+```
+
+**Why factory:** Blazor Server circuits share a single scope. Concurrent UI interactions (e.g. rapid filter changes in `MudTable`) trigger concurrent EF queries on the same `DbContext` instance — EF throws `InvalidOperationException: A second operation was started on this context instance`. The factory pattern creates a fresh context per service method call.
+
+**Why Scoped (not the default Singleton):** `AppDbContext` constructor takes `ICurrentUserService` (scoped). A singleton factory cannot resolve scoped dependencies from the root provider — app crashes at startup with `Cannot resolve scoped service 'ICurrentUserService' from root provider`. Scoped lifetime ties the factory to the Blazor circuit; each `CreateDbContextAsync()` still creates a fresh, independent context.
+
+**Service pattern** — each method creates and disposes its own context:
+```csharp
+public async Task<ServiceResult<...>> GetSomethingAsync(CancellationToken ct = default)
+{
+    await using var db = await _dbFactory.CreateDbContextAsync(ct);
+    try
+    {
+        // ... query ...
+        return ServiceResult<...>.Ok(result);
+    }
+    catch (OperationCanceledException)
+    {
+        throw;  // never treat cancellation as a failure
+    }
+    catch (Exception ex)
+    {
+        return ServiceResult<...>.Fail(ex.Message);
+    }
+}
+```
+
+## OperationCanceledException in MudTable ServerData
+
+`MudTable` automatically cancels the previous `ServerData` task when a new reload is triggered (rapid filter changes). The token propagates through to EF queries.
+
+**Rule:** Services must rethrow `OperationCanceledException` — never swallow it into `ServiceResult.Fail`.
+
+**Rule:** The component's `ServerReload` method catches it silently and returns empty data — no error notification:
+```csharp
+private async Task<TableData<T>> ServerReload(TableState state, CancellationToken ct)
+{
+    try { return await LoadDataAsync(state, ct); }
+    catch (OperationCanceledException) { return new TableData<T> { Items = [], TotalItems = 0 }; }
+}
+```
+Extract the actual query into a private `LoadDataAsync` so the try/catch wrapper stays clean.
+
+## TestDbContextFactory Pattern (Unit Tests)
+
+**Do NOT** use `Mock<IDbContextFactory<AppDbContext>>`. In EF Core 10, `CreateDbContextAsync` is a full interface method — Moq returns `null` for unconfigured methods. The service calls `CreateDbContextAsync`, gets null, NPEs, and returns `Fail`, causing every test to fail.
+
+**Use a concrete inner class:**
+```csharp
+private sealed class TestDbContextFactory(
+    DbContextOptions<AppDbContext> options,
+    ICurrentUserService currentUser) : IDbContextFactory<AppDbContext>
+{
+    public AppDbContext CreateDbContext() => new(options, currentUser);
+    public Task<AppDbContext> CreateDbContextAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(CreateDbContext());
+}
+```
 
 ## ServiceResult Pattern
 All service methods return `ServiceResult` or `ServiceResult<T>`. Never throw exceptions to the UI layer.
