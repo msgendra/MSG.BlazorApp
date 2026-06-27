@@ -194,10 +194,60 @@ private async Task OnDateRangeChanged(DateRange range)
 }
 ```
 
-## Tables (Server-Side)
-For server-side paginated tables with `MudTable.ServerData`, see `OperationCanceledException` handling in `dotnet-architecture.md`.
+## Tables — Default: Always Server-Side
 
-## Tables (Client-Side)
+**All list pages use server-side pagination (`MudTable.ServerData`) by default.** Never use client-side (`Items=`) unless the user explicitly requests it for a specific page.
+
+### Server-side table
+```razor
+<MudTable @ref="_table"
+          T="MyDto"
+          ServerData="ServerReload"
+          Dense="true" Hover="true"
+          FixedHeader="true" FixedFooter="true"
+          Style="height: 100%;"
+          Height="calc(100% - 52px)">
+    <HeaderContent>...</HeaderContent>
+    <RowTemplate>...</RowTemplate>
+    <PagerContent>
+        <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }" />
+    </PagerContent>
+</MudTable>
+```
+
+Code-behind `ServerReload` method:
+```csharp
+private MudTable<MyDto> _table = default!;
+
+private async Task<TableData<MyDto>> ServerReload(TableState state, CancellationToken ct)
+{
+    var result = await Service.GetPagedAsync(
+        page: state.Page,
+        pageSize: state.PageSize,
+        sortLabel: state.SortLabel,
+        sortAscending: state.SortDirection != SortDirection.Descending,
+        search: _searchString,
+        ct: ct);
+
+    return new TableData<MyDto>
+    {
+        Items = result.Data?.Items ?? [],
+        TotalItems = result.Data?.TotalCount ?? 0
+    };
+}
+```
+
+Trigger a reload after any filter change:
+```csharp
+private async Task OnFilterChanged()
+{
+    await _table.ReloadServerData();
+}
+```
+
+For `OperationCanceledException` handling see `dotnet-architecture.md`.
+
+### Client-side table (only when explicitly requested)
 ```razor
 <MudTable Items="_items" Filter="FilterFunc" Dense="true" Hover="true" Loading="_loading">
     <HeaderContent>...</HeaderContent>
@@ -228,3 +278,13 @@ Always use null-safe `?.Contains(...) == true` — DTO string fields may be null
 
 ## Icons
 Use `Icons.Material.Filled.*` consistently. Do not mix Outlined and Filled within the same component.
+
+## MultimediaUpload Shared Component
+
+Full details in `project_item_categories.md`. Summary:
+
+- Location: `src/MSG.BlazorApp.Web/Components/Shared/MultimediaUpload.razor[.cs]`
+- Two modes: `UploadMode.Button` (wraps `MudFileUpload`) and `UploadMode.DropZone` (transparent `<InputFile>` overlay)
+- **DropZone**: Never use `MudFileUpload` with `DragAndDrop="true"` — the CSS overlay collapses to 0 height (parent has no explicit height). Use a plain `<InputFile style="position:absolute;inset:0;...;opacity:0">` over a `MudPaper` visual background instead.
+- **Preview X button**: wrap preview images in `<MudPaper Style="position:relative; overflow:hidden;">` so the absolute-positioned close button stays clipped inside and does not float over dialogs.
+- Component emits `IBrowserFile` via `FileSelected`/`FilesSelected` callbacks — it does **not** store the file. The consuming page holds `_pendingFile` and calls `service.SaveImageAsync(stream, fileName)` on form submit.

@@ -227,6 +227,32 @@ _registerEnabled = Configuration.GetValue<bool>("Features:EnableRegistration");
 ```
 Use `OnInitialized` / `OnInitializedAsync` to act on flags (e.g., redirect away from a disabled page).
 
+## FluentValidation — Async Rules (MustAsync)
+
+**When a validator has `MustAsync` rules, all tests must use `TestValidateAsync`.** Calling sync `TestValidate` throws `AsyncValidatorInvokedSynchronouslyException`.
+
+**`.When()` applies to the entire preceding chain in the same `RuleFor` call.** Adding `.When(x => !string.IsNullOrWhiteSpace(x.Name))` after `.NotEmpty().MaximumLength(200).MustAsync(...)` suppresses `NotEmpty` for empty input — the whole chain is guarded. Fix: split into two separate `RuleFor` chains:
+
+```csharp
+// Sync rules — no When guard needed
+RuleFor(x => x.Name)
+    .NotEmpty()
+    .MaximumLength(200);
+
+// Async uniqueness — own chain so When only guards MustAsync
+RuleFor(x => x.Name)
+    .MustAsync(async (name, ct) => !await service.NameExistsAsync(name, ct: ct))
+    .WithMessage(_ => localizer["Validation.Key"])
+    .When(x => !string.IsNullOrWhiteSpace(x.Name));
+```
+
+For Update validators that need to exclude the current record, use the three-arg overload:
+```csharp
+.MustAsync(async (request, name, ct) => !await service.NameExistsAsync(name, request.Id, ct))
+```
+
+Validators with async rules are resolved from DI — services can be constructor-injected. `AddValidatorsFromAssemblyContaining` registers them automatically.
+
 ## Logging
 Serilog two-stage bootstrap — always:
 ```csharp
