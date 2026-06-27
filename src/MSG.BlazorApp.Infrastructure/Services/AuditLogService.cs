@@ -93,7 +93,7 @@ public class AuditLogService : IAuditLogService
             {
                 Id = a.Id,
                 TableName = a.TableName,
-                Action = a.Action.ToString(),
+                Action = a.Action == AuditAction.SoftDelete ? nameof(AuditAction.Delete) : a.Action.ToString(),
                 Timestamp = a.Timestamp,
                 UserDisplay = a.UserId is null ? null : userEmails.GetValueOrDefault(a.UserId),
                 EntityId = a.EntityId,
