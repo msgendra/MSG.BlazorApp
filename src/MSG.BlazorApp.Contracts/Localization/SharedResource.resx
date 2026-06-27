@@ -741,4 +741,7 @@
   <data name="Permissions.Feature.BackgroundJobs" xml:space="preserve">
     <value>Tareas en Segundo Plano</value>
   </data>
+  <data name="Permissions.NoRoles" xml:space="preserve">
+    <value>No hay roles gestionables.</value>
+  </data>
 </root>

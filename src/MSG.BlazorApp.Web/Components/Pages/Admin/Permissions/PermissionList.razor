@@ -14,7 +14,7 @@
     }
     else if (_roles.Count == 0)
     {
-        <MudAlert Severity="Severity.Info">No manageable roles found.</MudAlert>
+        <MudAlert Severity="Severity.Info">@L["Permissions.NoRoles"]</MudAlert>
     }
     else
     {
@@ -29,7 +29,6 @@
                 {
                     <MudTabPanel Text="@role.Name" ID="@role.Id">
                         <PermissionRolePanel RoleId="@role.Id"
-                                             RoleName="@role.Name"
                                              IsDirtyChanged="OnPanelDirtyChanged" />
                     </MudTabPanel>
                 }

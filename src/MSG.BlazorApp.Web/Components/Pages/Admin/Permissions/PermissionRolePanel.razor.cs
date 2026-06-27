@@ -11,7 +11,6 @@ namespace MSG.BlazorApp.Web.Components.Pages.Admin.Permissions;
 public partial class PermissionRolePanel
 {
     [Parameter] public string RoleId { get; set; } = string.Empty;
-    [Parameter] public string RoleName { get; set; } = string.Empty;
     [Parameter] public EventCallback<bool> IsDirtyChanged { get; set; }
 
     [Inject] private IPermissionService PermissionService { get; set; } = default!;
@@ -55,30 +54,34 @@ public partial class PermissionRolePanel
         _loading = false;
     }
 
-    private void NotifyDirty() =>
-        IsDirtyChanged.InvokeAsync(true);
+    private async Task NotifyDirtyAsync() =>
+        await IsDirtyChanged.InvokeAsync(true);
 
     private async Task SaveAsync()
     {
         _saving = true;
-
-        var request = new SaveRolePermissionsRequest(
-            RoleId,
-            _rows.Select(r => new FeaturePermissionDto(
-                r.Feature, r.CanView, r.CanAdd, r.CanEdit, r.CanDelete)).ToList());
-
-        var result = await PermissionService.SaveRolePermissionsAsync(request);
-
-        if (result.Success)
+        try
         {
-            Notification.ShowSuccess(L["Permissions.SaveSuccess"]);
-            await IsDirtyChanged.InvokeAsync(false);
-        }
-        else
-        {
-            Notification.ShowError(result.Message ?? L["Permissions.SaveError"]);
-        }
+            var request = new SaveRolePermissionsRequest(
+                RoleId,
+                _rows.Select(r => new FeaturePermissionDto(
+                    r.Feature, r.CanView, r.CanAdd, r.CanEdit, r.CanDelete)).ToList());
 
-        _saving = false;
+            var result = await PermissionService.SaveRolePermissionsAsync(request);
+
+            if (result.Success)
+            {
+                Notification.ShowSuccess(L["Permissions.SaveSuccess"]);
+                await IsDirtyChanged.InvokeAsync(false);
+            }
+            else
+            {
+                Notification.ShowError(result.Message ?? L["Permissions.SaveError"]);
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
     }
 }

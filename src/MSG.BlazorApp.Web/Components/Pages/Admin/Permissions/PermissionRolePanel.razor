@@ -31,19 +31,19 @@ else
                         <td>@L[$"Permissions.Feature.{feature}"]</td>
                         <td style="text-align: center;">
                             <MudCheckBox T="bool" Value="row.CanView"
-                                         ValueChanged="@(v => { row.CanView = v; NotifyDirty(); })" />
+                                         ValueChanged="@(async v => { row.CanView = v; await NotifyDirtyAsync(); })" />
                         </td>
                         <td style="text-align: center;">
                             <MudCheckBox T="bool" Value="row.CanAdd"
-                                         ValueChanged="@(v => { row.CanAdd = v; NotifyDirty(); })" />
+                                         ValueChanged="@(async v => { row.CanAdd = v; await NotifyDirtyAsync(); })" />
                         </td>
                         <td style="text-align: center;">
                             <MudCheckBox T="bool" Value="row.CanEdit"
-                                         ValueChanged="@(v => { row.CanEdit = v; NotifyDirty(); })" />
+                                         ValueChanged="@(async v => { row.CanEdit = v; await NotifyDirtyAsync(); })" />
                         </td>
                         <td style="text-align: center;">
                             <MudCheckBox T="bool" Value="row.CanDelete"
-                                         ValueChanged="@(v => { row.CanDelete = v; NotifyDirty(); })" />
+                                         ValueChanged="@(async v => { row.CanDelete = v; await NotifyDirtyAsync(); })" />
                         </td>
                     </tr>
                 }
