@@ -26,7 +26,7 @@ public class HangfireBackgroundJobServiceTests
             .Setup(c => c.Create(It.IsAny<Job>(), It.IsAny<IState>()))
             .Returns("job-1");
 
-        var jobId = _sut.Enqueue<IEmailSender>(x => x.SendEmailAsync("a@b.com", "Subject", "Body"));
+        var jobId = _sut.Enqueue<IEmailProvider>(x => x.SendAsync("a@b.com", "Subject", "<p>Body</p>", CancellationToken.None));
 
         jobId.Should().Be("job-1");
         _client.Verify(c => c.Create(It.IsAny<Job>(), It.IsAny<IState>()), Times.Once);
@@ -39,8 +39,8 @@ public class HangfireBackgroundJobServiceTests
             .Setup(c => c.Create(It.IsAny<Job>(), It.IsAny<IState>()))
             .Returns("job-2");
 
-        var jobId = _sut.Schedule<IEmailSender>(
-            x => x.SendEmailAsync("a@b.com", "Subject", "Body"),
+        var jobId = _sut.Schedule<IEmailProvider>(
+            x => x.SendAsync("a@b.com", "Subject", "<p>Body</p>", CancellationToken.None),
             TimeSpan.FromMinutes(30));
 
         jobId.Should().Be("job-2");
@@ -54,8 +54,8 @@ public class HangfireBackgroundJobServiceTests
             .Setup(c => c.Create(It.IsAny<Job>(), It.IsAny<IState>()))
             .Returns("job-3");
 
-        var jobId = _sut.Schedule<IEmailSender>(
-            x => x.SendEmailAsync("a@b.com", "Subject", "Body"),
+        var jobId = _sut.Schedule<IEmailProvider>(
+            x => x.SendAsync("a@b.com", "Subject", "<p>Body</p>", CancellationToken.None),
             DateTimeOffset.UtcNow.AddHours(1));
 
         jobId.Should().Be("job-3");
@@ -67,9 +67,9 @@ public class HangfireBackgroundJobServiceTests
     {
         var cron = Cron.Daily();
 
-        _sut.AddOrUpdateRecurring<IEmailSender>(
+        _sut.AddOrUpdateRecurring<IEmailProvider>(
             "test-job",
-            x => x.SendEmailAsync("a@b.com", "Subject", "Body"),
+            x => x.SendAsync("a@b.com", "Subject", "<p>Body</p>", CancellationToken.None),
             cron);
 
         _recurring.Verify(

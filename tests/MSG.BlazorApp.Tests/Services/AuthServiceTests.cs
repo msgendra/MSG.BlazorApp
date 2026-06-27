@@ -1,10 +1,12 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Auth;
 using MSG.BlazorApp.Domain.Entities;
 using MSG.BlazorApp.Infrastructure.Services;
+using MSG.BlazorApp.Infrastructure.Settings;
 using MSG.BlazorApp.Tests.Helpers;
 
 namespace MSG.BlazorApp.Tests.Services;
@@ -13,15 +15,20 @@ public class AuthServiceTests
 {
     private readonly Mock<UserManager<ApplicationUser>> _userManagerMock;
     private readonly Mock<SignInManager<ApplicationUser>> _signInManagerMock;
-    private readonly Mock<IEmailSender> _emailSenderMock;
+    private readonly Mock<IEmailJobService> _emailJobServiceMock;
     private readonly AuthService _sut;
 
     public AuthServiceTests()
     {
         _userManagerMock = MockHelpers.CreateUserManager();
         _signInManagerMock = MockHelpers.CreateSignInManager(_userManagerMock);
-        _emailSenderMock = new Mock<IEmailSender>();
-        _sut = new AuthService(_userManagerMock.Object, _signInManagerMock.Object, _emailSenderMock.Object);
+        _emailJobServiceMock = new Mock<IEmailJobService>();
+        var emailSettings = Options.Create(new EmailSettings { AppBaseUrl = "https://localhost:5001" });
+        _sut = new AuthService(
+            _userManagerMock.Object,
+            _signInManagerMock.Object,
+            _emailJobServiceMock.Object,
+            emailSettings);
     }
 
     [Fact]
@@ -188,7 +195,7 @@ public class AuthServiceTests
     }
 
     [Fact]
-    public async Task ForgotPasswordAsync_SendsEmail_WhenUserExists()
+    public async Task ForgotPasswordAsync_EnqueuesPasswordResetEmail_WhenUserExists()
     {
         var user = new ApplicationUser { Email = "x@x.com" };
         _userManagerMock.Setup(m => m.FindByEmailAsync("x@x.com")).ReturnsAsync(user);
@@ -196,6 +203,10 @@ public class AuthServiceTests
 
         await _sut.ForgotPasswordAsync(new ForgotPasswordRequest { Email = "x@x.com" });
 
-        _emailSenderMock.Verify(e => e.SendEmailAsync("x@x.com", It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+        _emailJobServiceMock.Verify(e => e.EnqueuePasswordResetEmail(
+            "x@x.com",
+            It.IsAny<string>(),
+            It.IsAny<string>(),
+            It.IsAny<string>()), Times.Once);
     }
 }

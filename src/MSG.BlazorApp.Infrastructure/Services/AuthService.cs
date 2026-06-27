@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Auth;
 using MSG.BlazorApp.Contracts.Common;
+using MSG.BlazorApp.Contracts.Users;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Settings;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
 
@@ -10,16 +13,19 @@ public class AuthService : IAuthService
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
-    private readonly IEmailSender _emailSender;
+    private readonly IEmailJobService _emailJobService;
+    private readonly IOptions<EmailSettings> _emailSettings;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
-        IEmailSender emailSender)
+        IEmailJobService emailJobService,
+        IOptions<EmailSettings> emailSettings)
     {
         _userManager = userManager;
         _signInManager = signInManager;
-        _emailSender = emailSender;
+        _emailJobService = emailJobService;
+        _emailSettings = emailSettings;
     }
 
     public async Task<ServiceResult> LoginAsync(LoginRequest request)
@@ -90,8 +96,14 @@ public class AuthService : IAuthService
             return ServiceResult.Ok("If an account exists, a reset link has been sent.");
 
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-        var resetLink = $"https://localhost/reset-password?email={Uri.EscapeDataString(request.Email)}&token={Uri.EscapeDataString(token)}";
-        await _emailSender.SendEmailAsync(request.Email, "Reset your password", $"Click here: {resetLink}");
+        var resetLink = $"{_emailSettings.Value.AppBaseUrl}/reset-password?email={Uri.EscapeDataString(request.Email)}&token={Uri.EscapeDataString(token)}";
+        var userSettings = UserSettingsSerializer.Deserialize(user.UserSettings);
+
+        _emailJobService.EnqueuePasswordResetEmail(
+            request.Email,
+            user.FullName,
+            resetLink,
+            userSettings.CultureCode);
 
         return ServiceResult.Ok("If an account exists, a reset link has been sent.");
     }
