@@ -1,0 +1,90 @@
+@page "/catalog/item-categories"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Roles = "Admin,Manager")]
+@using MSG.BlazorApp.Contracts.ItemCategories
+
+<AppPageTitle Title="@L["ItemCategories.Title"]" />
+
+<div class="d-flex flex-column" style="height: calc(100dvh - 96px);">
+    <MudText Typo="Typo.h4" Class="mb-4">@L["ItemCategories.Title"]</MudText>
+
+    <MudPaper Elevation="2" Class="pa-4 d-flex flex-column" Style="flex: 1; min-height: 0; overflow: hidden;">
+        <MudGrid Class="mb-3" Spacing="2">
+            <MudItem xs="12" sm="6" md="4">
+                <MudTextField T="string"
+                              @bind-Value="_searchString"
+                              Immediate="true"
+                              DebounceInterval="400"
+                              OnDebounceIntervalElapsed="@(() => _table.ReloadServerData())"
+                              Placeholder="@L["ItemCategories.SearchPlaceholder"]"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              FullWidth="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="8" Class="d-flex justify-end align-center">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="OpenCreateDialog">
+                    @L["ItemCategories.NewCategory"]
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+
+        <div style="flex: 1; min-height: 0;">
+            <MudTable @ref="_table"
+                      T="ItemCategoryDto"
+                      ServerData="ServerReload"
+                      Dense="true"
+                      Hover="true"
+                      FixedHeader="true"
+                      FixedFooter="true"
+                      Style="height: 100%;"
+                      Height="calc(100% - 52px)">
+                <HeaderContent>
+                    <MudTh>@L["ItemCategories.ColumnThumbnail"]</MudTh>
+                    <MudTh><MudTableSortLabel T="ItemCategoryDto" SortLabel="Name" InitialDirection="SortDirection.Ascending">@L["ItemCategories.ColumnName"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["ItemCategories.ColumnDescription"]</MudTh>
+                    <MudTh><MudTableSortLabel T="ItemCategoryDto" SortLabel="CreatedAt">@L["ItemCategories.ColumnCreatedAt"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["ItemCategories.ColumnActions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        @if (!string.IsNullOrEmpty(context.ImageUrl))
+                        {
+                            <img src="@context.ImageUrl" alt="@context.Name"
+                                 style="width:48px;height:48px;object-fit:cover;border-radius:4px;" />
+                        }
+                        else
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.Category"
+                                     Style="width:48px;height:48px;" Color="Color.Default" />
+                        }
+                    </MudTd>
+                    <MudTd>@context.Name</MudTd>
+                    <MudTd Style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                        @context.Description
+                    </MudTd>
+                    <MudTd>@context.CreatedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                    <MudTd>
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       Size="Size.Small"
+                                       OnClick="@(() => OpenEditDialog(context))" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                       Size="Size.Small"
+                                       Color="Color.Error"
+                                       OnClick="@(() => DeleteCategory(context))" />
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-4">@L["AuditLog.NoEntries"]</MudText>
+                </NoRecordsContent>
+                <PagerContent>
+                    <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }" />
+                </PagerContent>
+            </MudTable>
+        </div>
+    </MudPaper>
+</div>
