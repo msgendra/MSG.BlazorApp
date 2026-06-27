@@ -23,7 +23,7 @@ else
                 </tr>
             </thead>
             <tbody>
-                @foreach (var feature in features.OrderBy(name => name))
+                @foreach (var feature in features)
                 {
                     var row = _rows.FirstOrDefault(r => r.Feature == feature);
                     if (row is null) continue;

@@ -45,6 +45,8 @@ public class SeedDataService
         {
             await SeedRolesAsync();
             await SeedAdminUserAsync();
+            await SeedManagerUserAsync();
+            await SeedUserAsync();
             await SeedDefaultPermissionsAsync();
         }
         finally
@@ -60,9 +62,7 @@ public class SeedDataService
             if (!await _roleManager.RoleExistsAsync(roleName))
             {
                 var result = await _roleManager.CreateAsync(new ApplicationRole(roleName));
-                if (result.Succeeded)
-                    _logger.LogInformation("Created role {Role}", roleName);
-                else
+                if (!result.Succeeded)
                     _logger.LogError("Failed to create role {Role}: {Errors}", roleName,
                         string.Join(", ", result.Errors.Select(e => e.Description)));
             }
@@ -91,11 +91,70 @@ public class SeedDataService
         if (result.Succeeded)
         {
             await _userManager.AddToRoleAsync(user, "Admin");
-            _logger.LogInformation("Seeded admin user {Email}", email);
         }
         else
         {
             _logger.LogError("Failed to seed admin user: {Errors}",
+                string.Join(", ", result.Errors.Select(e => e.Description)));
+        }
+    }
+
+    private async Task SeedManagerUserAsync()
+    {
+        var email = _configuration["Seed:ManagerEmail"] ?? "manager@msgapp.com";
+        var password = _configuration["Seed:ManagerPassword"] ?? "Manager@123456";
+
+        if (await _userManager.FindByEmailAsync(email) is not null)
+            return;
+
+        var user = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            FirstName = "Manager",
+            LastName = "Manager",
+            EmailConfirmed = true,
+            IsActive = true
+        };
+
+        var result = await _userManager.CreateAsync(user, password);
+        if (result.Succeeded)
+        {
+            await _userManager.AddToRoleAsync(user, "Manager");
+        }
+        else
+        {
+            _logger.LogError("Failed to seed manager user: {Errors}",
+                string.Join(", ", result.Errors.Select(e => e.Description)));
+        }
+    }
+
+    private async Task SeedUserAsync()
+    {
+        var email = _configuration["Seed:GenericUserEmail"] ?? "user@msgapp.com";
+        var password = _configuration["Seed:GenericUserPassword"] ?? "User@123456";
+
+        if (await _userManager.FindByEmailAsync(email) is not null)
+            return;
+
+        var user = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            FirstName = "Generic",
+            LastName = "User",
+            EmailConfirmed = true,
+            IsActive = true
+        };
+
+        var result = await _userManager.CreateAsync(user, password);
+        if (result.Succeeded)
+        {
+            await _userManager.AddToRoleAsync(user, "User");
+        }
+        else
+        {
+            _logger.LogError("Failed to seed generic user: {Errors}",
                 string.Join(", ", result.Errors.Select(e => e.Description)));
         }
     }
@@ -127,6 +186,5 @@ public class SeedDataService
         }
 
         await _db.SaveChangesAsync();
-        _logger.LogInformation("Seeded default feature permissions");
     }
 }

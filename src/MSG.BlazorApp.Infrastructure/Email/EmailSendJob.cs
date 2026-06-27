@@ -51,7 +51,6 @@ public class EmailSendJob
         var html = await _templates.RenderAsync("welcome", model, culture);
         var subject = WelcomeSubjects.GetValueOrDefault(culture, WelcomeSubjects["es"]);
         await _provider.SendAsync(to, subject, html, ct);
-        _logger.LogInformation("Welcome email sent to {To}", to);
     }
 
     [AutomaticRetry(Attempts = 3)]

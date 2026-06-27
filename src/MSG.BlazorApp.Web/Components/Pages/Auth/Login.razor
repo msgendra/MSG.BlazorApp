@@ -51,6 +51,38 @@
     {
         <MudLink Href="/register" Class="mt-2 d-block">@L["Auth.NoAccount"]</MudLink>
     }
+
+    @if (_displayDevEnvLogins)
+    {
+        <MudButtonGroup Color="Color.Primary" Variant="Variant.Outlined" Vertical="true" FullWidth="true" Class="pa-4">
+            <MudButton ButtonType="ButtonType.Button"
+                       OnClick="SetAdminCredentials"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Disabled="_loading">
+                @(_loading ? L["Auth.SigningIn"] : L["Auth.SetAdminCredentials"])
+            </MudButton>
+
+            <MudButton ButtonType="ButtonType.Button"
+                       OnClick="SetManagerCredentials"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Disabled="_loading">
+                @(_loading ? L["Auth.SigningIn"] : L["Auth.SetManagerCredentials"])
+            </MudButton>
+
+            <MudButton ButtonType="ButtonType.Button"
+                       OnClick="SetGenericUserCredentials"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Disabled="_loading">
+                @(_loading ? L["Auth.SigningIn"] : L["Auth.SetGenericUserCredentials"])
+            </MudButton>
+        </MudButtonGroup>
+    }
 </MudPaper>
 
 <form id="perform-login-form" method="post" action="/auth/perform-login" style="display:none">

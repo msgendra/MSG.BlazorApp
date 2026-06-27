@@ -23,6 +23,7 @@ public partial class Login
     private bool _loading;
     private bool _showPassword;
     private bool _registerEnabled;
+    private bool _displayDevEnvLogins;
 
     [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
     [SupplyParameterFromQuery] private string? Error { get; set; }
@@ -30,10 +31,10 @@ public partial class Login
     protected override void OnInitialized()
     {
         _registerEnabled = Configuration.GetValue<bool>("Features:EnableRegistration");
+        
         if (Env.IsDevelopment())
         {
-            _model.Email = Configuration["Seed:AdminEmail"] ?? string.Empty;
-            _model.Password = Configuration["Seed:AdminPassword"] ?? string.Empty;
+            _displayDevEnvLogins = true;
         }
     }
 
@@ -62,5 +63,23 @@ public partial class Login
         {
             _loading = false;
         }
+    }
+
+    private async Task SetAdminCredentials()
+    {
+        _model.Email = Configuration["Seed:AdminEmail"] ?? string.Empty;
+        _model.Password = Configuration["Seed:AdminPassword"] ?? string.Empty;
+    }
+
+    private async Task SetManagerCredentials()
+    {
+        _model.Email = Configuration["Seed:ManagerEmail"] ?? string.Empty;
+        _model.Password = Configuration["Seed:ManagerPassword"] ?? string.Empty;
+    }
+
+    private async Task SetGenericUserCredentials()
+    {
+        _model.Email = Configuration["Seed:GenericUserEmail"] ?? string.Empty;
+        _model.Password = Configuration["Seed:GenericUserPassword"] ?? string.Empty;
     }
 }

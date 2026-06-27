@@ -18,11 +18,13 @@
                           Margin="Margin.Dense"
                           Style="max-width:320px" />
             <MudSpacer />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.Add"
-                       OnClick="OpenCreateDialog">
-                @L["Users.NewUser"]
-            </MudButton>
+            <AuthorizeView Policy="Permission:Users.Create" Context="authContext">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="OpenCreateDialog">
+                    @L["Users.NewUser"]
+                </MudButton>
+            </AuthorizeView>
         </MudToolBar>
 
         <div style="flex: 1; min-height: 0;">
@@ -60,16 +62,22 @@
                         </MudChip>
                     </MudTd>
                     <MudTd>
-                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
-                                       OnClick="@(() => OpenEditDialog(context))" />
-                        <MudIconButton Icon="@(context.IsActive ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
-                                       Size="Size.Small"
-                                       Disabled="@(context.Id == _currentUserId)"
-                                       OnClick="@(() => ToggleActive(context))" />
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
-                                       Color="Color.Error"
-                                       Disabled="@(context.Id == _currentUserId)"
-                                       OnClick="@(() => DeleteUser(context))" />
+                        <AuthorizeView Policy="Permission:Users.Edit" Context="authContext">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
+                                           OnClick="@(() => OpenEditDialog(context))" />
+                        </AuthorizeView>
+                        <AuthorizeView Policy="Permission:Users.Edit" Context="authContext">
+                            <MudIconButton Icon="@(context.IsActive ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
+                                           Size="Size.Small"
+                                           Disabled="@(context.Id == _currentUserId)"
+                                           OnClick="@(() => ToggleActive(context))" />
+                        </AuthorizeView>
+                        <AuthorizeView Policy="Permission:Users.Delete" Context="authContext">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
+                                           Color="Color.Error"
+                                           Disabled="@(context.Id == _currentUserId)"
+                                           OnClick="@(() => DeleteUser(context))" />
+                        </AuthorizeView>
                     </MudTd>
                 </RowTemplate>
                 <FooterContent>

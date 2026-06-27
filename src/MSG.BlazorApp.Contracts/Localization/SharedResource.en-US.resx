@@ -747,4 +747,13 @@
   <data name="Permissions.Feature.SystemLog" xml:space="preserve">
     <value>System Logs</value>
   </data>
+  <data name="Auth.SetAdminCredentials" xml:space="preserve">
+    <value>Admin Credentials</value>
+  </data>
+  <data name="Auth.SetManagerCredentials" xml:space="preserve">
+    <value>Manager Credentials</value>
+  </data>
+  <data name="Auth.SetGenericUserCredentials" xml:space="preserve">
+    <value>Generic User Credentials</value>
+  </data>
 </root>
