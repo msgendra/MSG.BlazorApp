@@ -1,0 +1,37 @@
+using Hangfire;
+using Microsoft.Extensions.Options;
+using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Infrastructure.Settings;
+using SendGrid;
+using SendGrid.Helpers.Mail;
+
+namespace MSG.BlazorApp.Infrastructure.Email;
+
+public class SendGridEmailProvider : IEmailProvider
+{
+    private readonly ISendGridClient _client;
+    private readonly IOptions<EmailSettings> _emailSettings;
+
+    public SendGridEmailProvider(ISendGridClient client, IOptions<EmailSettings> emailSettings)
+    {
+        _client = client;
+        _emailSettings = emailSettings;
+    }
+
+    [AutomaticRetry(Attempts = 3)]
+    public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
+    {
+        var settings = _emailSettings.Value;
+
+        var msg = new SendGridMessage
+        {
+            From = new EmailAddress(settings.FromAddress, settings.FromName),
+            Subject = subject,
+            HtmlContent = htmlBody,
+            PlainTextContent = EmailHtmlHelper.StripHtmlTags(htmlBody),
+        };
+        msg.AddTo(new EmailAddress(to));
+
+        await _client.SendEmailAsync(msg, ct).ConfigureAwait(false);
+    }
+}
