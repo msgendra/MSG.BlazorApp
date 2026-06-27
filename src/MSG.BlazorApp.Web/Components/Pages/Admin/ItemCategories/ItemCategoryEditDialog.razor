@@ -30,10 +30,10 @@
                                       For="@(() => _model.Description)" />
                     </MudItem>
                     <MudItem xs="12">
-                        <MudTextField @bind-Value="_model.ImageUrl"
-                                      Label="@L["ItemCategories.ImageUrl"]"
-                                      Variant="Variant.Outlined"
-                                      For="@(() => _model.ImageUrl)" />
+                        <MultimediaUpload FileSelected="OnFileSelected"
+                                          FileCleared="OnFileCleared"
+                                          ExistingUrl="@_model.ImageUrl"
+                                          Mode="UploadMode.Button" />
                     </MudItem>
                 </MudGrid>
                 <MudButton ButtonType="ButtonType.Submit"
