@@ -4,74 +4,80 @@
 
 <AppPageTitle Title="@L["Users.Title"]" />
 
-<MudText Typo="Typo.h4" Class="mb-4">@L["Users.Title"]</MudText>
+<div class="d-flex flex-column" style="height: calc(100dvh - 96px);">
+    <MudText Typo="Typo.h4" Class="mb-4">@L["Users.Title"]</MudText>
 
-<MudPaper Elevation="2" Class="pa-4">
-    <MudToolBar Gutters="false" Class="mb-3">
-        <MudTextField @bind-Value="_searchString"
-                      Placeholder="@L["Users.SearchPlaceholder"]"
-                      Adornment="Adornment.Start"
-                      AdornmentIcon="@Icons.Material.Filled.Search"
-                      Immediate="true"
-                      Variant="Variant.Outlined"
-                      Margin="Margin.Dense"
-                      Style="max-width:320px" />
-        <MudSpacer />
-        <MudButton Variant="Variant.Filled" Color="Color.Primary"
-                   StartIcon="@Icons.Material.Filled.Add"
-                   OnClick="OpenCreateDialog">
-            @L["Users.NewUser"]
-        </MudButton>
-    </MudToolBar>
+    <MudPaper Elevation="2" Class="pa-4 d-flex flex-column" Style="flex: 1; min-height: 0; overflow: hidden;">
+        <MudToolBar Gutters="false" Class="mb-3">
+            <MudTextField @bind-Value="_searchString"
+                          Placeholder="@L["Users.SearchPlaceholder"]"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          Immediate="true"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Style="max-width:320px" />
+            <MudSpacer />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="OpenCreateDialog">
+                @L["Users.NewUser"]
+            </MudButton>
+        </MudToolBar>
 
-    <MudTable Items="_users" Filter="FilterFunc" Dense="true" Hover="true" Loading="_loading"
-              FixedHeader="true" FixedFooter="true" Height="500px">
-        <HeaderContent>
-            <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.FullName)">@L["Users.ColumnName"]</MudTableSortLabel></MudTh>
-            <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.Email)">@L["Users.ColumnEmail"]</MudTableSortLabel></MudTh>
-            <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => string.Join(string.Empty, x.Roles))">@L["Users.ColumnRole"]</MudTableSortLabel></MudTh>
-            <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.IsActive)">@L["Users.ColumnStatus"]</MudTableSortLabel></MudTh>
-            <MudTh>@L["Users.ColumnActions"]</MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd>
-                <MudAvatar Size="Size.Small" Class="mr-2" Color="Color.Primary">
-                    @if (!string.IsNullOrEmpty(context.Avatar))
-                    {
-                        <MudImage Src="@context.Avatar" Alt="@context.FullName" ObjectFit="ObjectFit.Cover" />
-                    }
-                    else
-                    {
-                        @(context.FullName.Length > 0 ? context.FullName[..1].ToUpper() : "?")
-                    }
-                </MudAvatar>
-                @context.FullName
-            </MudTd>
-            <MudTd>@context.Email</MudTd>
-            <MudTd>@string.Join(", ", context.Roles)</MudTd>
-            <MudTd>
-                <MudChip T="string" Size="Size.Small"
-                         Color="@(context.IsActive ? Color.Success : Color.Error)">
-                    @(context.IsActive ? L["Users.Active"] : L["Users.Inactive"])
-                </MudChip>
-            </MudTd>
-            <MudTd>
-                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
-                               OnClick="@(() => OpenEditDialog(context))" />
-                <MudIconButton Icon="@(context.IsActive ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
-                               Size="Size.Small"
-                               Disabled="@(context.Id == _currentUserId)"
-                               OnClick="@(() => ToggleActive(context))" />
-                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
-                               Color="Color.Error"
-                               Disabled="@(context.Id == _currentUserId)"
-                               OnClick="@(() => DeleteUser(context))" />
-            </MudTd>
-        </RowTemplate>
-        <FooterContent>
-            <MudTd colspan="5" Class="mud-table-footer-cell">
-                <MudText Typo="Typo.caption">@L["Users.CountFooter", _users.Count]</MudText>
-            </MudTd>
-        </FooterContent>
-    </MudTable>
-</MudPaper>
+        <div style="flex: 1; min-height: 0;">
+            <MudTable Items="_users" Filter="FilterFunc" Dense="true" Hover="true" Loading="_loading"
+                      FixedHeader="true" FixedFooter="true"
+                      Style="height: 100%;"
+                      Height="100%">
+                <HeaderContent>
+                    <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.FullName)">@L["Users.ColumnName"]</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.Email)">@L["Users.ColumnEmail"]</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => string.Join(string.Empty, x.Roles))">@L["Users.ColumnRole"]</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel SortBy="new Func<UserDto, object>(x => x.IsActive)">@L["Users.ColumnStatus"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Users.ColumnActions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <MudAvatar Size="Size.Small" Class="mr-2" Color="Color.Primary">
+                            @if (!string.IsNullOrEmpty(context.Avatar))
+                            {
+                                <MudImage Src="@context.Avatar" Alt="@context.FullName" ObjectFit="ObjectFit.Cover" />
+                            }
+                            else
+                            {
+                                @(context.FullName.Length > 0 ? context.FullName[..1].ToUpper() : "?")
+                            }
+                        </MudAvatar>
+                        @context.FullName
+                    </MudTd>
+                    <MudTd>@context.Email</MudTd>
+                    <MudTd>@string.Join(", ", context.Roles)</MudTd>
+                    <MudTd>
+                        <MudChip T="string" Size="Size.Small"
+                                 Color="@(context.IsActive ? Color.Success : Color.Error)">
+                            @(context.IsActive ? L["Users.Active"] : L["Users.Inactive"])
+                        </MudChip>
+                    </MudTd>
+                    <MudTd>
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
+                                       OnClick="@(() => OpenEditDialog(context))" />
+                        <MudIconButton Icon="@(context.IsActive ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
+                                       Size="Size.Small"
+                                       Disabled="@(context.Id == _currentUserId)"
+                                       OnClick="@(() => ToggleActive(context))" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
+                                       Color="Color.Error"
+                                       Disabled="@(context.Id == _currentUserId)"
+                                       OnClick="@(() => DeleteUser(context))" />
+                    </MudTd>
+                </RowTemplate>
+                <FooterContent>
+                    <MudTd colspan="5" Class="mud-table-footer-cell">
+                        <MudText Typo="Typo.caption">@L["Users.CountFooter", _users.Count]</MudText>
+                    </MudTd>
+                </FooterContent>
+            </MudTable>
+        </div>
+    </MudPaper>
+</div>
