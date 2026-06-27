@@ -1,6 +1,6 @@
 @page "/audit/entity-log"
 @rendermode @(new InteractiveServerRenderMode())
-@attribute [Authorize(Roles = "Admin")]
+@attribute [Authorize(Policy = "Permission:AuditLog.View")]
 @using MSG.BlazorApp.Contracts.Audit
 
 <AppPageTitle Title="@L["AuditLog.Title"]" />

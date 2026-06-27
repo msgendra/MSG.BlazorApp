@@ -1,6 +1,6 @@
 @page "/users"
 @rendermode @(new InteractiveServerRenderMode())
-@attribute [Authorize(Roles = "Admin,Manager")]
+@attribute [Authorize(Policy = "Permission:Users.View")]
 
 <AppPageTitle Title="@L["Users.Title"]" />
 
