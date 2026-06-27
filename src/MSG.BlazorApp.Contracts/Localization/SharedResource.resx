@@ -744,4 +744,7 @@
   <data name="Permissions.NoRoles" xml:space="preserve">
     <value>No hay roles gestionables.</value>
   </data>
+  <data name="Permissions.Feature.SystemLog" xml:space="preserve">
+    <value>Logs del Sistema</value>
+  </data>
 </root>

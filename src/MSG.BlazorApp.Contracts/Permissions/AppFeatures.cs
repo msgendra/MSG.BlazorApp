@@ -6,6 +6,7 @@ public static class AppFeatures
     public const string Users          = "Users";
     public const string Roles          = "Roles";
     public const string AuditLog       = "AuditLog";
+    public const string SystemLog = "SystemLog";
     public const string BackgroundJobs = "BackgroundJobs";
 
     public static class Actions
@@ -22,7 +23,7 @@ public static class AppFeatures
         new Dictionary<string, string[]>
         {
             ["Catalog"] = [ItemCategories],
-            ["Admin"]   = [Users, Roles, AuditLog, BackgroundJobs]
+            ["Admin"]   = [Users, Roles, AuditLog, SystemLog, BackgroundJobs]
         };
 
     public static readonly IReadOnlyList<string> All =
