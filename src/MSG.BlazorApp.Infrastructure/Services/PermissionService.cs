@@ -58,25 +58,29 @@ public class PermissionService : IPermissionService
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
         try
         {
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
-
-            var existing = await db.FeaturePermissions
-                .Where(fp => fp.RoleId == request.RoleId)
-                .ToListAsync(ct);
-            db.FeaturePermissions.RemoveRange(existing);
-
-            db.FeaturePermissions.AddRange(request.Permissions.Select(p => new FeaturePermission
+            var strategy = db.Database.CreateExecutionStrategy();
+            await strategy.ExecuteAsync(async () =>
             {
-                RoleId    = request.RoleId,
-                Feature   = p.Feature,
-                CanView   = p.CanView,
-                CanAdd    = p.CanAdd,
-                CanEdit   = p.CanEdit,
-                CanDelete = p.CanDelete
-            }));
+                await using var tx = await db.Database.BeginTransactionAsync(ct);
 
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
+                var existing = await db.FeaturePermissions
+                    .Where(fp => fp.RoleId == request.RoleId)
+                    .ToListAsync(ct);
+                db.FeaturePermissions.RemoveRange(existing);
+
+                db.FeaturePermissions.AddRange(request.Permissions.Select(p => new FeaturePermission
+                {
+                    RoleId    = request.RoleId,
+                    Feature   = p.Feature,
+                    CanView   = p.CanView,
+                    CanAdd    = p.CanAdd,
+                    CanEdit   = p.CanEdit,
+                    CanDelete = p.CanDelete
+                }));
+
+                await db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+            });
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
