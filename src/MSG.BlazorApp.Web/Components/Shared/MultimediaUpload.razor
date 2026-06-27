@@ -18,24 +18,22 @@
     }
     else
     {
-        <MudFileUpload T="IReadOnlyList<IBrowserFile>"
-                       DragAndDrop="true"
-                       @bind-Dragging="_dragging"
-                       Accept="@Accept"
-                       MaxFileSize="@MaxFileSize"
-                       FilesChanged="OnFilesChanged">
-            <CustomContent>
-                <MudPaper Outlined="true"
-                          Class="@($"pa-6 d-flex flex-column align-center gap-2 cursor-pointer{(_dragging ? " mud-border-primary" : "")}")"
-                          @onclick="@(async () => await context.OpenFilePickerAsync())">
-                    <MudIcon Icon="@Icons.Material.Filled.CloudUpload"
-                             Size="Size.Large"
-                             Color="Color.Primary" />
-                    <MudText Typo="Typo.body2">@L["MultimediaUpload.DragDropHint"]</MudText>
-                </MudPaper>
-            </CustomContent>
-            <SelectedTemplate />
-        </MudFileUpload>
+        <div style="position: relative;">
+            <MudPaper Outlined="true"
+                      Class="@($"pa-6 d-flex flex-column align-center gap-2 cursor-pointer{(_dragging ? " mud-border-primary" : "")}")">
+                <MudIcon Icon="@Icons.Material.Filled.CloudUpload"
+                         Size="Size.Large"
+                         Color="Color.Primary" />
+                <MudText Typo="Typo.body2">@L["MultimediaUpload.DragDropHint"]</MudText>
+            </MudPaper>
+            <InputFile OnChange="OnDropZoneChange"
+                       accept="@Accept"
+                       multiple="@Multiple"
+                       style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;"
+                       @ondragenter="@(() => _dragging = true)"
+                       @ondragleave="@(() => _dragging = false)"
+                       @ondragend="@(() => _dragging = false)" />
+        </div>
     }
 
     @if (ShowExistingUrl || _previews.Count > 0)

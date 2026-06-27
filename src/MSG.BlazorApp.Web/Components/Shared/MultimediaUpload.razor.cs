@@ -53,6 +53,13 @@ public partial class MultimediaUpload
         return $"data:{file.ContentType};base64,{Convert.ToBase64String(ms.ToArray())}";
     }
 
+    private async Task OnDropZoneChange(InputFileChangeEventArgs e)
+    {
+        _dragging = false;
+        var files = e.GetMultipleFiles(maximumFileCount: Multiple ? 100 : 1);
+        await OnFilesChanged(files);
+    }
+
     private async Task RemoveFile(IBrowserFile file)
     {
         _previews.RemoveAll(p => p.File == file);
