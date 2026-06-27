@@ -48,6 +48,7 @@
   <data name="Nav.Audit" xml:space="preserve"><value>Audit</value></data>
   <data name="Nav.Logs" xml:space="preserve"><value>Logs</value></data>
   <data name="Nav.EntityLog" xml:space="preserve"><value>Change History</value></data>
+  <data name="Nav.Jobs" xml:space="preserve"><value>Jobs</value></data>
 
   <data name="Dashboard.Title" xml:space="preserve"><value>Dashboard</value></data>
   <data name="Dashboard.TotalUsers" xml:space="preserve"><value>Total Users</value></data>

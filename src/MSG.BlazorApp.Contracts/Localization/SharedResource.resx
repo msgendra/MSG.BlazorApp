@@ -51,6 +51,7 @@
   <data name="Nav.Audit" xml:space="preserve"><value>Auditoría</value></data>
   <data name="Nav.Logs" xml:space="preserve"><value>Registros</value></data>
   <data name="Nav.EntityLog" xml:space="preserve"><value>Historial de Cambios</value></data>
+  <data name="Nav.Jobs" xml:space="preserve"><value>Trabajos</value></data>
 
   <!-- Dashboard -->
   <data name="Dashboard.Title" xml:space="preserve"><value>Panel</value></data>
