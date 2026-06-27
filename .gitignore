@@ -539,3 +539,7 @@ obj/
 # User avatar uploads
 src/MSG.BlazorApp.Web/wwwroot/uploads/avatars/*
 !src/MSG.BlazorApp.Web/wwwroot/uploads/avatars/.gitkeep
+
+# Item category image uploads
+src/MSG.BlazorApp.Web/wwwroot/uploads/ItemCategories/*
+!src/MSG.BlazorApp.Web/wwwroot/uploads/ItemCategories/.gitkeep
