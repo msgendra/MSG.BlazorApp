@@ -19,9 +19,8 @@
     else
     {
         <MudFileUpload T="IReadOnlyList<IBrowserFile>"
-                       @ondragenter="@(() => _dragging = true)"
-                       @ondragleave="@(() => _dragging = false)"
-                       @ondrop="@(() => _dragging = false)"
+                       DragAndDrop="true"
+                       @bind-Dragging="_dragging"
                        Accept="@Accept"
                        MaxFileSize="@MaxFileSize"
                        FilesChanged="OnFilesChanged">
