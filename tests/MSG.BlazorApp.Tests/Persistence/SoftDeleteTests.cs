@@ -98,6 +98,7 @@ public class SoftDeleteTests : IDisposable
         softDeleteLog.Should().NotBeNull();
         softDeleteLog!.TableName.Should().Be("ItemCategories");
         softDeleteLog.EntityId.Should().Be(category.Id.ToString());
+        softDeleteLog.OldValues.Should().NotBeNull();
         softDeleteLog.NewValues.Should().BeNull();
     }
 
