@@ -22,6 +22,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public bool AuditingEnabled { get; set; } = true;
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<ItemCategory> ItemCategories => Set<ItemCategory>();
 
     private static readonly HashSet<Type> _skippedEntityTypes =
     [
