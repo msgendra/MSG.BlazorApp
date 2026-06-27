@@ -1,3 +1,5 @@
+using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -48,6 +50,31 @@ public static class InfrastructureServiceExtensions
             options.SlidingExpiration = true;
         });
 
+        services.AddHangfire(config => config
+            .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+            .UseSimpleAssemblyNameTypeSerializer()
+            .UseRecommendedSerializerSettings()
+            .UseFilter(new AutomaticRetryAttribute
+            {
+                Attempts = 5,
+                DelaysInSeconds = new[] { 60, 300, 900, 1800, 3600 }
+            })
+            .UsePostgreSqlStorage(c =>
+                c.UseNpgsqlConnection(connectionString),
+                new PostgreSqlStorageOptions
+                {
+                    SchemaName = "hangfire",
+                    PrepareSchemaIfNecessary = true
+                }));
+
+        services.AddHangfireServer(options =>
+        {
+            options.Queues = configuration.GetSection("Hangfire:Queues").Get<string[]>()
+                ?? new[] { "critical", "default", "low" };
+            options.WorkerCount = configuration.GetValue("Hangfire:WorkerCount", Environment.ProcessorCount * 2);
+        });
+
+        services.AddScoped<IBackgroundJobService, HangfireBackgroundJobService>();
         services.AddScoped<IImageService, ImageService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IEmailSender, EmailSenderStub>();

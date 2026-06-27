@@ -1,11 +1,15 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using FluentValidation;
+using Hangfire;
+using Hangfire.Dashboard;
 using Microsoft.Extensions.Localization;
 using MSG.BlazorApp.Application.Extensions;
 using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Infrastructure.Extensions;
+using MSG.BlazorApp.Infrastructure.Jobs;
 using MSG.BlazorApp.Infrastructure.Persistence;
+using MSG.BlazorApp.Infrastructure.Services;
 using MSG.BlazorApp.Web.Extensions;
 using Serilog;
 using Serilog.Events;
@@ -42,6 +46,9 @@ try
         await seeder.SeedAsync();
     }
 
+    var recurringJobs = app.Services.GetRequiredService<IRecurringJobManager>();
+    RecurringJobsSetup.RegisterAll(recurringJobs);
+
     if (!app.Environment.IsDevelopment())
     {
         app.UseExceptionHandler("/Error");
@@ -52,6 +59,13 @@ try
     app.UseStaticFiles();
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseHangfireDashboard("/jobs", new DashboardOptions
+    {
+        DashboardTitle = "MSG Admin — Background Jobs",
+        Authorization = new[] { new HangfireDashboardAuthFilter() },
+        IsReadOnlyFunc = context =>
+            !context.GetHttpContext().User.IsInRole("Admin")
+    });
     app.UseAntiforgery();
     app.UseSerilogRequestLogging(options =>
     {
