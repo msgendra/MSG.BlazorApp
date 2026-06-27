@@ -45,9 +45,9 @@ public class ItemCategoryRequestValidatorTests
     }
 
     [Fact]
-    public void Create_Should_Pass_When_ImageUrl_IsDataUri()
+    public void Create_Should_Pass_When_ImageUrl_IsServerRelativePath()
     {
-        var req = new CreateItemCategoryRequest { Name = "X", ImageUrl = "data:image/png;base64,abc123" };
+        var req = new CreateItemCategoryRequest { Name = "X", ImageUrl = "/uploads/ItemCategories/abc.jpg" };
         _create.TestValidate(req).ShouldNotHaveValidationErrorFor(x => x.ImageUrl);
     }
 
@@ -75,9 +75,9 @@ public class ItemCategoryRequestValidatorTests
     // --- UpdateItemCategoryRequest ---
 
     [Fact]
-    public void Update_Should_Pass_When_ImageUrl_IsDataUri()
+    public void Update_Should_Pass_When_ImageUrl_IsServerRelativePath()
     {
-        var req = new UpdateItemCategoryRequest { Id = 1, Name = "X", ImageUrl = "data:image/jpeg;base64,xyz" };
+        var req = new UpdateItemCategoryRequest { Id = 1, Name = "X", ImageUrl = "/uploads/ItemCategories/abc.jpg" };
         _update.TestValidate(req).ShouldNotHaveValidationErrorFor(x => x.ImageUrl);
     }
 

@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Moq;
@@ -26,7 +27,11 @@ public class ItemCategoryServiceTests : IDisposable
             .Options;
 
         _db = new AppDbContext(options, currentUser.Object);
-        _sut = new ItemCategoryService(new TestDbContextFactory(options, currentUser.Object));
+
+        var env = new Mock<IWebHostEnvironment>();
+        env.Setup(e => e.WebRootPath).Returns(Path.GetTempPath());
+
+        _sut = new ItemCategoryService(new TestDbContextFactory(options, currentUser.Object), env.Object);
     }
 
     public void Dispose() => _db.Dispose();

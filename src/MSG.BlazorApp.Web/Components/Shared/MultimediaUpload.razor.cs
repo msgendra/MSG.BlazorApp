@@ -16,7 +16,7 @@ public partial class MultimediaUpload
     [Parameter] public string Accept { get; set; } = ".jpg,.jpeg,.png,.webp,.gif";
     [Parameter] public long MaxFileSize { get; set; } = 5L * 1024 * 1024;
     [Parameter] public string? ExistingUrl { get; set; }
-    [Parameter] public EventCallback<string> FileSelected { get; set; }
+    [Parameter] public EventCallback<IBrowserFile> FileSelected { get; set; }
     [Parameter] public EventCallback<IReadOnlyList<IBrowserFile>> FilesSelected { get; set; }
     [Parameter] public EventCallback FileCleared { get; set; }
 
@@ -41,7 +41,7 @@ public partial class MultimediaUpload
             if (file is null) return;
             var previewSrc = await BuildPreview(file);
             _previews = [(file, previewSrc)];
-            await FileSelected.InvokeAsync(previewSrc);
+            await FileSelected.InvokeAsync(file);
         }
     }
 

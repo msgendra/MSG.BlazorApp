@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
@@ -10,10 +11,14 @@ namespace MSG.BlazorApp.Infrastructure.Services;
 public class ItemCategoryService : IItemCategoryService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
+    private readonly IWebHostEnvironment _env;
 
-    public ItemCategoryService(IDbContextFactory<AppDbContext> dbFactory)
+    private const string UploadFolder = "ItemCategories";
+
+    public ItemCategoryService(IDbContextFactory<AppDbContext> dbFactory, IWebHostEnvironment env)
     {
         _dbFactory = dbFactory;
+        _env = env;
     }
 
     public async Task<ServiceResult<PagedResult<ItemCategoryDto>>> GetPagedAsync(
@@ -122,12 +127,51 @@ public class ItemCategoryService : IItemCategoryService
             if (cat is null)
                 return ServiceResult.Fail("Category not found.");
 
+            var imageUrl = cat.ImageUrl;
             db.ItemCategories.Remove(cat);
             await db.SaveChangesAsync(ct);
+
+            TryDeleteImageFile(imageUrl);
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+    }
+
+    public async Task<ServiceResult<string>> SaveImageAsync(
+        Stream imageStream, string fileName, CancellationToken ct = default)
+    {
+        try
+        {
+            var uploadsDir = Path.Combine(_env.WebRootPath, "uploads", UploadFolder);
+            Directory.CreateDirectory(uploadsDir);
+
+            var ext = Path.GetExtension(fileName).ToLowerInvariant();
+            if (string.IsNullOrEmpty(ext)) ext = ".jpg";
+
+            var savedFile = $"{Guid.NewGuid():N}{ext}";
+            var fullPath = Path.Combine(uploadsDir, savedFile);
+
+            await using var fs = File.Create(fullPath);
+            await imageStream.CopyToAsync(fs, ct);
+
+            return ServiceResult<string>.Ok($"/uploads/{UploadFolder}/{savedFile}");
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { return ServiceResult<string>.Fail(ex.Message); }
+    }
+
+    private void TryDeleteImageFile(string? imageUrl)
+    {
+        if (string.IsNullOrEmpty(imageUrl)) return;
+        var prefix = $"/uploads/{UploadFolder}/";
+        if (!imageUrl.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return;
+        try
+        {
+            var fullPath = Path.Combine(_env.WebRootPath, imageUrl.TrimStart('/'));
+            if (File.Exists(fullPath)) File.Delete(fullPath);
+        }
+        catch { /* best-effort cleanup */ }
     }
 
     private static ItemCategoryDto MapToDto(ItemCategory x) => new()

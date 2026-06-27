@@ -18,7 +18,7 @@ public class CreateItemCategoryRequestValidator : AbstractValidator<CreateItemCa
             .When(x => !string.IsNullOrEmpty(x.Description));
 
         RuleFor(x => x.ImageUrl)
-            .Must(url => url!.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)
+            .Must(url => url!.StartsWith("/", StringComparison.Ordinal)
                 || (Uri.TryCreate(url, UriKind.Absolute, out var uri)
                     && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)))
             .When(x => !string.IsNullOrEmpty(x.ImageUrl))

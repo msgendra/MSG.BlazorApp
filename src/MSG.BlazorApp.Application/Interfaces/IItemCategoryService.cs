@@ -10,4 +10,5 @@ public interface IItemCategoryService
     Task<ServiceResult> CreateAsync(CreateItemCategoryRequest request, CancellationToken ct = default);
     Task<ServiceResult> UpdateAsync(UpdateItemCategoryRequest request, CancellationToken ct = default);
     Task<ServiceResult> DeleteAsync(int id, CancellationToken ct = default);
+    Task<ServiceResult<string>> SaveImageAsync(Stream imageStream, string fileName, CancellationToken ct = default);
 }

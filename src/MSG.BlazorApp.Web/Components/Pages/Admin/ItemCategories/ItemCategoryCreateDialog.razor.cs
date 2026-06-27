@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.Localization;
 using MudBlazor;
 using MSG.BlazorApp.Application.Interfaces;
@@ -17,20 +18,34 @@ public partial class ItemCategoryCreateDialog
     [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
 
     private readonly CreateItemCategoryRequest _model = new();
+    private IBrowserFile? _pendingFile;
     private bool _loading;
 
-    private void OnFileSelected(string imageDataUrl)
-    {
-        _model.ImageUrl = imageDataUrl;
-    }
+    private void OnFileSelected(IBrowserFile file) => _pendingFile = file;
 
-    private void OnFileCleared() => _model.ImageUrl = null;
+    private void OnFileCleared()
+    {
+        _pendingFile = null;
+        _model.ImageUrl = null;
+    }
 
     private async Task HandleCreate()
     {
         _loading = true;
         try
         {
+            if (_pendingFile is not null)
+            {
+                using var stream = _pendingFile.OpenReadStream(maxAllowedSize: 5L * 1024 * 1024);
+                var imageResult = await ItemCategoryService.SaveImageAsync(stream, _pendingFile.Name);
+                if (!imageResult.Success)
+                {
+                    Notification.ShowError(imageResult.Message ?? L["Errors.GenericError"]);
+                    return;
+                }
+                _model.ImageUrl = imageResult.Data;
+            }
+
             var result = await ItemCategoryService.CreateAsync(_model);
             if (result.Success)
             {
