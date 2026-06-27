@@ -55,7 +55,8 @@
                         @if (!string.IsNullOrEmpty(context.ImageUrl))
                         {
                             <img src="@context.ImageUrl" alt="@context.Name"
-                                 style="width:48px;height:48px;object-fit:cover;border-radius:4px;" />
+                                 style="width:48px;height:48px;object-fit:cover;border-radius:4px;cursor:pointer;"
+                                 @onclick="@(() => OpenPreviewDialog(context))" />
                         }
                         else
                         {

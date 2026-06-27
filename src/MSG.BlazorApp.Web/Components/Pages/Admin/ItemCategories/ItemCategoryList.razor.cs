@@ -4,6 +4,7 @@ using MudBlazor;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.ItemCategories;
 using MSG.BlazorApp.Contracts.Localization;
+using MSG.BlazorApp.Web.Components.Shared;
 using MSG.BlazorApp.Web.Services;
 
 namespace MSG.BlazorApp.Web.Components.Pages.Admin.ItemCategories;
@@ -45,6 +46,17 @@ public partial class ItemCategoryList
         {
             return new TableData<ItemCategoryDto> { Items = [], TotalItems = 0 };
         }
+    }
+
+    private async Task OpenPreviewDialog(ItemCategoryDto category)
+    {
+        var parameters = new DialogParameters<MultimediaPreviewDialog>
+        {
+            { x => x.ImageUrl, category.ImageUrl! },
+            { x => x.FileName, category.Name }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true };
+        await DialogService.ShowAsync<MultimediaPreviewDialog>(category.Name, parameters, options);
     }
 
     private async Task OpenCreateDialog()
