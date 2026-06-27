@@ -1,7 +1,9 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Domain.Attributes;
 using MSG.BlazorApp.Domain.Entities;
 using MSG.BlazorApp.Domain.Interfaces;
 
@@ -17,9 +19,29 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
         _currentUserService = currentUserService;
     }
 
+    public bool AuditingEnabled { get; set; } = true;
+
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    private static readonly HashSet<Type> _skippedEntityTypes =
+    [
+        typeof(AuditLog),
+        typeof(IdentityUserClaim<string>),
+        typeof(IdentityUserLogin<string>),
+        typeof(IdentityUserToken<string>),
+        typeof(IdentityRoleClaim<string>),
+    ];
+
+    private static readonly HashSet<string> _skippedProperties =
+    [
+        "PasswordHash", "SecurityStamp", "ConcurrencyStamp",
+        "NormalizedEmail", "NormalizedUserName",
+        "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy"
+    ];
+
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        var now = DateTime.UtcNow;
+        var now = DateTimeOffset.UtcNow;
         var userId = _currentUserService.UserId;
 
         foreach (var entry in ChangeTracker.Entries<IAuditableEntity>())
@@ -27,16 +49,31 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             switch (entry.State)
             {
                 case EntityState.Added:
-                    entry.Entity.CreatedAt = now;
+                    entry.Entity.CreatedAt = now.UtcDateTime;
                     entry.Entity.CreatedBy = userId;
-                    entry.Entity.UpdatedAt = now;
+                    entry.Entity.UpdatedAt = now.UtcDateTime;
                     entry.Entity.UpdatedBy = userId;
                     break;
                 case EntityState.Modified:
-                    entry.Entity.UpdatedAt = now;
+                    entry.Entity.UpdatedAt = now.UtcDateTime;
                     entry.Entity.UpdatedBy = userId;
                     break;
             }
+        }
+
+        if (AuditingEnabled)
+        {
+            ChangeTracker.DetectChanges();
+
+            var auditEntries = ChangeTracker.Entries()
+                .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+                .Where(e => !_skippedEntityTypes.Contains(e.Entity.GetType()))
+                .Select(e => BuildAuditLog(e, now, userId))
+                .Where(a => a is not null)
+                .ToList();
+
+            if (auditEntries.Count > 0)
+                AuditLogs.AddRange(auditEntries!);
         }
 
         return await base.SaveChangesAsync(cancellationToken);
@@ -53,5 +90,110 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
         builder.Entity<IdentityUserLogin<string>>().ToTable("UserLogins");
         builder.Entity<IdentityUserToken<string>>().ToTable("UserTokens");
         builder.Entity<IdentityRoleClaim<string>>().ToTable("RoleClaims");
+
+        builder.Entity<AuditLog>(e =>
+        {
+            e.ToTable("AuditLogs");
+            e.HasKey(a => a.Id);
+            e.Property(a => a.Action).HasConversion<string>();
+            e.Property(a => a.OldValues).HasColumnType("jsonb");
+            e.Property(a => a.NewValues).HasColumnType("jsonb");
+            e.HasIndex(a => a.TableName);
+            e.HasIndex(a => a.Timestamp);
+            e.HasIndex(a => a.UserId);
+        });
+    }
+
+    private static AuditLog? BuildAuditLog(
+        Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry,
+        DateTimeOffset timestamp,
+        string? userId)
+    {
+        var tableName = entry.Metadata.GetTableName() ?? entry.Entity.GetType().Name;
+
+        var action = entry.State switch
+        {
+            EntityState.Added => AuditAction.Insert,
+            EntityState.Modified => AuditAction.Update,
+            EntityState.Deleted => AuditAction.Delete,
+            _ => (AuditAction?)null
+        };
+
+        if (action is null) return null;
+
+        var entityId = GetEntityId(entry);
+
+        string? oldValuesJson = null;
+        string? newValuesJson = null;
+
+        if (action == AuditAction.Insert)
+        {
+            var values = ExtractValues(entry, useOriginal: false, modifiedOnly: false);
+            newValuesJson = JsonSerializer.Serialize(values);
+        }
+        else if (action == AuditAction.Update)
+        {
+            var oldValues = ExtractValues(entry, useOriginal: true, modifiedOnly: true);
+            var newValues = ExtractValues(entry, useOriginal: false, modifiedOnly: true);
+
+            if (oldValues.Count == 0) return null;
+
+            oldValuesJson = JsonSerializer.Serialize(oldValues);
+            newValuesJson = JsonSerializer.Serialize(newValues);
+        }
+        else
+        {
+            var values = ExtractValues(entry, useOriginal: true, modifiedOnly: false);
+            oldValuesJson = JsonSerializer.Serialize(values);
+        }
+
+        return new AuditLog
+        {
+            TableName = tableName,
+            Action = action.Value,
+            Timestamp = timestamp,
+            UserId = userId,
+            EntityId = entityId,
+            OldValues = oldValuesJson,
+            NewValues = newValuesJson
+        };
+    }
+
+    private static Dictionary<string, object?> ExtractValues(
+        Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry,
+        bool useOriginal,
+        bool modifiedOnly)
+    {
+        var values = new Dictionary<string, object?>();
+
+        foreach (var prop in entry.Properties)
+        {
+            var name = prop.Metadata.Name;
+
+            if (_skippedProperties.Contains(name)) continue;
+
+            if (prop.Metadata.PropertyInfo?
+                    .GetCustomAttributes(typeof(AuditIgnoreAttribute), false).Length > 0) continue;
+
+            if (modifiedOnly && !prop.IsModified && !prop.Metadata.IsPrimaryKey()) continue;
+
+            values[name] = useOriginal ? prop.OriginalValue : prop.CurrentValue;
+        }
+
+        return values;
+    }
+
+    private static string? GetEntityId(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry)
+    {
+        var keyProperties = entry.Metadata.FindPrimaryKey()?.Properties;
+        if (keyProperties is null || keyProperties.Count == 0) return null;
+
+        var keyValues = keyProperties
+            .Select(p => entry.State == EntityState.Deleted
+                ? entry.OriginalValues[p]?.ToString()
+                : entry.CurrentValues[p]?.ToString())
+            .ToArray();
+
+        return keyValues.Length == 1 ? keyValues[0] : string.Join(",", keyValues);
     }
 }

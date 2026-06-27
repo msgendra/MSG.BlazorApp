@@ -50,6 +50,7 @@
   <data name="Nav.Logout" xml:space="preserve"><value>Cerrar sesión</value></data>
   <data name="Nav.Audit" xml:space="preserve"><value>Auditoría</value></data>
   <data name="Nav.Logs" xml:space="preserve"><value>Registros</value></data>
+  <data name="Nav.EntityLog" xml:space="preserve"><value>Historial de Cambios</value></data>
 
   <!-- Dashboard -->
   <data name="Dashboard.Title" xml:space="preserve"><value>Panel</value></data>
@@ -124,7 +125,7 @@
   <data name="Msg.UserUpdated" xml:space="preserve"><value>Usuario actualizado.</value></data>
   <data name="Msg.UserUpdateFailed" xml:space="preserve"><value>Error al actualizar el usuario.</value></data>
 
-  <!-- Audit -->
+  <!-- Audit (System Logs) -->
   <data name="Audit.Title" xml:space="preserve"><value>Registros del Sistema</value></data>
   <data name="Audit.SearchPlaceholder" xml:space="preserve"><value>Buscar en registros...</value></data>
   <data name="Audit.FilterLevel" xml:space="preserve"><value>Nivel</value></data>
@@ -141,6 +142,34 @@
   <data name="Audit.FieldFile" xml:space="preserve"><value>Archivo</value></data>
   <data name="Audit.FieldMessage" xml:space="preserve"><value>Mensaje</value></data>
   <data name="Audit.FieldException" xml:space="preserve"><value>Excepción</value></data>
+
+  <!-- AuditLog (Entity Change History) -->
+  <data name="AuditLog.Title" xml:space="preserve"><value>Historial de Cambios</value></data>
+  <data name="AuditLog.FilterTable" xml:space="preserve"><value>Tabla</value></data>
+  <data name="AuditLog.FilterAction" xml:space="preserve"><value>Acción</value></data>
+  <data name="AuditLog.FilterUser" xml:space="preserve"><value>Usuario (email)</value></data>
+  <data name="AuditLog.FilterFrom" xml:space="preserve"><value>Desde</value></data>
+  <data name="AuditLog.FilterTo" xml:space="preserve"><value>Hasta</value></data>
+  <data name="AuditLog.FilterDateRange" xml:space="preserve"><value>Período</value></data>
+  <data name="AuditLog.ColumnTimestamp" xml:space="preserve"><value>Fecha y Hora</value></data>
+  <data name="AuditLog.ColumnTable" xml:space="preserve"><value>Tabla</value></data>
+  <data name="AuditLog.ColumnAction" xml:space="preserve"><value>Acción</value></data>
+  <data name="AuditLog.ColumnUser" xml:space="preserve"><value>Usuario</value></data>
+  <data name="AuditLog.ColumnEntityId" xml:space="preserve"><value>ID Entidad</value></data>
+  <data name="AuditLog.ColumnChanges" xml:space="preserve"><value>Cambios</value></data>
+  <data name="AuditLog.ColumnActions" xml:space="preserve"><value>Acciones</value></data>
+  <data name="AuditLog.NoEntries" xml:space="preserve"><value>No hay registros de auditoría.</value></data>
+  <data name="AuditLog.LoadError" xml:space="preserve"><value>Error al cargar el historial de cambios.</value></data>
+  <data name="AuditLog.DetailTitle" xml:space="preserve"><value>Detalle de Auditoría</value></data>
+  <data name="AuditLog.FieldTimestamp" xml:space="preserve"><value>Fecha y Hora</value></data>
+  <data name="AuditLog.FieldTable" xml:space="preserve"><value>Tabla</value></data>
+  <data name="AuditLog.FieldAction" xml:space="preserve"><value>Acción</value></data>
+  <data name="AuditLog.FieldUser" xml:space="preserve"><value>Usuario</value></data>
+  <data name="AuditLog.FieldEntityId" xml:space="preserve"><value>ID Entidad</value></data>
+  <data name="AuditLog.FieldProperty" xml:space="preserve"><value>Propiedad</value></data>
+  <data name="AuditLog.FieldOldValue" xml:space="preserve"><value>Valor Anterior</value></data>
+  <data name="AuditLog.FieldNewValue" xml:space="preserve"><value>Nuevo Valor</value></data>
+  <data name="AuditLog.SystemUser" xml:space="preserve"><value>Sistema</value></data>
 
   <!-- Errors -->
   <data name="Errors.PageNotFoundTitle" xml:space="preserve"><value>Página no encontrada</value></data>

@@ -1,0 +1,111 @@
+@page "/audit/entity-log"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Roles = "Admin")]
+@using MSG.BlazorApp.Contracts.Audit
+
+<AppPageTitle Title="@L["AuditLog.Title"]" />
+
+<div class="d-flex flex-column" style="height: calc(100dvh - 96px);">
+    <MudText Typo="Typo.h4" Class="mb-4">@L["AuditLog.Title"]</MudText>
+
+    <MudPaper Elevation="2" Class="pa-4 d-flex flex-column" Style="flex: 1; min-height: 0; overflow: hidden;">
+        <MudToolBar Gutters="false" Class="mb-3" Style="flex-wrap: wrap; gap: 8px; height: auto; min-height: 48px;">
+            <MudSelect T="string"
+                       Value="_tableFilter"
+                       ValueChanged="OnTableFilterChanged"
+                       Placeholder="@L["AuditLog.FilterTable"]"
+                       Clearable="true"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Style="max-width: 160px">
+                @foreach (var t in _availableTables)
+                {
+                    <MudSelectItem T="string" Value="@t">@t</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudSelect T="string"
+                       Value="_actionFilter"
+                       ValueChanged="OnActionFilterChanged"
+                       Placeholder="@L["AuditLog.FilterAction"]"
+                       Clearable="true"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Style="max-width: 150px">
+                <MudSelectItem T="string" Value="@("Insert")">Insert</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Update")">Update</MudSelectItem>
+                <MudSelectItem T="string" Value="@("Delete")">Delete</MudSelectItem>
+            </MudSelect>
+
+            <MudTextField T="string"
+                          @bind-Value="_userFilter"
+                          Immediate="true"
+                          DebounceInterval="400"
+                          OnDebounceIntervalElapsed="@(() => _table.ReloadServerData())"
+                          Placeholder="@L["AuditLog.FilterUser"]"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Person"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Style="max-width: 220px" />
+
+            <MudDateRangePicker DateRange="_dateRange"
+                               DateRangeChanged="OnDateRangeChanged"
+                               Label="@L["AuditLog.FilterDateRange"]"
+                               Culture="@CultureInfo.CurrentUICulture"
+                               DateFormat="@DatePickerHelper.Format"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Clearable="true"
+                               ShowToolbar="false"
+                               DisplayMonths="2"/>
+        </MudToolBar>
+
+        <div style="flex: 1; min-height: 0;">
+            <MudTable @ref="_table"
+                      T="AuditLogDto"
+                      ServerData="ServerReload"
+                      Dense="true"
+                      Hover="true"
+                      FixedHeader="true"
+                      FixedFooter="true"
+                      Style="height: 100%;"
+                      Height="calc(100% - 52px)">
+                <HeaderContent>
+                    <MudTh><MudTableSortLabel T="AuditLogDto" SortLabel="Timestamp" InitialDirection="SortDirection.Descending">@L["AuditLog.ColumnTimestamp"]</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel T="AuditLogDto" SortLabel="TableName">@L["AuditLog.ColumnTable"]</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel T="AuditLogDto" SortLabel="Action">@L["AuditLog.ColumnAction"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["AuditLog.ColumnUser"]</MudTh>
+                    <MudTh>@L["AuditLog.ColumnEntityId"]</MudTh>
+                    <MudTh>@L["AuditLog.ColumnChanges"]</MudTh>
+                    <MudTh>@L["AuditLog.ColumnActions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</MudTd>
+                    <MudTd>@context.TableName</MudTd>
+                    <MudTd>
+                        <MudChip T="string" Size="Size.Small" Color="@GetActionColor(context.Action)">@context.Action</MudChip>
+                    </MudTd>
+                    <MudTd>@(context.UserDisplay ?? L["AuditLog.SystemUser"])</MudTd>
+                    <MudTd Style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        @context.EntityId
+                    </MudTd>
+                    <MudTd>
+                        <MudChip T="string" Size="Size.Small" Color="Color.Default">@context.ChangedPropertiesCount</MudChip>
+                    </MudTd>
+                    <MudTd>
+                        <MudIconButton Icon="@Icons.Material.Filled.Visibility"
+                                       Size="Size.Small"
+                                       OnClick="@(() => OpenDetailDialog(context))" />
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-4">@L["AuditLog.NoEntries"]</MudText>
+                </NoRecordsContent>
+                <PagerContent>
+                    <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }" />
+                </PagerContent>
+            </MudTable>
+        </div>
+    </MudPaper>
+</div>

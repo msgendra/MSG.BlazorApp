@@ -11,6 +11,7 @@ public class SeedDataService
     private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly IConfiguration _configuration;
     private readonly ILogger<SeedDataService> _logger;
+    private readonly AppDbContext _db;
 
     private static readonly string[] Roles = ["Admin", "Manager", "User"];
 
@@ -18,18 +19,28 @@ public class SeedDataService
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
         IConfiguration configuration,
-        ILogger<SeedDataService> logger)
+        ILogger<SeedDataService> logger,
+        AppDbContext db)
     {
         _userManager = userManager;
         _roleManager = roleManager;
         _configuration = configuration;
         _logger = logger;
+        _db = db;
     }
 
     public async Task SeedAsync()
     {
-        await SeedRolesAsync();
-        await SeedAdminUserAsync();
+        _db.AuditingEnabled = false;
+        try
+        {
+            await SeedRolesAsync();
+            await SeedAdminUserAsync();
+        }
+        finally
+        {
+            _db.AuditingEnabled = true;
+        }
     }
 
     private async Task SeedRolesAsync()

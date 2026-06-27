@@ -57,7 +57,9 @@ else
                     <MudItem xs="12" sm="6">
                         <MudDatePicker @bind-Date="_birthDate"
                                        Label="@L["Profile.BirthDate"]" Variant="Variant.Outlined"
-                                       DateFormat="yyyy-MM-dd"
+                                       Culture="@CultureInfo.CurrentUICulture"
+                                       DateFormat="@DatePickerHelper.Format"
+                                       ShowToolbar="false"
                                        MaxDate="@DateTime.Today.AddDays(-1)" />
                     </MudItem>
                     <MudItem xs="12">

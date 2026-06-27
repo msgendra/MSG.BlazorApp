@@ -1,0 +1,71 @@
+@using MSG.BlazorApp.Contracts.Audit
+
+<MudDialog>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12" sm="4">
+                <MudField Label="@L["AuditLog.FieldTimestamp"]" Variant="Variant.Outlined">
+                    @Entry.Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff zzz")
+                </MudField>
+            </MudItem>
+            <MudItem xs="12" sm="3">
+                <MudField Label="@L["AuditLog.FieldTable"]" Variant="Variant.Outlined">
+                    @Entry.TableName
+                </MudField>
+            </MudItem>
+            <MudItem xs="12" sm="2">
+                <MudField Label="@L["AuditLog.FieldAction"]" Variant="Variant.Outlined">
+                    <MudChip T="string" Size="Size.Small" Color="@GetActionColor(Entry.Action)">@Entry.Action</MudChip>
+                </MudField>
+            </MudItem>
+            <MudItem xs="12" sm="3">
+                <MudField Label="@L["AuditLog.FieldUser"]" Variant="Variant.Outlined">
+                    @(Entry.UserDisplay ?? L["AuditLog.SystemUser"])
+                </MudField>
+            </MudItem>
+            @if (!string.IsNullOrEmpty(Entry.EntityId))
+            {
+                <MudItem xs="12">
+                    <MudField Label="@L["AuditLog.FieldEntityId"]" Variant="Variant.Outlined">
+                        @Entry.EntityId
+                    </MudField>
+                </MudItem>
+            }
+            <MudItem xs="12">
+                <MudTable Items="_diffRows" Dense="true" Hover="false" Elevation="0" Outlined="true">
+                    <HeaderContent>
+                        <MudTh>@L["AuditLog.FieldProperty"]</MudTh>
+                        <MudTh>@L["AuditLog.FieldOldValue"]</MudTh>
+                        <MudTh>@L["AuditLog.FieldNewValue"]</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd Style="font-family: monospace; font-size: 0.8rem; font-weight: 600;">@context.Property</MudTd>
+                        <MudTd>
+                            @if (context.OldValue is not null)
+                            {
+                                <span style="color: var(--mud-palette-error); font-family: monospace; font-size: 0.8rem;">@context.OldValue</span>
+                            }
+                            else
+                            {
+                                <span style="color: var(--mud-palette-text-disabled); font-style: italic; font-size: 0.8rem;">—</span>
+                            }
+                        </MudTd>
+                        <MudTd>
+                            @if (context.NewValue is not null)
+                            {
+                                <span style="color: var(--mud-palette-success); font-family: monospace; font-size: 0.8rem;">@context.NewValue</span>
+                            }
+                            else
+                            {
+                                <span style="color: var(--mud-palette-text-disabled); font-style: italic; font-size: 0.8rem;">—</span>
+                            }
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Close" Variant="Variant.Filled">@L["Common.Cancel"]</MudButton>
+    </DialogActions>
+</MudDialog>

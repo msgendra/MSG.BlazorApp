@@ -18,11 +18,11 @@ public static class InfrastructureServiceExtensions
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
-        services.AddDbContext<AppDbContext>(options =>
+        services.AddDbContextFactory<AppDbContext>(options =>
             options.UseNpgsql(connectionString, npgsql =>
             {
                 npgsql.EnableRetryOnFailure();
-            }));
+            }), ServiceLifetime.Scoped);
 
         services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
         {
@@ -56,6 +56,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IRoleService, RoleService>();
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<ILogFileService, LogFileService>();
+        services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<SeedDataService>();
 
         return services;
