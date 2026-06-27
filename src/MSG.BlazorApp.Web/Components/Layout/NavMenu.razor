@@ -11,14 +11,16 @@
         </MudNavGroup>
     </AuthorizeView>
 
-    <AuthorizeView Roles="Admin">
+    <AuthorizeView Policy="Permission:Users.View">
         <MudNavGroup Title="@L["Nav.Settings"]" Icon="@Icons.Material.Filled.Settings" Expanded="false">
             <MudNavLink Href="/users" Icon="@Icons.Material.Filled.People" Match="NavLinkMatch.Prefix">
                 @L["Nav.Users"]
             </MudNavLink>
-            <MudNavLink Href="/admin/permissions" Icon="@Icons.Material.Filled.AdminPanelSettings" Match="NavLinkMatch.Prefix">
-                @L["Nav.Permissions"]
-            </MudNavLink>
+            <AuthorizeView Roles="Admin" Context="adminCtx">
+                <MudNavLink Href="/admin/permissions" Icon="@Icons.Material.Filled.AdminPanelSettings" Match="NavLinkMatch.Prefix">
+                    @L["Nav.Permissions"]
+                </MudNavLink>
+            </AuthorizeView>
         </MudNavGroup>
     </AuthorizeView>
 
