@@ -1,5 +1,4 @@
 using System.Linq.Expressions;
-using FluentAssertions;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Infrastructure.Email;

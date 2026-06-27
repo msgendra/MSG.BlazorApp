@@ -1,4 +1,3 @@
-using Hangfire;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
@@ -19,7 +18,6 @@ public class SmtpEmailProvider : IEmailProvider
         _smtpSettings = smtpSettings;
     }
 
-    [AutomaticRetry(Attempts = 3)]
     public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
     {
         var settings = _emailSettings.Value;
@@ -43,7 +41,8 @@ public class SmtpEmailProvider : IEmailProvider
             smtp.Port,
             smtp.UseSsl ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls,
             ct);
-        await client.AuthenticateAsync(smtp.Username, smtp.Password, ct);
+        if (!string.IsNullOrEmpty(smtp.Username) && !string.IsNullOrEmpty(smtp.Password))
+            await client.AuthenticateAsync(smtp.Username, smtp.Password, ct);
         await client.SendAsync(message, ct);
         await client.DisconnectAsync(quit: true, ct);
     }

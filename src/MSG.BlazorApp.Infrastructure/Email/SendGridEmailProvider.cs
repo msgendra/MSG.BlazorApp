@@ -1,4 +1,3 @@
-using Hangfire;
 using Microsoft.Extensions.Options;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Infrastructure.Settings;
@@ -18,7 +17,6 @@ public class SendGridEmailProvider : IEmailProvider
         _emailSettings = emailSettings;
     }
 
-    [AutomaticRetry(Attempts = 3)]
     public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
     {
         var settings = _emailSettings.Value;
