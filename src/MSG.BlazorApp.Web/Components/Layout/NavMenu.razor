@@ -10,9 +10,11 @@
         </MudNavGroup>
     </AuthorizeView>
     <AuthorizeView Roles="Admin">
-        <MudNavLink Href="/users" Icon="@Icons.Material.Filled.People" Match="NavLinkMatch.Prefix">
-            @L["Nav.Users"]
-        </MudNavLink>
+        <MudNavGroup Title="@L["Nav.Settings"]" Icon="@Icons.Material.Filled.Settings" Expanded="false">
+            <MudNavLink Href="/users" Icon="@Icons.Material.Filled.People" Match="NavLinkMatch.Prefix">
+                @L["Nav.Users"]
+            </MudNavLink>
+        </MudNavGroup>
         <MudNavGroup Title="@L["Nav.Audit"]" Icon="@Icons.Material.Filled.AdminPanelSettings" Expanded="false">
             <MudNavLink Href="/audit/logs" Icon="@Icons.Material.Filled.Article" Match="NavLinkMatch.Prefix">
                 @L["Nav.Logs"]
