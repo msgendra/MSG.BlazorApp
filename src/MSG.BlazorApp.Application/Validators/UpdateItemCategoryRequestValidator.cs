@@ -21,7 +21,9 @@ public class UpdateItemCategoryRequestValidator : AbstractValidator<UpdateItemCa
             .When(x => !string.IsNullOrEmpty(x.Description));
 
         RuleFor(x => x.ImageUrl)
-            .Must(url => Uri.TryCreate(url, UriKind.Absolute, out _))
+            .Must(url => url!.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)
+                || (Uri.TryCreate(url, UriKind.Absolute, out var uri)
+                    && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)))
             .When(x => !string.IsNullOrEmpty(x.ImageUrl))
             .WithMessage(_ => localizer["Validation.InvalidUrl"]);
     }
