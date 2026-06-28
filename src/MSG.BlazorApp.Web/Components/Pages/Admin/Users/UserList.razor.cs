@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Localization;
 using MudBlazor;
+using MSG.BlazorApp.Application.Authorization;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Users;
@@ -16,6 +17,7 @@ public partial class UserList
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
     [Inject] private AuthenticationStateProvider AuthStateProvider { get; set; } = default!;
+    [Inject] private ICurrentUserService CurrentUserService { get; set; } = default!;
     [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
 
     private List<UserDto> _users = [];
@@ -28,6 +30,15 @@ public partial class UserList
         var auth = await AuthStateProvider.GetAuthenticationStateAsync();
         _currentUserId = auth.User.FindFirstValue(ClaimTypes.NameIdentifier);
         await LoadUsers();
+    }
+
+    /// <summary>Returns true when the current user can edit/deactivate the given target user
+    /// based on role hierarchy (current level >= target level).</summary>
+    private bool CanModifyUser(UserDto user)
+    {
+        var currentLevel = UserRoleLevel.GetLevel(CurrentUserService.Roles);
+        var targetLevel = UserRoleLevel.GetLevel(user.Roles);
+        return currentLevel >= targetLevel;
     }
 
     private async Task LoadUsers()

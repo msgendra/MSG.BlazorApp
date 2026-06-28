@@ -29,4 +29,8 @@ public class CurrentUserService : ICurrentUserService
 
     public bool HasPermission(string permission) =>
         User?.HasClaim("Permission", permission) == true;
+
+    public IReadOnlyList<string> Roles =>
+        User?.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList()
+            ?? [];
 }

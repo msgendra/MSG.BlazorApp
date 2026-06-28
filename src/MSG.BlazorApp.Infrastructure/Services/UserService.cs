@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using MSG.BlazorApp.Application.Authorization;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Users;
@@ -13,12 +14,18 @@ public class UserService : IUserService
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IEmailJobService _emailJobService;
+    private readonly ICurrentUserService _currentUserService;
     private readonly EmailSettings _emailSettings;
 
-    public UserService(UserManager<ApplicationUser> userManager, IEmailJobService emailJobService, IOptions<EmailSettings> emailSettings)
+    public UserService(
+        UserManager<ApplicationUser> userManager,
+        IEmailJobService emailJobService,
+        ICurrentUserService currentUserService,
+        IOptions<EmailSettings> emailSettings)
     {
         _userManager = userManager;
         _emailJobService = emailJobService;
+        _currentUserService = currentUserService;
         _emailSettings = emailSettings.Value;
     }
 
@@ -86,6 +93,10 @@ public class UserService : IUserService
         if (user is null)
             return ServiceResult.Fail("User not found.");
 
+        var roleCheck = await CanCurrentUserModifyTargetUserAsync(user);
+        if (!roleCheck.Success)
+            return roleCheck;
+
         user.FirstName = request.FirstName;
         user.LastName = request.LastName;
         user.Email = request.Email;
@@ -126,12 +137,37 @@ public class UserService : IUserService
         if (user is null)
             return ServiceResult.Fail("User not found.");
 
+        var roleCheck = await CanCurrentUserModifyTargetUserAsync(user);
+        if (!roleCheck.Success)
+            return roleCheck;
+
         user.IsActive = !user.IsActive;
         var result = await _userManager.UpdateAsync(user);
         if (!result.Succeeded)
             return ServiceResult.Fail("Failed to update user.", result.Errors.Select(e => e.Description));
 
         return ServiceResult.Ok(user.IsActive ? "User activated." : "User deactivated.");
+    }
+
+    private async Task<ServiceResult> CanCurrentUserModifyTargetUserAsync(ApplicationUser targetUser)
+    {
+        var currentUserId = _currentUserService.UserId;
+        if (string.IsNullOrEmpty(currentUserId))
+            return ServiceResult.Ok(); // Let auth middleware handle unauthenticated
+
+        // A user can always modify themselves
+        if (currentUserId == targetUser.Id)
+            return ServiceResult.Ok();
+
+        // Current user roles come from claims (no DB round-trip on shared DbContext)
+        var currentLevel = UserRoleLevel.GetLevel(_currentUserService.Roles);
+
+        var targetRoles = await _userManager.GetRolesAsync(targetUser);
+        var targetLevel = UserRoleLevel.GetLevel(targetRoles);
+
+        return currentLevel >= targetLevel
+            ? ServiceResult.Ok()
+            : ServiceResult.Fail("Cannot modify a user with a higher role.");
     }
 
     private static UserDto MapToDto(ApplicationUser user, IList<string> roles) => new()

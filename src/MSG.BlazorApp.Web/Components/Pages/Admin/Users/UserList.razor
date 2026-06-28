@@ -64,18 +64,19 @@
                     <MudTd>
                         <AuthorizeView Policy="Permission:Users.Edit" Context="authContext">
                             <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
+                                           Disabled="@(!CanModifyUser(context))"
                                            OnClick="@(() => OpenEditDialog(context))" />
                         </AuthorizeView>
                         <AuthorizeView Policy="Permission:Users.Edit" Context="authContext">
                             <MudIconButton Icon="@(context.IsActive ? Icons.Material.Filled.Block : Icons.Material.Filled.CheckCircle)"
                                            Size="Size.Small"
-                                           Disabled="@(context.Id == _currentUserId)"
+                                           Disabled="@(!CanModifyUser(context) || context.Id == _currentUserId)"
                                            OnClick="@(() => ToggleActive(context))" />
                         </AuthorizeView>
                         <AuthorizeView Policy="Permission:Users.Delete" Context="authContext">
                             <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
                                            Color="Color.Error"
-                                           Disabled="@(context.Id == _currentUserId)"
+                                           Disabled="@(!CanModifyUser(context) || context.Id == _currentUserId)"
                                            OnClick="@(() => DeleteUser(context))" />
                         </AuthorizeView>
                     </MudTd>

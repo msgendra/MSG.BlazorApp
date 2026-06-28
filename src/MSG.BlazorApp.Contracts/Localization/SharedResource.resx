@@ -609,6 +609,9 @@
   <data name="Validation.CategoryNameAlreadyExists" xml:space="preserve">
     <value>Ya existe una categoría con ese nombre.</value>
   </data>
+  <data name="Validation.CannotModifyHigherRole" xml:space="preserve">
+    <value>No puedes modificar un usuario con un rol superior al tuyo.</value>
+  </data>
   <data name="Nav.Catalog" xml:space="preserve">
     <value>Catálogo</value>
   </data>

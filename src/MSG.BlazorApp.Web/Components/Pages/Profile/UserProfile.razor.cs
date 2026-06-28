@@ -163,7 +163,8 @@ public partial class UserProfile
                 });
 
                 await JS.InvokeVoidAsync("blazorCulture.set", _settingsModel.CultureCode);
-                Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+                var returnUrl = Uri.EscapeDataString(Navigation.ToBaseRelativePath(Navigation.Uri));
+                Navigation.NavigateTo($"/account/refresh-auth?returnUrl=/{returnUrl}", forceLoad: true);
             }
             else
             {

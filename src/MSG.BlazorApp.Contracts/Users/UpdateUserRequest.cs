@@ -29,4 +29,8 @@ public class UpdateUserRequest
 
     [Display(Name = "Common.Role")]
     public string Role { get; set; } = "User";
+
+    /// <summary>The target user's current role before this update. Set by the edit dialog on load.
+    /// Used by the validator to check role hierarchy without a DB round-trip.</summary>
+    public string TargetUserCurrentRole { get; set; } = string.Empty;
 }

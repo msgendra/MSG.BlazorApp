@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
@@ -35,6 +36,25 @@ public static class WebEndpointExtensions
             await signInManager.SignOutAsync();
             return Results.Redirect("/login");
         });
+
+        app.MapGet("/account/refresh-auth", async (
+            string? returnUrl,
+            HttpContext context,
+            UserManager<ApplicationUser> userManager,
+            SignInManager<ApplicationUser> signInManager) =>
+        {
+            var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId is null) return Results.Redirect("/login");
+
+            var user = await userManager.FindByIdAsync(userId);
+            if (user is null) return Results.Redirect("/login");
+
+            await signInManager.RefreshSignInAsync(user);
+
+            var safeReturn = !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith('/')
+                ? returnUrl : "/";
+            return Results.Redirect(safeReturn);
+        }).RequireAuthorization();
 
         app.MapPost("/auth/perform-login", async (
             [FromForm] string token,

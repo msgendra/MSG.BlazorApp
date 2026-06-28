@@ -13,6 +13,7 @@
         {
             <EditForm Model="_model" OnValidSubmit="HandleUpdate">
                 <FluentValidationValidator />
+                <ValidationSummary />
                 <MudGrid>
                     <MudItem xs="6">
                         <MudTextField @bind-Value="_model.FirstName" Label="@L["Common.FirstName"]"

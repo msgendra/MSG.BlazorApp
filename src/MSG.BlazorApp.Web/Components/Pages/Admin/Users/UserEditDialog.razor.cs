@@ -44,6 +44,7 @@ public partial class UserEditDialog
             {
                 var user = userResult.Data;
                 _model.Id = user.Id;
+                _model.TargetUserCurrentRole = user.Roles.FirstOrDefault() ?? string.Empty;
                 _model.FirstName = user.FirstName ?? string.Empty;
                 _model.LastName = user.LastName ?? string.Empty;
                 _model.Email = user.Email;

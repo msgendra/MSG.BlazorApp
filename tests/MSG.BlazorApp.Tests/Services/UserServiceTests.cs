@@ -15,13 +15,18 @@ public class UserServiceTests
 {
     private readonly Mock<UserManager<ApplicationUser>> _userManagerMock;
     private readonly Mock<IEmailJobService> _emailJobMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly UserService _sut;
 
     public UserServiceTests()
     {
         _userManagerMock = MockHelpers.CreateUserManager();
         var emailSettings = Options.Create(new EmailSettings { AppBaseUrl = "https://localhost:5001" });
-        _sut = new UserService(_userManagerMock.Object, _emailJobMock.Object, emailSettings);
+        _sut = new UserService(
+            _userManagerMock.Object,
+            _emailJobMock.Object,
+            _currentUserServiceMock.Object,
+            emailSettings);
     }
 
     [Fact]
@@ -158,5 +163,114 @@ public class UserServiceTests
 
         result.Success.Should().BeTrue();
         user.IsActive.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task UpdateUserAsync_ReturnsFailure_WhenManagerTriesToEditAdmin()
+    {
+        var targetUser = new ApplicationUser { Id = "target" };
+        _currentUserServiceMock.Setup(m => m.UserId).Returns("current");
+        _currentUserServiceMock.Setup(m => m.Roles).Returns(new List<string> { "Manager" });
+        _userManagerMock.Setup(m => m.FindByIdAsync("target")).ReturnsAsync(targetUser);
+        _userManagerMock.Setup(m => m.GetRolesAsync(targetUser)).ReturnsAsync(new List<string> { "Admin" });
+
+        var result = await _sut.UpdateUserAsync(new UpdateUserRequest
+        {
+            Id = "target", FirstName = "X", LastName = "Y",
+            Email = "x@y.com", Role = "User"
+        });
+
+        result.Success.Should().BeFalse();
+        result.Message.Should().Be("Cannot modify a user with a higher role.");
+    }
+
+    [Fact]
+    public async Task UpdateUserAsync_ReturnsFailure_WhenUserTriesToEditManager()
+    {
+        var targetUser = new ApplicationUser { Id = "target" };
+        _currentUserServiceMock.Setup(m => m.UserId).Returns("current");
+        _currentUserServiceMock.Setup(m => m.Roles).Returns(new List<string> { "User" });
+        _userManagerMock.Setup(m => m.FindByIdAsync("target")).ReturnsAsync(targetUser);
+        _userManagerMock.Setup(m => m.GetRolesAsync(targetUser)).ReturnsAsync(new List<string> { "Manager" });
+
+        var result = await _sut.UpdateUserAsync(new UpdateUserRequest
+        {
+            Id = "target", FirstName = "X", LastName = "Y",
+            Email = "x@y.com", Role = "User"
+        });
+
+        result.Success.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task UpdateUserAsync_ReturnsSuccess_WhenAdminEditsManager()
+    {
+        var targetUser = new ApplicationUser { Id = "target" };
+        _currentUserServiceMock.Setup(m => m.UserId).Returns("current");
+        _currentUserServiceMock.Setup(m => m.Roles).Returns(new List<string> { "Admin" });
+        _userManagerMock.Setup(m => m.FindByIdAsync("target")).ReturnsAsync(targetUser);
+        _userManagerMock.Setup(m => m.GetRolesAsync(targetUser)).ReturnsAsync(new List<string> { "Manager" });
+        _userManagerMock.Setup(m => m.UpdateAsync(It.IsAny<ApplicationUser>())).ReturnsAsync(IdentityResult.Success);
+        _userManagerMock.Setup(m => m.RemoveFromRolesAsync(It.IsAny<ApplicationUser>(), It.IsAny<IList<string>>()))
+            .ReturnsAsync(IdentityResult.Success);
+        _userManagerMock.Setup(m => m.AddToRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
+            .ReturnsAsync(IdentityResult.Success);
+
+        var result = await _sut.UpdateUserAsync(new UpdateUserRequest
+        {
+            Id = "target", FirstName = "X", LastName = "Y",
+            Email = "x@y.com", Role = "User"
+        });
+
+        result.Success.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task UpdateUserAsync_AllowsUserToEditThemselves_RegardlessOfRole()
+    {
+        var currentUser = new ApplicationUser { Id = "self" };
+        _currentUserServiceMock.Setup(m => m.UserId).Returns("self");
+        _userManagerMock.Setup(m => m.FindByIdAsync("self")).ReturnsAsync(currentUser);
+        _userManagerMock.Setup(m => m.UpdateAsync(It.IsAny<ApplicationUser>())).ReturnsAsync(IdentityResult.Success);
+        _userManagerMock.Setup(m => m.RemoveFromRolesAsync(It.IsAny<ApplicationUser>(), It.IsAny<IList<string>>()))
+            .ReturnsAsync(IdentityResult.Success);
+        _userManagerMock.Setup(m => m.AddToRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
+            .ReturnsAsync(IdentityResult.Success);
+
+        var result = await _sut.UpdateUserAsync(new UpdateUserRequest
+        {
+            Id = "self", FirstName = "X", LastName = "Y",
+            Email = "x@y.com", Role = "User"
+        });
+
+        result.Success.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ToggleActiveAsync_ReturnsFailure_WhenUserTriesToDeactivateAdmin()
+    {
+        var targetUser = new ApplicationUser { Id = "target" };
+        _currentUserServiceMock.Setup(m => m.UserId).Returns("current");
+        _currentUserServiceMock.Setup(m => m.Roles).Returns(new List<string> { "User" });
+        _userManagerMock.Setup(m => m.FindByIdAsync("target")).ReturnsAsync(targetUser);
+        _userManagerMock.Setup(m => m.GetRolesAsync(targetUser)).ReturnsAsync(new List<string> { "Admin" });
+
+        var result = await _sut.ToggleActiveAsync("target");
+
+        result.Success.Should().BeFalse();
+        result.Message.Should().Be("Cannot modify a user with a higher role.");
+    }
+
+    [Fact]
+    public async Task ToggleActiveAsync_AllowsUserToDeactivateThemselves_RegardlessOfRole()
+    {
+        var user = new ApplicationUser { Id = "self", IsActive = true };
+        _currentUserServiceMock.Setup(m => m.UserId).Returns("self");
+        _userManagerMock.Setup(m => m.FindByIdAsync("self")).ReturnsAsync(user);
+        _userManagerMock.Setup(m => m.UpdateAsync(user)).ReturnsAsync(IdentityResult.Success);
+
+        var result = await _sut.ToggleActiveAsync("self");
+
+        result.Success.Should().BeTrue();
     }
 }
