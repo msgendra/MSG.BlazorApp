@@ -44,6 +44,7 @@
                                            Label="@L["Items.FieldCategory"]"
                                            Variant="Variant.Outlined"
                                            For="@(() => _model.CategoryId)">
+                                    <MudSelectItem T="int" Value="0" Disabled="true">@L["Common.SelectPlaceholder"]</MudSelectItem>
                                     @foreach (var cat in _categories)
                                     {
                                         <MudSelectItem Value="cat.Id">@cat.Name</MudSelectItem>
@@ -55,6 +56,7 @@
                                            Label="@L["Items.FieldCurrency"]"
                                            Variant="Variant.Outlined"
                                            For="@(() => _model.CurrencyId)">
+                                    <MudSelectItem T="int" Value="0" Disabled="true">@L["Common.SelectPlaceholder"]</MudSelectItem>
                                     @foreach (var cur in _currencies)
                                     {
                                         <MudSelectItem Value="cur.Id">@cur.ISO — @cur.Name</MudSelectItem>
