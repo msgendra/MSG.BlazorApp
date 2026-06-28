@@ -16,19 +16,25 @@ public partial class MultimediaCarouselDialog
 
     private IReadOnlyList<IMultimediaItem> _sortedItems = [];
     private int _selectedIndex;
+    private Dictionary<string, object> _downloadAttrs = [];
 
-    private IMultimediaItem? CurrentItem =>
-        _sortedItems.Count > 0 ? _sortedItems[_selectedIndex] : null;
-
-    private Dictionary<string, object> DownloadAttrs => new()
+    private IMultimediaItem? CurrentItem
     {
-        { "download", CurrentItem?.Name ?? string.Empty }
-    };
+        get
+        {
+            if (_sortedItems.Count == 0) return null;
+            var safeIndex = Math.Clamp(_selectedIndex, 0, _sortedItems.Count - 1);
+            return _sortedItems[safeIndex];
+        }
+    }
 
     protected override void OnParametersSet()
     {
-        _sortedItems = Items.OrderBy(x => x.DisplayOrder).ToList().AsReadOnly();
-        _selectedIndex = Math.Clamp(InitialIndex, 0, Math.Max(0, _sortedItems.Count - 1));
+        (_sortedItems, _selectedIndex) = MultimediaCarouselHelpers.PrepareItems(Items, InitialIndex);
+        _downloadAttrs = new Dictionary<string, object>
+        {
+            { "download", CurrentItem?.Name ?? string.Empty }
+        };
     }
 
     private void Close() => MudDialog.Close();
