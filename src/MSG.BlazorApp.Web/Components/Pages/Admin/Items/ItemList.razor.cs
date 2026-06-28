@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
-using MudBlazor;
 using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.ItemCategories;
 using MSG.BlazorApp.Contracts.Items;
 using MSG.BlazorApp.Contracts.Localization;
+using MSG.BlazorApp.Web.Components.Shared;
 using MSG.BlazorApp.Web.Services;
+using MudBlazor;
 
 namespace MSG.BlazorApp.Web.Components.Pages.Admin.Items;
 
@@ -46,6 +48,23 @@ public partial class ItemList
         {
             return new TableData<ItemDto> { Items = [], TotalItems = 0 };
         }
+    }
+
+
+    private async Task OpenPreviewDialog(ItemDto item)
+    {
+        var displayOrder = item.Multimedia?.OrderByDescending(m => m.IsPrimary)
+                        .ThenBy(m => m.DisplayOrder)
+                        .Select(m => (int?)m.DisplayOrder)
+                        .FirstOrDefault();
+
+        var parameters = new DialogParameters<MultimediaCarouselDialog>
+        {
+            { x => x.Items, item.Multimedia },
+            { x => x.InitialIndex, displayOrder ?? 0  }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true };
+        await DialogService.ShowAsync<MultimediaCarouselDialog>(item.Name, parameters, options);
     }
 
     private async Task DeleteItem(ItemDto item)

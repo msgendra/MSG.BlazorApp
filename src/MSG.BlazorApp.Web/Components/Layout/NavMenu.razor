@@ -13,11 +13,6 @@
                     @L["Nav.Items"]
                 </MudNavLink>
             </AuthorizeView>
-            <AuthorizeView Policy="Permission:Currencies.View" Context="currenciesCtx">
-                <MudNavLink Href="/catalog/currencies" Icon="@Icons.Material.Filled.AttachMoney" Match="NavLinkMatch.Prefix">
-                    @L["Nav.Currencies"]
-                </MudNavLink>
-            </AuthorizeView>
         </MudNavGroup>
     </AuthorizeView>
 
@@ -29,6 +24,11 @@
             <AuthorizeView Roles="Admin" Context="adminCtx">
                 <MudNavLink Href="/admin/permissions" Icon="@Icons.Material.Filled.AdminPanelSettings" Match="NavLinkMatch.Prefix">
                     @L["Nav.Permissions"]
+                </MudNavLink>
+            </AuthorizeView>
+            <AuthorizeView Policy="Permission:Currencies.View" Context="currenciesCtx">
+                <MudNavLink Href="/catalog/currencies" Icon="@Icons.Material.Filled.AttachMoney" Match="NavLinkMatch.Prefix">
+                    @L["Nav.Currencies"]
                 </MudNavLink>
             </AuthorizeView>
         </MudNavGroup>

@@ -73,7 +73,13 @@ public class ItemService : IItemService
                         .ThenBy(m => m.DisplayOrder)
                         .Select(m => (string?)m.FileUrl)
                         .FirstOrDefault(),
-                    Multimedia = new List<ItemMultimediaDto>(),
+                    Multimedia = x.Multimedia.Select(m => new ItemMultimediaDto
+                    {
+                        Id = m.Id,
+                        FileUrl = m.FileUrl,
+                        IsPrimary = m.IsPrimary,
+                        DisplayOrder = m.DisplayOrder
+                    }).ToList(),
                     CreatedAt = x.CreatedAt,
                     CreatedBy = x.CreatedBy
                 })
