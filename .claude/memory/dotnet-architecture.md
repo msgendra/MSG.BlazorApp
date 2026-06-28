@@ -227,6 +227,37 @@ _registerEnabled = Configuration.GetValue<bool>("Features:EnableRegistration");
 ```
 Use `OnInitialized` / `OnInitializedAsync` to act on flags (e.g., redirect away from a disabled page).
 
+## EF Core — Global Query Filter Matching
+
+When a non-soft-deletable entity has a **required** relationship to a soft-deletable entity, EF warns:
+> "Entity 'X' has a global query filter defined and is the required end of a relationship with entity 'Y'."
+
+Fix: add a matching `HasQueryFilter` on the dependent entity that references the parent's `IsDeleted`:
+```csharp
+builder.Entity<ItemMultimedia>(e =>
+{
+    // ...
+    e.HasQueryFilter(m => !m.Item.IsDeleted);
+});
+```
+This ensures queries on `ItemMultimedia` never return rows whose parent `Item` is soft-deleted. Apply this to any `AuditableEntity` with a non-nullable FK to a `SoftDeletableEntity`.
+
+No migration needed — this is a runtime filter only.
+
+## Unit Test — Post-Delete Verification Pattern
+
+After a service `DeleteAsync` (which uses a factory-created context internally), verifying via the test's own `_db` instance using `FindAsync` returns stale tracked entities — `FindAsync` checks the change tracker first.
+
+**Always use `AsNoTracking().FirstOrDefaultAsync()` for post-delete checks in tests:**
+```csharp
+// Wrong — hits change tracker, returns stale entity
+var deleted = await _db.Items.FindAsync(id);
+
+// Correct — bypasses tracker, reads from actual DB
+var deleted = await _db.Items.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+deleted.Should().BeNull();
+```
+
 ## FluentValidation — Async Rules (MustAsync)
 
 **When a validator has `MustAsync` rules, all tests must use `TestValidateAsync`.** Calling sync `TestValidate` throws `AsyncValidatorInvokedSynchronouslyException`.

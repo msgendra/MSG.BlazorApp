@@ -118,6 +118,17 @@ For Update, use the three-arg `MustAsync` overload to pass `excludeId`:
 | `FileSelected` | `EventCallback<IBrowserFile>` | — | Single-file mode callback |
 | `FilesSelected` | `EventCallback<IReadOnlyList<IBrowserFile>>` | — | Multi-file mode callback |
 | `FileCleared` | `EventCallback` | — | Called when preview removed |
+| `EnableReorder` | `bool` | `false` | Shows drag-to-reorder gallery using `MudDropContainer<MediaUploadItem>` |
+| `MediaItems` | `List<MediaUploadItem>` | — | Two-way bindable gallery model (use `@bind-MediaItems`) |
+| `MediaItemsChanged` | `EventCallback<List<MediaUploadItem>>` | — | Fired on gallery change |
+
+### EnableReorder Gallery Mode
+
+When `EnableReorder="true"`, the component renders a `MudDropContainer<MediaUploadItem>` gallery instead of the button/dropzone. The consuming page passes `@bind-MediaItems="_mediaItems"` where `_mediaItems` is a `List<MediaUploadItem>`.
+
+Gallery actions available per item: set primary (star icon), mark for deletion (trash icon), and drag-to-reorder. `OnItemDropped` reorders by `IndexInZone` then calls `RenumberDisplayOrder`.
+
+The consuming page is responsible for: uploading pending files, calling `IItemMultimediaService`, and deleting marked items — the component only manages the list state.
 
 ### DropZone Implementation (Important)
 

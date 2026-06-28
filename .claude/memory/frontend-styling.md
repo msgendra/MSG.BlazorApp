@@ -89,7 +89,49 @@ Use `EditForm` + `FluentValidationValidator` (from Blazored.FluentValidation), *
 </EditForm>
 ```
 - Always include `For="@(() => _model.Property)"` on every `MudTextField` to wire field-level validation messages.
-- Use `OnValidSubmit` — never `OnSubmit` (bypasses validation).
+- Use `OnValidSubmit` when all validator rules are synchronous.
+
+### Async Validator Race — Required Pattern When Using MustAsync
+
+`OnValidSubmit` calls `EditContext.Validate()` synchronously. Blazored.FluentValidation starts the async task but hasn't finished by the time EditForm evaluates errors → first submit fires the handler with zero errors recorded, bypassing validation.
+
+**Fix:** use `OnSubmit` + `@ref` + `await _fluentValidator.ValidateAsync()`:
+```razor
+<EditForm Model="_model" OnSubmit="HandleSave">
+    <FluentValidationValidator @ref="_fluentValidator" />
+    ...
+</EditForm>
+```
+```csharp
+private FluentValidationValidator _fluentValidator = default!;
+
+private async Task HandleSave()
+{
+    if (!await _fluentValidator.ValidateAsync())
+        return;
+    // proceed — form is valid
+}
+```
+Apply this pattern to **any** form whose validator contains `MustAsync` rules (uniqueness checks, DB lookups, etc.).
+
+### Int Dropdown Placeholder + Validation
+
+`MudSelect<int>` with a default value of `0` renders the literal `"0"` when no real item matches. Fix: add a disabled placeholder as the first option and use `NotEqual(0)` in the validator.
+
+**Razor:**
+```razor
+<MudSelect T="int" @bind-Value="_model.CurrencyId" For="@(() => _model.CurrencyId)">
+    <MudSelectItem T="int" Value="0" Disabled="true">@L["Common.SelectPlaceholder"]</MudSelectItem>
+    @foreach (var item in _items) { <MudSelectItem Value="item.Id">@item.Name</MudSelectItem> }
+</MudSelect>
+```
+**Validator:**
+```csharp
+RuleFor(x => x.CurrencyId)
+    .NotEqual(0)
+    .WithMessage(_ => localizer["Validation.SelectionRequired"]);
+```
+Resx: `Common.SelectPlaceholder` = `"Seleccionar..."` / `"Select..."`, `Validation.SelectionRequired` = `"'{PropertyName}' es requerido."` / `"'{PropertyName}' is required."` — `{PropertyName}` is replaced by FluentValidation with the resolved display name from `[Display]`.
 
 ## MudBlazor 9.x API Changes
 | Old (pre-9) | Current (9.x) |

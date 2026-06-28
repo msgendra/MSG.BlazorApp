@@ -42,6 +42,9 @@ Report build and test results before considering the task done.
 - Table names strip AspNet prefix (Users, Roles, UserRoles, UserClaims, UserLogins, UserTokens, RoleClaims)
 - `UseAuthentication()` / `UseAuthorization()` NOT needed — cascading auth state handles it
 - **All list pages use server-side pagination (`MudTable.ServerData`) by default** — never use client-side `Items=` unless explicitly requested for a specific page
+- **Forms with MustAsync validators**: use `OnSubmit` + `<FluentValidationValidator @ref="_v" />` + `if (!await _v.ValidateAsync()) return;` — `OnValidSubmit` races against the async task and lets the first submit through
+- **int FK dropdowns**: add disabled `<MudSelectItem T="int" Value="0">` as first option; validate with `NotEqual(0).WithMessage(_ => localizer["Validation.SelectionRequired"])` not `GreaterThan(0)`
+- **EF query filter matching**: any `AuditableEntity` with a non-nullable FK to a `SoftDeletableEntity` must add `HasQueryFilter(m => !m.Parent.IsDeleted)` to avoid EF warning and orphaned-row reads
 
 ## Layer Dependencies
 Domain <- Contracts <- Application <- Infrastructure <- Web
@@ -84,7 +87,8 @@ All project rules and knowledge are in `.claude/memory/`. Read `.claude/memory/M
 - `.claude/memory/project_background_jobs.md` — Hangfire jobs, IBackgroundJobService, Serilog suppression
 - `.claude/memory/project_email_service.md` — email templates, SMTP/SendGrid, welcome email token flow
 - `.claude/memory/feedback_test_after_feature.md` — test/build rule after every change
-- `.claude/memory/project_item_categories.md` — soft delete, image file storage (wwwroot/uploads/), MultimediaUpload component, FluentValidation MustAsync pattern
+- `.claude/memory/project_item_categories.md` — soft delete, image file storage (wwwroot/uploads/), MultimediaUpload component (EnableReorder gallery), FluentValidation MustAsync pattern
+- `.claude/memory/project_items_catalog.md` — Currency/Item/ItemMultimedia entities, MediaUploadItem UI model, EF query filter matching, unified create/edit form pattern
 
 ## Claude Code Terminal Rules
 - Achieve multi-step goals using a single, direct tool call instead of chaining commands or splitting them into separate steps.
