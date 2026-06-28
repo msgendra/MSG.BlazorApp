@@ -153,6 +153,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
                 .WithMany(i => i.Multimedia)
                 .HasForeignKey(m => m.ItemId)
                 .OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(m => !m.Item.IsDeleted);
         });
 
         builder.Entity<FeaturePermission>(e =>

@@ -26,10 +26,12 @@ public class CreateItemRequestValidator : AbstractValidator<CreateItemRequest>
             .When(x => !string.IsNullOrEmpty(x.Description));
 
         RuleFor(x => x.CurrencyId)
-            .GreaterThan(0);
+            .NotEqual(0)
+            .WithMessage(_ => localizer["Validation.SelectionRequired"]);
 
         RuleFor(x => x.CategoryId)
-            .GreaterThan(0);
+            .NotEqual(0)
+            .WithMessage(_ => localizer["Validation.SelectionRequired"]);
 
         RuleFor(x => x.Price)
             .GreaterThan(0);

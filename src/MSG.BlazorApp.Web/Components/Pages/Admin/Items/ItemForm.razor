@@ -20,8 +20,8 @@
     }
     else
     {
-        <EditForm Model="_model" OnValidSubmit="HandleSave">
-            <FluentValidationValidator />
+        <EditForm Model="_model" OnSubmit="HandleSave">
+            <FluentValidationValidator @ref="_fluentValidator" />
             <MudGrid>
                 <MudItem xs="12" md="8">
                     <MudPaper Elevation="2" Class="pa-4">

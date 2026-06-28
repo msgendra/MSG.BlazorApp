@@ -924,6 +924,9 @@
     <value>Moneda eliminada correctamente.</value>
   </data>
 
+  <data name="Validation.SelectionRequired" xml:space="preserve">
+    <value>'{PropertyName}' es requerido.</value>
+  </data>
   <data name="Validation.ItemNameAlreadyExists" xml:space="preserve">
     <value>Ya existe un ítem con ese nombre.</value>
   </data>

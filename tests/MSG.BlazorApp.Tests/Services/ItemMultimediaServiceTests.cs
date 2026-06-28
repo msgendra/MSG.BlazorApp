@@ -139,7 +139,7 @@ public class ItemMultimediaServiceTests : IDisposable
         var result = await _sut.DeleteAsync(media.Id);
 
         result.Success.Should().BeTrue();
-        var deleted = await _db.ItemMultimedia.FindAsync(media.Id);
+        var deleted = await _db.ItemMultimedia.AsNoTracking().FirstOrDefaultAsync(x => x.Id == media.Id);
         deleted.Should().BeNull();
     }
 

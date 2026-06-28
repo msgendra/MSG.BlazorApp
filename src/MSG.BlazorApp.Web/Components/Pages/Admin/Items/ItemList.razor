@@ -48,8 +48,8 @@
                 <HeaderContent>
                     <MudTh>@L["Items.ColumnThumbnail"]</MudTh>
                     <MudTh><MudTableSortLabel T="ItemDto" SortLabel="Name" InitialDirection="SortDirection.Ascending">@L["Items.ColumnName"]</MudTableSortLabel></MudTh>
-                    <MudTh>@L["Items.ColumnCategory"]</MudTh>
-                    <MudTh>@L["Items.ColumnPrice"]</MudTh>
+                    <MudTh><MudTableSortLabel T="ItemDto" SortLabel="CategoryName">@L["Items.ColumnCategory"]</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel T="ItemDto" SortLabel="Price">@L["Items.ColumnPrice"]</MudTableSortLabel></MudTh>
                     <MudTh><MudTableSortLabel T="ItemDto" SortLabel="CreatedAt">@L["Items.ColumnCreatedAt"]</MudTableSortLabel></MudTh>
                     <MudTh>@L["Items.ColumnActions"]</MudTh>
                 </HeaderContent>

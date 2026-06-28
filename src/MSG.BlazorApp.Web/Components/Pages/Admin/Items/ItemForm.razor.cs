@@ -1,3 +1,4 @@
+using Blazored.FluentValidation;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using MSG.BlazorApp.Application.Interfaces;
@@ -21,6 +22,8 @@ public partial class ItemForm
     [Inject] private INotificationService Notification { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
+
+    private FluentValidationValidator _fluentValidator = default!;
 
     private readonly UpdateItemRequest _model = new();
     private List<MediaUploadItem> _mediaItems = [];
@@ -85,6 +88,9 @@ public partial class ItemForm
 
     private async Task HandleSave()
     {
+        if (!await _fluentValidator.ValidateAsync())
+            return;
+
         _saving = true;
         try
         {
@@ -153,12 +159,12 @@ public partial class ItemForm
         if (anyFailure)
         {
             Notification.ShowError(L["Errors.GenericError"]);
-            Navigation.NavigateTo($"/catalog/items/{itemId}/edit");
+            Navigation.NavigateTo("/catalog/items");
         }
         else
         {
             Notification.ShowSuccess(L["Msg.ItemCreated"]);
-            Navigation.NavigateTo($"/catalog/items/{itemId}/edit");
+            Navigation.NavigateTo("/catalog/items");
         }
     }
 
@@ -211,6 +217,7 @@ public partial class ItemForm
         if (itemResult.Success)
         {
             Notification.ShowSuccess(L["Msg.ItemUpdated"]);
+            Navigation.NavigateTo("/catalog/items");
         }
         else
         {

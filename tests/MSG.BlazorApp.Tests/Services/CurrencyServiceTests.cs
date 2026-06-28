@@ -129,7 +129,7 @@ public class CurrencyServiceTests : IDisposable
         var result = await _sut.DeleteAsync(currency.Id);
 
         result.Success.Should().BeTrue();
-        var deleted = await _db.Currencies.FindAsync(currency.Id);
+        var deleted = await _db.Currencies.AsNoTracking().FirstOrDefaultAsync(x => x.Id == currency.Id);
         deleted.Should().BeNull();
     }
 

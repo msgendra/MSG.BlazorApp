@@ -42,6 +42,12 @@ public class ItemService : IItemService
                 "Name" => request.SortAscending
                     ? query.OrderBy(x => x.Name)
                     : query.OrderByDescending(x => x.Name),
+                "CategoryName" => request.SortAscending
+                    ? query.OrderBy(x => x.Category.Name)
+                    : query.OrderByDescending(x => x.Category.Name),
+                "Price" => request.SortAscending
+                    ? query.OrderBy(x => x.Price)
+                    : query.OrderByDescending(x => x.Price),
                 "CreatedAt" => request.SortAscending
                     ? query.OrderBy(x => x.CreatedAt)
                     : query.OrderByDescending(x => x.CreatedAt),
