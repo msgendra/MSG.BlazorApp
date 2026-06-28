@@ -1,0 +1,81 @@
+@using MSG.BlazorApp.Contracts.Georeferences
+
+<MudDialog>
+    <TitleContent>@L["Georeferences.EditCityTitle"]</TitleContent>
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressCircular Indeterminate="true" />
+        }
+        else
+        {
+            <EditForm Model="_model" OnValidSubmit="HandleEdit">
+                <FluentValidationValidator />
+                <MudGrid>
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="int" @bind-Value="_selectedCountryId"
+                                   Label="@L["Georeferences.CountryId"]"
+                                   Variant="Variant.Outlined"
+                                   Margin="Margin.Dense"
+                                   FullWidth="true"
+                                   SelectedValuesChanged="OnCountryChanged">
+                            <MudSelectItem T="int" Value="0">@L["Georeferences.SelectCountry"]</MudSelectItem>
+                            @foreach (var country in _countries)
+                            {
+                                <MudSelectItem T="int" Value="country.Id">@country.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="int" @bind-Value="_model.ProvinceId"
+                                   Label="@L["Georeferences.ProvinceId"]"
+                                   Variant="Variant.Outlined"
+                                   For="@(() => _model.ProvinceId)"
+                                   Margin="Margin.Dense"
+                                   FullWidth="true">
+                            <MudSelectItem T="int" Value="0">@L["Georeferences.SelectProvince"]</MudSelectItem>
+                            @foreach (var province in _filteredProvinces)
+                            {
+                                <MudSelectItem T="int" Value="province.Id">@province.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="_model.Name"
+                                      Label="@L["Georeferences.CityName"]"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _model.Name)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudTextField @bind-Value="_model.Latitude"
+                                      Label="@L["Georeferences.Latitude"]"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _model.Latitude)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudTextField @bind-Value="_model.Longitude"
+                                      Label="@L["Georeferences.Longitude"]"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _model.Longitude)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudTextField @bind-Value="_model.PostalCodePattern"
+                                      Label="@L["Georeferences.PostalCodePattern"]"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _model.PostalCodePattern)" />
+                    </MudItem>
+                </MudGrid>
+                <MudButton ButtonType="ButtonType.Submit"
+                           Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Class="mt-3"
+                           Disabled="_saving">
+                    @(_saving ? L["Common.Saving"] : L["Common.Save"])
+                </MudButton>
+            </EditForm>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Common.Cancel"]</MudButton>
+    </DialogActions>
+</MudDialog>

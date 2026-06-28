@@ -116,6 +116,9 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<ICurrencyService, CurrencyService>();
         services.AddScoped<IItemService, ItemService>();
         services.AddScoped<IItemMultimediaService, ItemMultimediaService>();
+        services.AddScoped<ICountryService, CountryService>();
+        services.AddScoped<IProvinceService, ProvinceService>();
+        services.AddScoped<ICityService, CityService>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<SeedDataService>();
 

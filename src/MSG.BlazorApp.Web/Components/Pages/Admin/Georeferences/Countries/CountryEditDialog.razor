@@ -1,0 +1,64 @@
+@using MSG.BlazorApp.Contracts.Georeferences
+
+<MudDialog>
+    <TitleContent>@L["Georeferences.EditCountryTitle"]</TitleContent>
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressCircular Indeterminate="true" />
+        }
+        else
+        {
+            <EditForm Model="_model" OnValidSubmit="HandleEdit">
+                <FluentValidationValidator />
+                <MudGrid>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.Name"
+                                      Label="@L["Georeferences.CountryName"]"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _model.Name)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.ISO2"
+                                      Label="@L["Georeferences.CountryISO2"]"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _model.ISO2)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.ISO3"
+                                      Label="@L["Georeferences.CountryISO3"]"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _model.ISO3)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.ISONumeric"
+                                      Label="@L["Georeferences.CountryISONumeric"]"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _model.ISONumeric)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.PhonePrefix"
+                                      Label="@L["Georeferences.PhonePrefix"]"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _model.PhonePrefix)" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudSwitch @bind-Value="_model.IsEnabled"
+                                   Label="@L["Georeferences.FieldEnabled"]"
+                                   Color="Color.Success" />
+                    </MudItem>
+                </MudGrid>
+                <MudButton ButtonType="ButtonType.Submit"
+                           Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Class="mt-3"
+                           Disabled="_saving">
+                    @(_saving ? L["Common.Saving"] : L["Common.Save"])
+                </MudButton>
+            </EditForm>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Common.Cancel"]</MudButton>
+    </DialogActions>
+</MudDialog>

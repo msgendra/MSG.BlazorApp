@@ -10,6 +10,9 @@ public static class AppFeatures
     public const string AuditLog       = "AuditLog";
     public const string SystemLog = "SystemLog";
     public const string BackgroundJobs = "BackgroundJobs";
+    public const string Countries = "Countries";
+    public const string Provinces = "Provinces";
+    public const string Cities = "Cities";
 
     public static class Actions
     {
@@ -25,6 +28,7 @@ public static class AppFeatures
         new Dictionary<string, string[]>
         {
             ["Catalog"] = [ItemCategories, Items, Currencies],
+            ["Georeferences"] = [Countries, Provinces, Cities],
             ["Admin"]   = [Users, Roles, AuditLog, SystemLog, BackgroundJobs]
         };
 

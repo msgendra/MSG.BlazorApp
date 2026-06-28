@@ -34,6 +34,21 @@
                     @L["Nav.Currencies"]
                 </MudNavLink>
             </AuthorizeView>
+            <AuthorizeView Policy="Permission:Countries.View" Context="geoCtx">
+                <MudNavLink Href="/georeferences/countries" Icon="@Icons.Material.Filled.Flag" Match="NavLinkMatch.Prefix">
+                        @L["Nav.Countries"]
+                    </MudNavLink>
+            </AuthorizeView>
+            <AuthorizeView Policy="Permission:Provinces.View" Context="provincesCtx">
+                        <MudNavLink Href="/georeferences/provinces" Icon="@Icons.Material.Filled.Map" Match="NavLinkMatch.Prefix">
+                            @L["Nav.Provinces"]
+                        </MudNavLink>
+                    </AuthorizeView>
+                    <AuthorizeView Policy="Permission:Cities.View" Context="citiesCtx">
+                        <MudNavLink Href="/georeferences/cities" Icon="@Icons.Material.Filled.LocationCity" Match="NavLinkMatch.Prefix">
+                            @L["Nav.Cities"]
+                        </MudNavLink>
+                    </AuthorizeView>
         </MudNavGroup>
     </AuthorizeView>
 

@@ -936,6 +936,18 @@
   <data name="Permissions.Feature.Currencies" xml:space="preserve">
     <value>Monedas</value>
   </data>
+  <data name="Permissions.Georeferences" xml:space="preserve">
+    <value>Georreferencias</value>
+  </data>
+  <data name="Permissions.Feature.Countries" xml:space="preserve">
+    <value>Países</value>
+  </data>
+  <data name="Permissions.Feature.Provinces" xml:space="preserve">
+    <value>Provincias</value>
+  </data>
+  <data name="Permissions.Feature.Cities" xml:space="preserve">
+    <value>Ciudades</value>
+  </data>
   <data name="Roles.Title" xml:space="preserve">
     <value>Roles</value>
   </data>
@@ -1025,5 +1037,209 @@
   </data>
   <data name="Nav.Roles" xml:space="preserve">
     <value>Roles</value>
+  </data>
+  <data name="Nav.Georeferences" xml:space="preserve">
+    <value>Georreferencias</value>
+  </data>
+  <data name="Nav.Countries" xml:space="preserve">
+    <value>Países</value>
+  </data>
+  <data name="Nav.Provinces" xml:space="preserve">
+    <value>Provincias</value>
+  </data>
+  <data name="Nav.Cities" xml:space="preserve">
+    <value>Ciudades</value>
+  </data>
+  <data name="Georeferences.Countries" xml:space="preserve">
+    <value>Países</value>
+  </data>
+  <data name="Georeferences.Provinces" xml:space="preserve">
+    <value>Provincias</value>
+  </data>
+  <data name="Georeferences.Cities" xml:space="preserve">
+    <value>Ciudades</value>
+  </data>
+  <data name="Georeferences.NewCountry" xml:space="preserve">
+    <value>Nuevo País</value>
+  </data>
+  <data name="Georeferences.NewProvince" xml:space="preserve">
+    <value>Nueva Provincia</value>
+  </data>
+  <data name="Georeferences.NewCity" xml:space="preserve">
+    <value>Nueva Ciudad</value>
+  </data>
+  <data name="Georeferences.CreateCountryTitle" xml:space="preserve">
+    <value>Nuevo País</value>
+  </data>
+  <data name="Georeferences.EditCountryTitle" xml:space="preserve">
+    <value>Editar País</value>
+  </data>
+  <data name="Georeferences.CreateProvinceTitle" xml:space="preserve">
+    <value>Nueva Provincia</value>
+  </data>
+  <data name="Georeferences.EditProvinceTitle" xml:space="preserve">
+    <value>Editar Provincia</value>
+  </data>
+  <data name="Georeferences.CreateCityTitle" xml:space="preserve">
+    <value>Nueva Ciudad</value>
+  </data>
+  <data name="Georeferences.EditCityTitle" xml:space="preserve">
+    <value>Editar Ciudad</value>
+  </data>
+  <data name="Georeferences.SearchCountries" xml:space="preserve">
+    <value>Buscar por nombre o ISO...</value>
+  </data>
+  <data name="Georeferences.SearchProvinces" xml:space="preserve">
+    <value>Buscar por nombre...</value>
+  </data>
+  <data name="Georeferences.SearchCities" xml:space="preserve">
+    <value>Buscar por nombre...</value>
+  </data>
+  <data name="Georeferences.FilterByCountry" xml:space="preserve">
+    <value>Filtrar por país</value>
+  </data>
+  <data name="Georeferences.FilterByProvince" xml:space="preserve">
+    <value>Filtrar por provincia</value>
+  </data>
+  <data name="Georeferences.AllCountries" xml:space="preserve">
+    <value>Todos los países</value>
+  </data>
+  <data name="Georeferences.AllProvinces" xml:space="preserve">
+    <value>Todas las provincias</value>
+  </data>
+  <data name="Georeferences.SelectCountry" xml:space="preserve">
+    <value>Seleccionar país</value>
+  </data>
+  <data name="Georeferences.SelectProvince" xml:space="preserve">
+    <value>Seleccionar provincia</value>
+  </data>
+  <data name="Georeferences.ColumnName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Georeferences.ColumnCountry" xml:space="preserve">
+    <value>País</value>
+  </data>
+  <data name="Georeferences.ColumnProvince" xml:space="preserve">
+    <value>Provincia</value>
+  </data>
+  <data name="Georeferences.ColumnISO2" xml:space="preserve">
+    <value>ISO2</value>
+  </data>
+  <data name="Georeferences.ColumnISO3" xml:space="preserve">
+    <value>ISO3</value>
+  </data>
+  <data name="Georeferences.ColumnISONumeric" xml:space="preserve">
+    <value>ISO Num</value>
+  </data>
+  <data name="Georeferences.ColumnPhonePrefix" xml:space="preserve">
+    <value>Prefijo</value>
+  </data>
+  <data name="Georeferences.ColumnEnabled" xml:space="preserve">
+    <value>Habilitado</value>
+  </data>
+  <data name="Georeferences.ColumnPostalCode" xml:space="preserve">
+    <value>Código Postal</value>
+  </data>
+  <data name="Georeferences.ColumnCreatedAt" xml:space="preserve">
+    <value>Creado</value>
+  </data>
+  <data name="Georeferences.ColumnActions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Georeferences.NoRecords" xml:space="preserve">
+    <value>No se encontraron registros.</value>
+  </data>
+  <data name="Georeferences.DeleteConfirmTitle" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="Georeferences.DeleteCountryConfirmMessage" xml:space="preserve">
+    <value>¿Eliminar el país "{0}"? Esta acción no se puede deshacer.</value>
+  </data>
+  <data name="Georeferences.DeleteProvinceConfirmMessage" xml:space="preserve">
+    <value>¿Eliminar la provincia "{0}"? Esta acción no se puede deshacer.</value>
+  </data>
+  <data name="Georeferences.DeleteCityConfirmMessage" xml:space="preserve">
+    <value>¿Eliminar la ciudad "{0}"? Esta acción no se puede deshacer.</value>
+  </data>
+  <data name="Georeferences.LoadError" xml:space="preserve">
+    <value>No se pudo cargar el registro.</value>
+  </data>
+  <data name="Georeferences.CountryName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Georeferences.CountryISO2" xml:space="preserve">
+    <value>ISO Alpha-2</value>
+  </data>
+  <data name="Georeferences.CountryISO3" xml:space="preserve">
+    <value>ISO Alpha-3</value>
+  </data>
+  <data name="Georeferences.CountryISONumeric" xml:space="preserve">
+    <value>ISO Numérico</value>
+  </data>
+  <data name="Georeferences.PhonePrefix" xml:space="preserve">
+    <value>Prefijo Telefónico</value>
+  </data>
+  <data name="Georeferences.FieldEnabled" xml:space="preserve">
+    <value>Habilitado</value>
+  </data>
+  <data name="Georeferences.ProvinceName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Georeferences.CountryId" xml:space="preserve">
+    <value>País</value>
+  </data>
+  <data name="Georeferences.CityName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Georeferences.ProvinceId" xml:space="preserve">
+    <value>Provincia</value>
+  </data>
+  <data name="Georeferences.Latitude" xml:space="preserve">
+    <value>Latitud</value>
+  </data>
+  <data name="Georeferences.Longitude" xml:space="preserve">
+    <value>Longitud</value>
+  </data>
+  <data name="Georeferences.PostalCodePattern" xml:space="preserve">
+    <value>Código Postal</value>
+  </data>
+  <data name="Msg.CountryCreated" xml:space="preserve">
+    <value>País creado correctamente.</value>
+  </data>
+  <data name="Msg.CountryUpdated" xml:space="preserve">
+    <value>País actualizado correctamente.</value>
+  </data>
+  <data name="Msg.CountryDeleted" xml:space="preserve">
+    <value>País eliminado correctamente.</value>
+  </data>
+  <data name="Msg.ProvinceCreated" xml:space="preserve">
+    <value>Provincia creada correctamente.</value>
+  </data>
+  <data name="Msg.ProvinceUpdated" xml:space="preserve">
+    <value>Provincia actualizada correctamente.</value>
+  </data>
+  <data name="Msg.ProvinceDeleted" xml:space="preserve">
+    <value>Provincia eliminada correctamente.</value>
+  </data>
+  <data name="Msg.CityCreated" xml:space="preserve">
+    <value>Ciudad creada correctamente.</value>
+  </data>
+  <data name="Msg.CityUpdated" xml:space="preserve">
+    <value>Ciudad actualizada correctamente.</value>
+  </data>
+  <data name="Msg.CityDeleted" xml:space="preserve">
+    <value>Ciudad eliminada correctamente.</value>
+  </data>
+  <data name="Validation.CountryISO2AlreadyExists" xml:space="preserve">
+    <value>Ya existe un país con este código ISO Alpha-2.</value>
+  </data>
+  <data name="Validation.CountryISO3AlreadyExists" xml:space="preserve">
+    <value>Ya existe un país con este código ISO Alpha-3.</value>
+  </data>
+  <data name="Validation.ProvinceNameAlreadyExists" xml:space="preserve">
+    <value>Ya existe una provincia con este nombre en el país seleccionado.</value>
+  </data>
+  <data name="Validation.CityNameAlreadyExists" xml:space="preserve">
+    <value>Ya existe una ciudad con este nombre en la provincia seleccionada.</value>
   </data>
 </root>

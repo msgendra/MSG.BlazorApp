@@ -28,6 +28,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Item> Items => Set<Item>();
     public DbSet<ItemMultimedia> ItemMultimedia => Set<ItemMultimedia>();
     public DbSet<FeaturePermission> FeaturePermissions => Set<FeaturePermission>();
+    public DbSet<Country> Countries => Set<Country>();
+    public DbSet<Province> Provinces => Set<Province>();
+    public DbSet<City> Cities => Set<City>();
 
     private static readonly HashSet<Type> _skippedEntityTypes =
     [
@@ -167,6 +170,41 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
                 .WithMany(r => r.FeaturePermissions)
                 .HasForeignKey(fp => fp.RoleId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Country>(e =>
+        {
+            e.ToTable("Countries");
+            e.Property(c => c.Name).HasMaxLength(200).IsRequired();
+            e.Property(c => c.ISO2).HasMaxLength(2).IsRequired();
+            e.Property(c => c.ISO3).HasMaxLength(3).IsRequired();
+            e.Property(c => c.ISONumeric).HasMaxLength(3).IsRequired();
+            e.Property(c => c.PhonePrefix).HasMaxLength(10);
+            e.HasIndex(c => c.ISO2).IsUnique();
+            e.HasIndex(c => c.ISO3).IsUnique();
+        });
+
+        builder.Entity<Province>(e =>
+        {
+            e.ToTable("Provinces");
+            e.Property(p => p.Name).HasMaxLength(200).IsRequired();
+            e.HasOne(p => p.Country)
+                .WithMany()
+                .HasForeignKey(p => p.CountryId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(p => new { p.CountryId, p.Name }).IsUnique();
+        });
+
+        builder.Entity<City>(e =>
+        {
+            e.ToTable("Cities");
+            e.Property(c => c.Name).HasMaxLength(200).IsRequired();
+            e.Property(c => c.PostalCodePattern).HasMaxLength(20);
+            e.HasOne(c => c.Province)
+                .WithMany()
+                .HasForeignKey(c => c.ProvinceId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(c => new { c.ProvinceId, c.Name }).IsUnique();
         });
 
         foreach (var entityType in builder.Model.GetEntityTypes())

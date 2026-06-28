@@ -1,0 +1,92 @@
+@page "/georeferences/countries"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Policy = "Permission:Countries.View")]
+@using MSG.BlazorApp.Contracts.Georeferences
+
+<AppPageTitle Title="@L["Georeferences.Countries"]" />
+
+<div class="d-flex flex-column" style="height: calc(100dvh - 96px);">
+    <MudText Typo="Typo.h4" Class="mb-4">@L["Georeferences.Countries"]</MudText>
+
+    <MudPaper Elevation="2" Class="pa-4 d-flex flex-column" Style="flex: 1; min-height: 0; overflow: hidden;">
+        <MudGrid Class="mb-3" Spacing="2">
+            <MudItem xs="12" sm="6" md="4">
+                <MudTextField T="string"
+                              @bind-Value="_searchString"
+                              Immediate="true"
+                              DebounceInterval="400"
+                              OnDebounceIntervalElapsed="@(() => _table.ReloadServerData())"
+                              Placeholder="@L["Georeferences.SearchCountries"]"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              FullWidth="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="8" Class="d-flex justify-end align-center">
+                <AuthorizeView Policy="Permission:Countries.Add">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="OpenCreateDialog">
+                        @L["Georeferences.NewCountry"]
+                    </MudButton>
+                </AuthorizeView>
+            </MudItem>
+        </MudGrid>
+
+        <div style="flex: 1; min-height: 0;">
+            <MudTable @ref="_table"
+                      T="CountryDto"
+                      ServerData="ServerReload"
+                      Dense="true"
+                      Hover="true"
+                      FixedHeader="true"
+                      FixedFooter="true"
+                      Style="height: 100%;"
+                      Height="calc(100% - 52px)">
+                <HeaderContent>
+                    <MudTh><MudTableSortLabel T="CountryDto" SortLabel="ISO2" InitialDirection="SortDirection.Ascending">@L["Georeferences.ColumnISO2"]</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel T="CountryDto" SortLabel="Name">@L["Georeferences.ColumnName"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Georeferences.ColumnISO3"]</MudTh>
+                    <MudTh>@L["Georeferences.ColumnISONumeric"]</MudTh>
+                    <MudTh>@L["Georeferences.ColumnPhonePrefix"]</MudTh>
+                    <MudTh>@L["Georeferences.ColumnEnabled"]</MudTh>
+                    <MudTh><MudTableSortLabel T="CountryDto" SortLabel="CreatedAt">@L["Georeferences.ColumnCreatedAt"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Georeferences.ColumnActions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd><strong>@context.ISO2</strong></MudTd>
+                    <MudTd>@context.Name</MudTd>
+                    <MudTd>@context.ISO3</MudTd>
+                    <MudTd>@context.ISONumeric</MudTd>
+                    <MudTd>@context.PhonePrefix</MudTd>
+                    <MudTd>
+                        <MudIcon Icon="@(context.IsEnabled ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Cancel)"
+                                 Color="@(context.IsEnabled ? Color.Success : Color.Default)" />
+                    </MudTd>
+                    <MudTd>@context.CreatedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                    <MudTd>
+                        <AuthorizeView Policy="Permission:Countries.Edit" Context="editCtx">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                           Size="Size.Small"
+                                           OnClick="@(() => OpenEditDialog(context))" />
+                        </AuthorizeView>
+                        <AuthorizeView Policy="Permission:Countries.Delete" Context="delCtx">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Size="Size.Small"
+                                           Color="Color.Error"
+                                           OnClick="@(() => DeleteCountry(context))" />
+                        </AuthorizeView>
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-4">@L["Georeferences.NoRecords"]</MudText>
+                </NoRecordsContent>
+                <PagerContent>
+                    <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }" />
+                </PagerContent>
+            </MudTable>
+        </div>
+    </MudPaper>
+</div>
