@@ -28,8 +28,20 @@ public static class AppThemes
         PaletteDark  = GetPaletteDark(preference),
         Typography   = new Typography
         {
-            Default = new DefaultTypography { FontFamily = GetFontStack(font) },
-            H4 = new H4Typography { FontFamily = GetFontStack(font), FontSize = "1.5rem" },
+            Default   = new DefaultTypography   { FontFamily = GetFontStack(font) },
+            H1        = new H1Typography        { FontFamily = GetFontStack(font) },
+            H2        = new H2Typography        { FontFamily = GetFontStack(font) },
+            H3        = new H3Typography        { FontFamily = GetFontStack(font) },
+            H4        = new H4Typography        { FontFamily = GetFontStack(font), FontSize = "1.5rem" },
+            H5        = new H5Typography        { FontFamily = GetFontStack(font) },
+            H6        = new H6Typography        { FontFamily = GetFontStack(font) },
+            Subtitle1 = new Subtitle1Typography { FontFamily = GetFontStack(font) },
+            Subtitle2 = new Subtitle2Typography { FontFamily = GetFontStack(font) },
+            Body1     = new Body1Typography     { FontFamily = GetFontStack(font) },
+            Body2     = new Body2Typography     { FontFamily = GetFontStack(font) },
+            Button    = new ButtonTypography    { FontFamily = GetFontStack(font) },
+            Caption   = new CaptionTypography   { FontFamily = GetFontStack(font) },
+            Overline  = new OverlineTypography  { FontFamily = GetFontStack(font) },
         }
     };
 
@@ -86,6 +98,7 @@ public static class AppThemes
         FontFamily.Poppins       => ["Poppins", "Helvetica", "Arial", "sans-serif"],
         FontFamily.Montserrat    => ["Montserrat", "Helvetica", "Arial", "sans-serif"],
         FontFamily.SourceSansPro => ["Source Sans 3", "Helvetica", "Arial", "sans-serif"],
+        FontFamily.BodoniModa    => ["Bodoni Moda", "Georgia", "Times New Roman", "serif"],
         _                        => ["Roboto", "Helvetica", "Arial", "sans-serif"]
     };
 }
