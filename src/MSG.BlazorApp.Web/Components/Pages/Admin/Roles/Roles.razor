@@ -1,0 +1,71 @@
+@page "/admin/roles"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Roles = "Admin")]
+@using MSG.BlazorApp.Contracts.Roles
+
+<AppPageTitle Title="@L["Roles.Title"]" />
+
+<div class="d-flex flex-column" style="height: calc(100dvh - 96px);">
+    <MudText Typo="Typo.h4" Class="mb-4">@L["Roles.Title"]</MudText>
+
+    <MudPaper Elevation="2" Class="pa-4 d-flex flex-column" Style="flex: 1; min-height: 0; overflow: hidden;">
+        <MudToolBar Gutters="false" Class="mb-3">
+            <MudTextField @bind-Value="_searchString"
+                          Placeholder="@L["Roles.SearchPlaceholder"]"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Search"
+                          Immediate="true"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          Style="max-width:320px" />
+            <MudSpacer />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="OpenCreateDialog">
+                @L["Roles.NewRole"]
+            </MudButton>
+        </MudToolBar>
+
+        <div style="flex: 1; min-height: 0;">
+            <MudTable Items="_roles" Filter="FilterFunc" Dense="true" Hover="true" Loading="_loading"
+                      FixedHeader="true" FixedFooter="true"
+                      Style="height: 100%;"
+                      Height="100%">
+                <HeaderContent>
+                    <MudTh><MudTableSortLabel SortBy="new Func<RoleDto, object>(x => x.Name)">@L["Roles.ColumnName"]</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel SortBy="new Func<RoleDto, object>(x => x.Description ?? string.Empty)">@L["Roles.ColumnDescription"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Roles.ColumnActions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        <MudChip T="string" Size="Size.Small" Color="@(IsBuiltIn(context) ? Color.Warning : Color.Primary)">
+                            @context.Name
+                        </MudChip>
+                    </MudTd>
+                    <MudTd>@(context.Description ?? "—")</MudTd>
+                    <MudTd>
+                        @if (!IsBuiltIn(context))
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
+                                           OnClick="@(() => OpenEditDialog(context))" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small"
+                                           Color="Color.Error"
+                                           OnClick="@(() => DeleteRole(context))" />
+                        }
+                        else
+                        {
+                            <MudTooltip Text="@L["Roles.ProtectedRoleWarning"]">
+                                <MudIconButton Icon="@Icons.Material.Filled.Lock" Size="Size.Small" Disabled="true" />
+                            </MudTooltip>
+                        }
+                    </MudTd>
+                </RowTemplate>
+                <FooterContent>
+                    <MudTd colspan="3" Class="mud-table-footer-cell">
+                        <MudText Typo="Typo.caption">@L["Roles.CountFooter", _roles.Count]</MudText>
+                    </MudTd>
+                </FooterContent>
+            </MudTable>
+        </div>
+    </MudPaper>
+</div>

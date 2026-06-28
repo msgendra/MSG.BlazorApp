@@ -1,0 +1,37 @@
+<MudDialog>
+    <TitleContent>@L["Roles.EditTitle"]</TitleContent>
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressCircular Indeterminate="true" />
+        }
+        else if (_loadError)
+        {
+            <MudAlert Severity="Severity.Error">@L["Roles.LoadError"]</MudAlert>
+        }
+        else
+        {
+            <EditForm Model="_model" OnValidSubmit="HandleUpdate">
+                <FluentValidationValidator />
+                <MudGrid>
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="_model.Name" Label="@L["Roles.FieldName"]"
+                                      Variant="Variant.Outlined" For="@(() => _model.Name)" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="_model.Description" Label="@L["Roles.FieldDescription"]"
+                                      Variant="Variant.Outlined" For="@(() => _model.Description)"
+                                      Lines="3" />
+                    </MudItem>
+                </MudGrid>
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled"
+                           Color="Color.Primary" Class="mt-3" Disabled="_saving">
+                    @(_saving ? L["Common.Saving"] : L["Common.SaveChanges"])
+                </MudButton>
+            </EditForm>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Common.Cancel"]</MudButton>
+    </DialogActions>
+</MudDialog>

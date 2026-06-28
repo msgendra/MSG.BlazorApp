@@ -247,7 +247,7 @@
     <value>Auditoría</value>
   </data>
   <data name="Nav.Logs" xml:space="preserve">
-    <value>Registros</value>
+    <value>Logs del Sistema</value>
   </data>
   <data name="Nav.EntityLog" xml:space="preserve">
     <value>Historial de Cambios</value>
@@ -672,6 +672,9 @@
   <data name="ItemCategories.NoRecords" xml:space="preserve">
     <value>No se encontraron categorías.</value>
   </data>
+  <data name="ItemCategories.DeleteHasItems" xml:space="preserve">
+    <value>No se puede eliminar una categoría que tiene ítems relacionados.</value>
+  </data>
   <data name="Msg.CategoryCreated" xml:space="preserve">
     <value>Categoría creada correctamente.</value>
   </data>
@@ -762,14 +765,12 @@
   <data name="Auth.SetGenericUserCredentials" xml:space="preserve">
     <value>Credenciales Usuario General</value>
   </data>
-
   <data name="Nav.Items" xml:space="preserve">
     <value>Ítems</value>
   </data>
   <data name="Nav.Currencies" xml:space="preserve">
     <value>Monedas</value>
   </data>
-
   <data name="Items.Title" xml:space="preserve">
     <value>Ítems</value>
   </data>
@@ -833,7 +834,6 @@
   <data name="Items.GallerySection" xml:space="preserve">
     <value>Multimedia</value>
   </data>
-
   <data name="ItemMultimedia.FieldName" xml:space="preserve">
     <value>Nombre</value>
   </data>
@@ -852,7 +852,6 @@
   <data name="ItemMultimedia.IsPrimary" xml:space="preserve">
     <value>Principal</value>
   </data>
-
   <data name="Currencies.Title" xml:space="preserve">
     <value>Monedas</value>
   </data>
@@ -904,7 +903,6 @@
   <data name="Currencies.LoadError" xml:space="preserve">
     <value>No se pudo cargar la moneda.</value>
   </data>
-
   <data name="Msg.ItemCreated" xml:space="preserve">
     <value>Ítem creado correctamente.</value>
   </data>
@@ -923,7 +921,6 @@
   <data name="Msg.CurrencyDeleted" xml:space="preserve">
     <value>Moneda eliminada correctamente.</value>
   </data>
-
   <data name="Validation.SelectionRequired" xml:space="preserve">
     <value>'{PropertyName}' es requerido.</value>
   </data>
@@ -933,11 +930,100 @@
   <data name="Validation.CurrencyISOAlreadyExists" xml:space="preserve">
     <value>Ya existe una moneda con ese código ISO.</value>
   </data>
-
   <data name="Permissions.Feature.Items" xml:space="preserve">
     <value>Ítems</value>
   </data>
   <data name="Permissions.Feature.Currencies" xml:space="preserve">
     <value>Monedas</value>
+  </data>
+  <data name="Roles.Title" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Roles.SearchPlaceholder" xml:space="preserve">
+    <value>Buscar por nombre...</value>
+  </data>
+  <data name="Roles.NewRole" xml:space="preserve">
+    <value>Nuevo Rol</value>
+  </data>
+  <data name="Roles.ColumnName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Roles.ColumnDescription" xml:space="preserve">
+    <value>Descripción</value>
+  </data>
+  <data name="Roles.ColumnActions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Roles.CountFooter" xml:space="preserve">
+    <value>{0} rol(es)</value>
+  </data>
+  <data name="Roles.CreateTitle" xml:space="preserve">
+    <value>Crear Nuevo Rol</value>
+  </data>
+  <data name="Roles.CreateButton" xml:space="preserve">
+    <value>Crear Rol</value>
+  </data>
+  <data name="Roles.EditTitle" xml:space="preserve">
+    <value>Editar Rol</value>
+  </data>
+  <data name="Roles.DeleteConfirmTitle" xml:space="preserve">
+    <value>Confirmar Eliminación</value>
+  </data>
+  <data name="Roles.DeleteConfirmMessage" xml:space="preserve">
+    <value>¿Eliminar el rol "{0}"? Esta acción no se puede deshacer.</value>
+  </data>
+  <data name="Roles.LoadError" xml:space="preserve">
+    <value>Error al cargar los datos del rol.</value>
+  </data>
+  <data name="Roles.FieldName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Roles.FieldDescription" xml:space="preserve">
+    <value>Descripción</value>
+  </data>
+  <data name="Roles.ProtectedRoleWarning" xml:space="preserve">
+    <value>Este es un rol integrado y no puede ser modificado ni eliminado.</value>
+  </data>
+  <data name="Roles.DeleteAdminForbidden" xml:space="preserve">
+    <value>El rol integrado Admin no puede ser eliminado.</value>
+  </data>
+  <data name="Roles.NoRecords" xml:space="preserve">
+    <value>No se encontraron roles.</value>
+  </data>
+  <data name="Msg.RoleCreated" xml:space="preserve">
+    <value>Rol creado correctamente.</value>
+  </data>
+  <data name="Msg.RoleCreateFailed" xml:space="preserve">
+    <value>Error al crear el rol.</value>
+  </data>
+  <data name="Msg.RoleUpdated" xml:space="preserve">
+    <value>Rol actualizado correctamente.</value>
+  </data>
+  <data name="Msg.RoleUpdateFailed" xml:space="preserve">
+    <value>Error al actualizar el rol.</value>
+  </data>
+  <data name="Msg.RoleDeleted" xml:space="preserve">
+    <value>Rol eliminado correctamente.</value>
+  </data>
+  <data name="Msg.RoleDeleteFailed" xml:space="preserve">
+    <value>Error al eliminar el rol.</value>
+  </data>
+  <data name="Roles.DeleteHasUsers" xml:space="preserve">
+    <value>No se puede eliminar un rol que tiene usuarios relacionados.</value>
+  </data>
+  <data name="Validation.RoleNameAlreadyExists" xml:space="preserve">
+    <value>Ya existe un rol con ese nombre.</value>
+  </data>
+  <data name="Validation.NotEmpty" xml:space="preserve">
+    <value>El campo es requerido.</value>
+  </data>
+  <data name="Validation.MaxLength100" xml:space="preserve">
+    <value>El campo no debe exceder los 100 caracteres.</value>
+  </data>
+  <data name="Validation.MaxLength500" xml:space="preserve">
+    <value>El campo no debe exceder los 500 caracteres.</value>
+  </data>
+  <data name="Nav.Roles" xml:space="preserve">
+    <value>Roles</value>
   </data>
 </root>

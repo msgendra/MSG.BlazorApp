@@ -97,7 +97,7 @@ public partial class ItemCategoryList
             }
             else
             {
-                Notification.ShowError(result.Message ?? L["Errors.GenericError"]);
+                Notification.ShowError(L["ItemCategories.DeleteHasItems"]);
             }
         }
     }

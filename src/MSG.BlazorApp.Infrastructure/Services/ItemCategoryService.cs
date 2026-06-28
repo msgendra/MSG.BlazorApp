@@ -142,6 +142,12 @@ public class ItemCategoryService : IItemCategoryService
             if (cat is null)
                 return ServiceResult.Fail("Category not found.");
 
+            var hasItems = await db.Items
+                .AsNoTracking()
+                .AnyAsync(x => x.CategoryId == id, ct);
+            if (hasItems)
+                return ServiceResult.Fail("Cannot delete a category that has related items.");
+
             var imageUrl = cat.ImageUrl;
             db.ItemCategories.Remove(cat);
             await db.SaveChangesAsync(ct);

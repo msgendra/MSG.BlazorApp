@@ -22,6 +22,9 @@
                 @L["Nav.Users"]
             </MudNavLink>
             <AuthorizeView Roles="Admin" Context="adminCtx">
+                <MudNavLink Href="/admin/roles" Icon="@Icons.Material.Filled.Workspaces" Match="NavLinkMatch.Prefix">
+                    @L["Nav.Roles"]
+                </MudNavLink>
                 <MudNavLink Href="/admin/permissions" Icon="@Icons.Material.Filled.AdminPanelSettings" Match="NavLinkMatch.Prefix">
                     @L["Nav.Permissions"]
                 </MudNavLink>

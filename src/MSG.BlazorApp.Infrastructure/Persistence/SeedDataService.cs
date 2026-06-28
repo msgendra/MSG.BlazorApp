@@ -4,6 +4,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Contracts.Permissions;
 using MSG.BlazorApp.Domain.Entities;
+using Org.BouncyCastle.Bcpg.Sig;
+using System.Data;
 
 namespace MSG.BlazorApp.Infrastructure.Persistence;
 
@@ -22,6 +24,12 @@ public class SeedDataService
     {
         ["Manager"] = (true, true, true, false),
         ["User"]    = (true, false, false, false),
+    };
+
+    private static readonly Dictionary<string, (string isoCode, string Name)> Currencies = new() {
+        ["ARS"] = ("ARS", "Peso Argentino"),
+        ["USD"] = ("USD", "US Dollar"),
+        ["EUR"] = ("EUR", "Euro")
     };
 
     public SeedDataService(
@@ -48,6 +56,7 @@ public class SeedDataService
             await SeedManagerUserAsync();
             await SeedUserAsync();
             await SeedDefaultPermissionsAsync();
+            await SeedCurrenciesAsync();
         }
         finally
         {
@@ -183,6 +192,25 @@ public class SeedDataService
                     CanDelete = defaults.delete
                 });
             }
+        }
+
+        await _db.SaveChangesAsync();
+    }
+
+    private async Task SeedCurrenciesAsync()
+    {
+        foreach (var (isoCode, data) in Currencies)
+        {
+            var exists = await _db.Currencies
+                    .AnyAsync(c => c.ISO == isoCode);
+
+            if (exists) continue;
+
+            _db.Currencies.Add(new Currency
+            {
+                ISO = isoCode,
+                Name = data.Name
+            });
         }
 
         await _db.SaveChangesAsync();
