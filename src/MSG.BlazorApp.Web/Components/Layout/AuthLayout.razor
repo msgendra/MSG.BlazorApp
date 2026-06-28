@@ -3,10 +3,11 @@
 <MudThemeProvider />
 
 <MudLayout>
-    <MudMainContent>
+    <MudMainContent Class="auth-background" Style="min-height: 100vh; position: relative;">
+        <div class="auth-overlay"></div>
         <MudContainer MaxWidth="MaxWidth.Small"
                       Class="d-flex flex-column align-center justify-center"
-                      Style="min-height: 100vh;">
+                      Style="min-height: 100vh; position: relative; z-index: 1;">
             @Body
         </MudContainer>
     </MudMainContent>
