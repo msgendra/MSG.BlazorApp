@@ -1,0 +1,104 @@
+@page "/catalog/items/new"
+@page "/catalog/items/{Id:int}/edit"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Policy = "Permission:Items.View")]
+@using MSG.BlazorApp.Contracts.Items
+@using MSG.BlazorApp.Web.Components.Shared
+
+<AppPageTitle Title="@_title" />
+
+<div class="d-flex flex-column">
+    <div class="d-flex align-center mb-4 gap-2">
+        <MudIconButton Icon="@Icons.Material.Filled.ArrowBack"
+                       OnClick="@(() => Navigation.NavigateTo("/catalog/items"))" />
+        <MudText Typo="Typo.h4">@_title</MudText>
+    </div>
+
+    @if (_initializing)
+    {
+        <MudProgressCircular Indeterminate="true" />
+    }
+    else
+    {
+        <EditForm Model="_model" OnValidSubmit="HandleSave">
+            <FluentValidationValidator />
+            <MudGrid>
+                <MudItem xs="12" md="8">
+                    <MudPaper Elevation="2" Class="pa-4">
+                        <MudGrid>
+                            <MudItem xs="12">
+                                <MudTextField @bind-Value="_model.Name"
+                                              Label="@L["Items.FieldName"]"
+                                              Variant="Variant.Outlined"
+                                              For="@(() => _model.Name)" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudTextField @bind-Value="_model.Description"
+                                              Label="@L["Items.FieldDescription"]"
+                                              Variant="Variant.Outlined"
+                                              Lines="3"
+                                              For="@(() => _model.Description)" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudSelect T="int" @bind-Value="_model.CategoryId"
+                                           Label="@L["Items.FieldCategory"]"
+                                           Variant="Variant.Outlined"
+                                           For="@(() => _model.CategoryId)">
+                                    @foreach (var cat in _categories)
+                                    {
+                                        <MudSelectItem Value="cat.Id">@cat.Name</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudSelect T="int" @bind-Value="_model.CurrencyId"
+                                           Label="@L["Items.FieldCurrency"]"
+                                           Variant="Variant.Outlined"
+                                           For="@(() => _model.CurrencyId)">
+                                    @foreach (var cur in _currencies)
+                                    {
+                                        <MudSelectItem Value="cur.Id">@cur.ISO — @cur.Name</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudNumericField T="decimal" @bind-Value="_model.Price"
+                                                 Label="@L["Items.FieldPrice"]"
+                                                 Variant="Variant.Outlined"
+                                                 Format="F2"
+                                                 Min="0.01m"
+                                                 For="@(() => _model.Price)" />
+                            </MudItem>
+                        </MudGrid>
+                    </MudPaper>
+                </MudItem>
+
+                <MudItem xs="12" md="4">
+                    <MudPaper Elevation="2" Class="pa-4">
+                        <MudText Typo="Typo.subtitle1" Class="mb-2">@L["Items.GallerySection"]</MudText>
+                        <MultimediaUpload EnableReorder="true"
+                                          Mode="UploadMode.DropZone"
+                                          Multiple="true"
+                                          Accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.pdf,.docx,.mp3,.wav"
+                                          @bind-MediaItems="_mediaItems" />
+                    </MudPaper>
+                </MudItem>
+
+                <MudItem xs="12" Class="d-flex gap-2 justify-end">
+                    <MudButton Variant="Variant.Outlined"
+                               OnClick="@(() => Navigation.NavigateTo("/catalog/items"))">
+                        @L["Common.Cancel"]
+                    </MudButton>
+                    <AuthorizeView Policy="@(Id.HasValue ? "Permission:Items.Edit" : "Permission:Items.Add")" Context="saveCtx">
+                        <MudButton ButtonType="ButtonType.Submit"
+                                   Variant="Variant.Filled"
+                                   Color="Color.Primary"
+                                   Disabled="_saving">
+                            @(_saving ? L["Common.Saving"] : L["Common.Save"])
+                        </MudButton>
+                    </AuthorizeView>
+                </MudItem>
+            </MudGrid>
+        </EditForm>
+    }
+</div>

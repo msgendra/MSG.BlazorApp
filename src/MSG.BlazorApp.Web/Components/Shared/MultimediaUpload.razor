@@ -1,5 +1,90 @@
+@using MSG.BlazorApp.Domain.Enums
 <div class="multimedia-upload">
-    @if (Mode == UploadMode.Button)
+    @if (EnableReorder)
+    {
+        <div style="position: relative;">
+            <MudPaper Outlined="true"
+                      Class="@($"pa-4 d-flex flex-column align-center gap-2 cursor-pointer{(_dragging ? " mud-border-primary" : "")}")">
+                <MudIcon Icon="@Icons.Material.Filled.CloudUpload" Size="Size.Large" Color="Color.Primary" />
+                <MudText Typo="Typo.body2">@L["MultimediaUpload.DragDropHint"]</MudText>
+            </MudPaper>
+            <InputFile OnChange="OnDropZoneChange"
+                       accept="@Accept"
+                       multiple="true"
+                       style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;"
+                       @ondragenter="@(() => _dragging = true)"
+                       @ondragleave="@(() => _dragging = false)"
+                       @ondragend="@(() => _dragging = false)" />
+        </div>
+
+        @if (MediaItems.Any())
+        {
+            <MudDropContainer T="MediaUploadItem"
+                              Items="MediaItems.Where(m => !m.IsMarkedForDeletion).OrderBy(m => m.DisplayOrder).ToList()"
+                              ItemsSelector="@((item, _) => true)"
+                              ItemDropped="OnItemDropped"
+                              Class="mt-3">
+                <ChildContent>
+                    <MudDropZone T="MediaUploadItem" AllowReorder="true" Class="d-flex flex-wrap gap-2" />
+                </ChildContent>
+                <ItemRenderer>
+                    <MudPaper Elevation="2" Class="pa-2" Style="width:150px;position:relative;">
+                        @if (!string.IsNullOrEmpty(context.PreviewSrc))
+                        {
+                            <img src="@context.PreviewSrc"
+                                 style="width:100%;height:100px;object-fit:cover;border-radius:4px;" alt="@context.Name" />
+                        }
+                        else if (!string.IsNullOrEmpty(context.ExistingFileUrl) && (context.ExistingFileUrl.EndsWith(".jpg") || context.ExistingFileUrl.EndsWith(".jpeg") || context.ExistingFileUrl.EndsWith(".png") || context.ExistingFileUrl.EndsWith(".webp") || context.ExistingFileUrl.EndsWith(".gif")))
+                        {
+                            <img src="@context.ExistingFileUrl"
+                                 style="width:100%;height:100px;object-fit:cover;border-radius:4px;" alt="@context.Name" />
+                        }
+                        else
+                        {
+                            <div style="width:100%;height:100px;display:flex;align-items:center;justify-content:center;background:#f5f5f5;border-radius:4px;">
+                                <MudIcon Icon="@MediaTypeIcon(context.MediaType)" Size="Size.Large" Color="Color.Default" />
+                            </div>
+                        }
+                        <MudTextField T="string" @bind-Value="context.Name"
+                                      Label="@L["ItemMultimedia.FieldName"]"
+                                      Margin="Margin.Dense" Variant="Variant.Text"
+                                      Class="mt-1" />
+                        <MudSelect T="MediaType" @bind-Value="context.MediaType"
+                                   Label="@L["ItemMultimedia.FieldMediaType"]"
+                                   Margin="Margin.Dense" Variant="Variant.Text"
+                                   Class="mt-1">
+                            @foreach (var mt in Enum.GetValues<MediaType>())
+                            {
+                                <MudSelectItem Value="mt">@mt</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <div class="d-flex justify-space-between align-center mt-1">
+                            <MudIconButton Icon="@(context.IsPrimary ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)"
+                                           Color="@(context.IsPrimary ? Color.Warning : Color.Default)"
+                                           Size="Size.Small"
+                                           aria-label="@L["ItemMultimedia.SetPrimary"]"
+                                           OnClick="@(() => SetPrimary(context))" />
+                            @if (context.ExistingId.HasValue)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                               Color="Color.Error"
+                                               Size="Size.Small"
+                                               OnClick="@(() => MarkForDeletion(context))" />
+                            }
+                            else
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Close"
+                                               Color="Color.Error"
+                                               Size="Size.Small"
+                                               OnClick="@(() => RemovePending(context))" />
+                            }
+                        </div>
+                    </MudPaper>
+                </ItemRenderer>
+            </MudDropContainer>
+        }
+    }
+    else if (Mode == UploadMode.Button)
     {
         <MudFileUpload T="IReadOnlyList<IBrowserFile>"
                        Accept="@Accept"

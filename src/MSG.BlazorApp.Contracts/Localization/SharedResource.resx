@@ -759,4 +759,179 @@
   <data name="Auth.SetGenericUserCredentials" xml:space="preserve">
     <value>Credenciales Usuario General</value>
   </data>
+
+  <data name="Nav.Items" xml:space="preserve">
+    <value>Ítems</value>
+  </data>
+  <data name="Nav.Currencies" xml:space="preserve">
+    <value>Monedas</value>
+  </data>
+
+  <data name="Items.Title" xml:space="preserve">
+    <value>Ítems</value>
+  </data>
+  <data name="Items.NewItem" xml:space="preserve">
+    <value>Nuevo Ítem</value>
+  </data>
+  <data name="Items.CreateTitle" xml:space="preserve">
+    <value>Nuevo Ítem</value>
+  </data>
+  <data name="Items.EditTitle" xml:space="preserve">
+    <value>Editar Ítem</value>
+  </data>
+  <data name="Items.SearchPlaceholder" xml:space="preserve">
+    <value>Buscar por nombre...</value>
+  </data>
+  <data name="Items.ColumnThumbnail" xml:space="preserve">
+    <value>Imagen</value>
+  </data>
+  <data name="Items.ColumnName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Items.ColumnCategory" xml:space="preserve">
+    <value>Categoría</value>
+  </data>
+  <data name="Items.ColumnPrice" xml:space="preserve">
+    <value>Precio</value>
+  </data>
+  <data name="Items.ColumnCreatedAt" xml:space="preserve">
+    <value>Creado</value>
+  </data>
+  <data name="Items.ColumnActions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Items.NoRecords" xml:space="preserve">
+    <value>No se encontraron ítems.</value>
+  </data>
+  <data name="Items.DeleteConfirmTitle" xml:space="preserve">
+    <value>Eliminar Ítem</value>
+  </data>
+  <data name="Items.DeleteConfirmMessage" xml:space="preserve">
+    <value>¿Eliminar "{0}"? Esta acción no se puede deshacer.</value>
+  </data>
+  <data name="Items.FieldName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Items.FieldDescription" xml:space="preserve">
+    <value>Descripción</value>
+  </data>
+  <data name="Items.FieldCurrency" xml:space="preserve">
+    <value>Moneda</value>
+  </data>
+  <data name="Items.FieldPrice" xml:space="preserve">
+    <value>Precio</value>
+  </data>
+  <data name="Items.FieldCategory" xml:space="preserve">
+    <value>Categoría</value>
+  </data>
+  <data name="Items.LoadError" xml:space="preserve">
+    <value>No se pudo cargar el ítem.</value>
+  </data>
+  <data name="Items.GallerySection" xml:space="preserve">
+    <value>Multimedia</value>
+  </data>
+
+  <data name="ItemMultimedia.FieldName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="ItemMultimedia.FieldDescription" xml:space="preserve">
+    <value>Descripción</value>
+  </data>
+  <data name="ItemMultimedia.FieldFileUrl" xml:space="preserve">
+    <value>Archivo</value>
+  </data>
+  <data name="ItemMultimedia.FieldMediaType" xml:space="preserve">
+    <value>Tipo de medio</value>
+  </data>
+  <data name="ItemMultimedia.SetPrimary" xml:space="preserve">
+    <value>Establecer como principal</value>
+  </data>
+  <data name="ItemMultimedia.IsPrimary" xml:space="preserve">
+    <value>Principal</value>
+  </data>
+
+  <data name="Currencies.Title" xml:space="preserve">
+    <value>Monedas</value>
+  </data>
+  <data name="Currencies.NewCurrency" xml:space="preserve">
+    <value>Nueva Moneda</value>
+  </data>
+  <data name="Currencies.CreateTitle" xml:space="preserve">
+    <value>Nueva Moneda</value>
+  </data>
+  <data name="Currencies.EditTitle" xml:space="preserve">
+    <value>Editar Moneda</value>
+  </data>
+  <data name="Currencies.SearchPlaceholder" xml:space="preserve">
+    <value>Buscar por ISO o nombre...</value>
+  </data>
+  <data name="Currencies.ColumnISO" xml:space="preserve">
+    <value>ISO</value>
+  </data>
+  <data name="Currencies.ColumnName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Currencies.ColumnEnabled" xml:space="preserve">
+    <value>Habilitada</value>
+  </data>
+  <data name="Currencies.ColumnCreatedAt" xml:space="preserve">
+    <value>Creado</value>
+  </data>
+  <data name="Currencies.ColumnActions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Currencies.NoRecords" xml:space="preserve">
+    <value>No se encontraron monedas.</value>
+  </data>
+  <data name="Currencies.DeleteConfirmTitle" xml:space="preserve">
+    <value>Eliminar Moneda</value>
+  </data>
+  <data name="Currencies.DeleteConfirmMessage" xml:space="preserve">
+    <value>¿Eliminar "{0}"? Esta acción no se puede deshacer.</value>
+  </data>
+  <data name="Currencies.FieldName" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Currencies.FieldISO" xml:space="preserve">
+    <value>ISO</value>
+  </data>
+  <data name="Currencies.FieldEnabled" xml:space="preserve">
+    <value>Habilitada</value>
+  </data>
+  <data name="Currencies.LoadError" xml:space="preserve">
+    <value>No se pudo cargar la moneda.</value>
+  </data>
+
+  <data name="Msg.ItemCreated" xml:space="preserve">
+    <value>Ítem creado correctamente.</value>
+  </data>
+  <data name="Msg.ItemUpdated" xml:space="preserve">
+    <value>Ítem actualizado correctamente.</value>
+  </data>
+  <data name="Msg.ItemDeleted" xml:space="preserve">
+    <value>Ítem eliminado correctamente.</value>
+  </data>
+  <data name="Msg.CurrencyCreated" xml:space="preserve">
+    <value>Moneda creada correctamente.</value>
+  </data>
+  <data name="Msg.CurrencyUpdated" xml:space="preserve">
+    <value>Moneda actualizada correctamente.</value>
+  </data>
+  <data name="Msg.CurrencyDeleted" xml:space="preserve">
+    <value>Moneda eliminada correctamente.</value>
+  </data>
+
+  <data name="Validation.ItemNameAlreadyExists" xml:space="preserve">
+    <value>Ya existe un ítem con ese nombre.</value>
+  </data>
+  <data name="Validation.CurrencyISOAlreadyExists" xml:space="preserve">
+    <value>Ya existe una moneda con ese código ISO.</value>
+  </data>
+
+  <data name="Permissions.Feature.Items" xml:space="preserve">
+    <value>Ítems</value>
+  </data>
+  <data name="Permissions.Feature.Currencies" xml:space="preserve">
+    <value>Monedas</value>
+  </data>
 </root>

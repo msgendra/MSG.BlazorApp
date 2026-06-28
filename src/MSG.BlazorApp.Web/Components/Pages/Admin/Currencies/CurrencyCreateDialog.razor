@@ -1,0 +1,39 @@
+@using MSG.BlazorApp.Contracts.Currencies
+
+<MudDialog>
+    <TitleContent>@L["Currencies.CreateTitle"]</TitleContent>
+    <DialogContent>
+        <EditForm Model="_model" OnValidSubmit="HandleCreate">
+            <FluentValidationValidator />
+            <MudGrid>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_model.ISO"
+                                  Label="@L["Currencies.FieldISO"]"
+                                  Variant="Variant.Outlined"
+                                  For="@(() => _model.ISO)" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_model.Name"
+                                  Label="@L["Currencies.FieldName"]"
+                                  Variant="Variant.Outlined"
+                                  For="@(() => _model.Name)" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudSwitch @bind-Value="_model.IsEnabled"
+                               Label="@L["Currencies.FieldEnabled"]"
+                               Color="Color.Success" />
+                </MudItem>
+            </MudGrid>
+            <MudButton ButtonType="ButtonType.Submit"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Class="mt-3"
+                       Disabled="_loading">
+                @(_loading ? L["Common.Creating"] : L["Currencies.CreateTitle"])
+            </MudButton>
+        </EditForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Common.Cancel"]</MudButton>
+    </DialogActions>
+</MudDialog>

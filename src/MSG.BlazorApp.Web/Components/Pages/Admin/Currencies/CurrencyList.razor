@@ -1,0 +1,95 @@
+@page "/catalog/currencies"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Policy = "Permission:Currencies.View")]
+@using MSG.BlazorApp.Contracts.Currencies
+
+<AppPageTitle Title="@L["Currencies.Title"]" />
+
+<div class="d-flex flex-column" style="height: calc(100dvh - 96px);">
+    <MudText Typo="Typo.h4" Class="mb-4">@L["Currencies.Title"]</MudText>
+
+    <MudPaper Elevation="2" Class="pa-4 d-flex flex-column" Style="flex: 1; min-height: 0; overflow: hidden;">
+        <MudGrid Class="mb-3" Spacing="2">
+            <MudItem xs="12" sm="6" md="4">
+                <MudTextField T="string"
+                              @bind-Value="_searchString"
+                              Immediate="true"
+                              DebounceInterval="400"
+                              OnDebounceIntervalElapsed="@(() => _table.ReloadServerData())"
+                              Placeholder="@L["Currencies.SearchPlaceholder"]"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              FullWidth="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="8" Class="d-flex justify-end align-center">
+                <AuthorizeView Policy="Permission:Currencies.Add">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="OpenCreateDialog">
+                        @L["Currencies.NewCurrency"]
+                    </MudButton>
+                </AuthorizeView>
+            </MudItem>
+        </MudGrid>
+
+        <div style="flex: 1; min-height: 0;">
+            <MudTable @ref="_table"
+                      T="CurrencyDto"
+                      ServerData="ServerReload"
+                      Dense="true"
+                      Hover="true"
+                      FixedHeader="true"
+                      FixedFooter="true"
+                      Style="height: 100%;"
+                      Height="calc(100% - 52px)">
+                <HeaderContent>
+                    <MudTh><MudTableSortLabel T="CurrencyDto" SortLabel="ISO" InitialDirection="SortDirection.Ascending">@L["Currencies.ColumnISO"]</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel T="CurrencyDto" SortLabel="Name">@L["Currencies.ColumnName"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Currencies.ColumnEnabled"]</MudTh>
+                    <MudTh><MudTableSortLabel T="CurrencyDto" SortLabel="CreatedAt">@L["Currencies.ColumnCreatedAt"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Currencies.ColumnActions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd><strong>@context.ISO</strong></MudTd>
+                    <MudTd>@context.Name</MudTd>
+                    <MudTd>
+                        <AuthorizeView Policy="Permission:Currencies.Edit" Context="toggleCtx">
+                            <Authorized>
+                                <MudSwitch T="bool" Value="context.IsEnabled"
+                                           ValueChanged="@(v => ToggleEnabled(context, v))"
+                                           Color="Color.Success" />
+                            </Authorized>
+                            <NotAuthorized>
+                                <MudIcon Icon="@(context.IsEnabled ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Cancel)"
+                                         Color="@(context.IsEnabled ? Color.Success : Color.Default)" />
+                            </NotAuthorized>
+                        </AuthorizeView>
+                    </MudTd>
+                    <MudTd>@context.CreatedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                    <MudTd>
+                        <AuthorizeView Policy="Permission:Currencies.Edit" Context="editCtx">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                           Size="Size.Small"
+                                           OnClick="@(() => OpenEditDialog(context))" />
+                        </AuthorizeView>
+                        <AuthorizeView Policy="Permission:Currencies.Delete" Context="delCtx">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Size="Size.Small"
+                                           Color="Color.Error"
+                                           OnClick="@(() => DeleteCurrency(context))" />
+                        </AuthorizeView>
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-4">@L["Currencies.NoRecords"]</MudText>
+                </NoRecordsContent>
+                <PagerContent>
+                    <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }" />
+                </PagerContent>
+            </MudTable>
+        </div>
+    </MudPaper>
+</div>

@@ -24,6 +24,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ItemCategory> ItemCategories => Set<ItemCategory>();
+    public DbSet<Currency> Currencies => Set<Currency>();
+    public DbSet<Item> Items => Set<Item>();
+    public DbSet<ItemMultimedia> ItemMultimedia => Set<ItemMultimedia>();
     public DbSet<FeaturePermission> FeaturePermissions => Set<FeaturePermission>();
 
     private static readonly HashSet<Type> _skippedEntityTypes =
@@ -117,6 +120,40 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
         });
 
         builder.Entity<ItemCategory>().ToTable("ItemCategories");
+
+        builder.Entity<Currency>(e =>
+        {
+            e.ToTable("Currencies");
+            e.Property(c => c.Name).HasMaxLength(100).IsRequired();
+            e.Property(c => c.ISO).HasMaxLength(3).IsRequired();
+            e.HasIndex(c => c.ISO).IsUnique();
+        });
+
+        builder.Entity<Item>(e =>
+        {
+            e.ToTable("Items");
+            e.Property(i => i.Name).HasMaxLength(200).IsRequired();
+            e.HasOne(i => i.Currency)
+                .WithMany()
+                .HasForeignKey(i => i.CurrencyId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(i => i.Category)
+                .WithMany()
+                .HasForeignKey(i => i.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ItemMultimedia>(e =>
+        {
+            e.ToTable("ItemMultimedia");
+            e.Property(m => m.Name).HasMaxLength(200).IsRequired();
+            e.Property(m => m.FileUrl).HasMaxLength(500).IsRequired();
+            e.Property(m => m.MediaType).HasConversion<string>();
+            e.HasOne(m => m.Item)
+                .WithMany(i => i.Multimedia)
+                .HasForeignKey(m => m.ItemId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         builder.Entity<FeaturePermission>(e =>
         {
