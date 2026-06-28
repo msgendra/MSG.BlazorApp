@@ -1,0 +1,96 @@
+@page "/catalog/items"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Policy = "Permission:Items.View")]
+@using MSG.BlazorApp.Contracts.Items
+
+<AppPageTitle Title="@L["Items.Title"]" />
+
+<div class="d-flex flex-column" style="height: calc(100dvh - 96px);">
+    <MudText Typo="Typo.h4" Class="mb-4">@L["Items.Title"]</MudText>
+
+    <MudPaper Elevation="2" Class="pa-4 d-flex flex-column" Style="flex: 1; min-height: 0; overflow: hidden;">
+        <MudGrid Class="mb-3" Spacing="2">
+            <MudItem xs="12" sm="6" md="4">
+                <MudTextField T="string"
+                              @bind-Value="_searchString"
+                              Immediate="true"
+                              DebounceInterval="400"
+                              OnDebounceIntervalElapsed="@(() => _table.ReloadServerData())"
+                              Placeholder="@L["Items.SearchPlaceholder"]"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              FullWidth="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="8" Class="d-flex justify-end align-center">
+                <AuthorizeView Policy="Permission:Items.Add">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="@(() => Navigation.NavigateTo("/catalog/items/new"))">
+                        @L["Items.NewItem"]
+                    </MudButton>
+                </AuthorizeView>
+            </MudItem>
+        </MudGrid>
+
+        <div style="flex: 1; min-height: 0;">
+            <MudTable @ref="_table"
+                      T="ItemDto"
+                      ServerData="ServerReload"
+                      Dense="true"
+                      Hover="true"
+                      FixedHeader="true"
+                      FixedFooter="true"
+                      Style="height: 100%;"
+                      Height="calc(100% - 52px)">
+                <HeaderContent>
+                    <MudTh>@L["Items.ColumnThumbnail"]</MudTh>
+                    <MudTh><MudTableSortLabel T="ItemDto" SortLabel="Name" InitialDirection="SortDirection.Ascending">@L["Items.ColumnName"]</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel T="ItemDto" SortLabel="CategoryName">@L["Items.ColumnCategory"]</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel T="ItemDto" SortLabel="Price">@L["Items.ColumnPrice"]</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel T="ItemDto" SortLabel="CreatedAt">@L["Items.ColumnCreatedAt"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Items.ColumnActions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>
+                        @if (!string.IsNullOrEmpty(context.CoverImageUrl))
+                        {
+                            <img src="@context.CoverImageUrl" alt="@context.Name"
+                                 style="width:48px;height:48px;object-fit:cover;border-radius:4px;" />
+                        }
+                        else
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.Inventory"
+                                     Style="width:48px;height:48px;" Color="Color.Default" />
+                        }
+                    </MudTd>
+                    <MudTd>@context.Name</MudTd>
+                    <MudTd>@context.CategoryName</MudTd>
+                    <MudTd>@context.CurrencyISO @context.Price.ToString("F2")</MudTd>
+                    <MudTd>@context.CreatedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                    <MudTd>
+                        <AuthorizeView Policy="Permission:Items.Edit" Context="editCtx">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                           Size="Size.Small"
+                                           OnClick="@(() => Navigation.NavigateTo($"/catalog/items/{context.Id}/edit"))" />
+                        </AuthorizeView>
+                        <AuthorizeView Policy="Permission:Items.Delete" Context="delCtx">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Size="Size.Small"
+                                           Color="Color.Error"
+                                           OnClick="@(() => DeleteItem(context))" />
+                        </AuthorizeView>
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-4">@L["Items.NoRecords"]</MudText>
+                </NoRecordsContent>
+                <PagerContent>
+                    <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }" />
+                </PagerContent>
+            </MudTable>
+        </div>
+    </MudPaper>
+</div>

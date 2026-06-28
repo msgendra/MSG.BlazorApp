@@ -153,6 +153,22 @@ public class ItemCategoryService : IItemCategoryService
         catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
     }
 
+    public async Task<ServiceResult<IReadOnlyList<ItemCategoryDto>>> GetAllAsync(CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        try
+        {
+            var items = await db.ItemCategories.AsNoTracking()
+                .OrderBy(x => x.Name)
+                .Select(x => MapToDto(x))
+                .ToListAsync(ct);
+
+            return ServiceResult<IReadOnlyList<ItemCategoryDto>>.Ok(items);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { return ServiceResult<IReadOnlyList<ItemCategoryDto>>.Fail(ex.Message); }
+    }
+
     public async Task<bool> NameExistsAsync(string name, int? excludeId = null, CancellationToken ct = default)
     {
         await using var db = await _dbFactory.CreateDbContextAsync(ct);

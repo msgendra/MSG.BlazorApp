@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.Localization;
 using MSG.BlazorApp.Contracts.Localization;
+using MSG.BlazorApp.Domain.Enums;
+using MudBlazor;
 
 namespace MSG.BlazorApp.Web.Components.Shared;
 
@@ -20,6 +22,11 @@ public partial class MultimediaUpload
     [Parameter] public EventCallback<IReadOnlyList<IBrowserFile>> FilesSelected { get; set; }
     [Parameter] public EventCallback FileCleared { get; set; }
 
+    // Gallery / reorder mode
+    [Parameter] public bool EnableReorder { get; set; }
+    [Parameter] public List<MediaUploadItem> MediaItems { get; set; } = [];
+    [Parameter] public EventCallback<List<MediaUploadItem>> MediaItemsChanged { get; set; }
+
     private List<(IBrowserFile File, string PreviewSrc)> _previews = [];
     private bool _dragging;
     private bool _existingCleared;
@@ -29,6 +36,26 @@ public partial class MultimediaUpload
 
     private async Task OnFilesChanged(IReadOnlyList<IBrowserFile> files)
     {
+        if (EnableReorder)
+        {
+            foreach (var f in files)
+            {
+                var preview = await BuildPreview(f);
+                var item = new MediaUploadItem
+                {
+                    PendingFile = f,
+                    PreviewSrc = preview,
+                    Name = Path.GetFileNameWithoutExtension(f.Name),
+                    MediaType = DetectMediaType(f.ContentType),
+                    DisplayOrder = MediaItems.Count,
+                    IsPrimary = MediaItems.Count == 0
+                };
+                MediaItems.Add(item);
+            }
+            await MediaItemsChanged.InvokeAsync(MediaItems);
+            return;
+        }
+
         if (Multiple)
         {
             foreach (var f in files)
@@ -47,6 +74,8 @@ public partial class MultimediaUpload
 
     private async Task<string> BuildPreview(IBrowserFile file)
     {
+        if (!file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            return string.Empty;
         using var stream = file.OpenReadStream(maxAllowedSize: MaxFileSize);
         using var ms = new MemoryStream();
         await stream.CopyToAsync(ms);
@@ -56,7 +85,7 @@ public partial class MultimediaUpload
     private async Task OnDropZoneChange(InputFileChangeEventArgs e)
     {
         _dragging = false;
-        var files = e.GetMultipleFiles(maximumFileCount: Multiple ? 100 : 1);
+        var files = e.GetMultipleFiles(maximumFileCount: EnableReorder || Multiple ? 100 : 1);
         await OnFilesChanged(files);
     }
 
@@ -72,4 +101,63 @@ public partial class MultimediaUpload
         _existingCleared = true;
         await FileCleared.InvokeAsync();
     }
+
+    private async Task MarkForDeletion(MediaUploadItem item)
+    {
+        item.IsMarkedForDeletion = true;
+        RenumberDisplayOrder();
+        await MediaItemsChanged.InvokeAsync(MediaItems);
+    }
+
+    private async Task RemovePending(MediaUploadItem item)
+    {
+        MediaItems.Remove(item);
+        RenumberDisplayOrder();
+        await MediaItemsChanged.InvokeAsync(MediaItems);
+    }
+
+    private async Task SetPrimary(MediaUploadItem item)
+    {
+        foreach (var m in MediaItems)
+            m.IsPrimary = false;
+        item.IsPrimary = true;
+        await MediaItemsChanged.InvokeAsync(MediaItems);
+    }
+
+    private async Task OnItemDropped(MudItemDropInfo<MediaUploadItem> dropInfo)
+    {
+        if (dropInfo.Item is null) return;
+        var visible = MediaItems.Where(m => !m.IsMarkedForDeletion).OrderBy(m => m.DisplayOrder).ToList();
+        var oldIndex = visible.IndexOf(dropInfo.Item);
+        if (oldIndex < 0) return;
+        visible.RemoveAt(oldIndex);
+        var newIndex = Math.Clamp(dropInfo.IndexInZone, 0, visible.Count);
+        visible.Insert(newIndex, dropInfo.Item);
+        for (var i = 0; i < visible.Count; i++)
+            visible[i].DisplayOrder = i;
+        await MediaItemsChanged.InvokeAsync(MediaItems);
+    }
+
+    private void RenumberDisplayOrder()
+    {
+        var order = 0;
+        foreach (var item in MediaItems.Where(m => !m.IsMarkedForDeletion).OrderBy(m => m.DisplayOrder))
+            item.DisplayOrder = order++;
+    }
+
+    private static MediaType DetectMediaType(string contentType) => contentType switch
+    {
+        var t when t.StartsWith("image/", StringComparison.OrdinalIgnoreCase) => MediaType.Image,
+        var t when t.StartsWith("video/", StringComparison.OrdinalIgnoreCase) => MediaType.Video,
+        var t when t.StartsWith("audio/", StringComparison.OrdinalIgnoreCase) => MediaType.Audio,
+        _ => MediaType.Document
+    };
+
+    private static string MediaTypeIcon(MediaType type) => type switch
+    {
+        MediaType.Video => Icons.Material.Filled.VideoFile,
+        MediaType.Audio => Icons.Material.Filled.AudioFile,
+        MediaType.Document => Icons.Material.Filled.Description,
+        _ => Icons.Material.Filled.Image
+    };
 }

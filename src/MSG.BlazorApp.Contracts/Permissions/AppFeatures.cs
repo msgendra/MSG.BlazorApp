@@ -3,6 +3,8 @@ namespace MSG.BlazorApp.Contracts.Permissions;
 public static class AppFeatures
 {
     public const string ItemCategories = "ItemCategories";
+    public const string Items          = "Items";
+    public const string Currencies     = "Currencies";
     public const string Users          = "Users";
     public const string Roles          = "Roles";
     public const string AuditLog       = "AuditLog";
@@ -22,7 +24,7 @@ public static class AppFeatures
     public static readonly IReadOnlyDictionary<string, string[]> Groups =
         new Dictionary<string, string[]>
         {
-            ["Catalog"] = [ItemCategories],
+            ["Catalog"] = [ItemCategories, Items, Currencies],
             ["Admin"]   = [Users, Roles, AuditLog, SystemLog, BackgroundJobs]
         };
 
