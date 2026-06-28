@@ -1,0 +1,73 @@
+@using MSG.BlazorApp.Domain.Enums
+
+<MudDialog>
+    <DialogContent>
+        <MudCarousel Class="mud-width-full"
+                     Style="height:70vh;"
+                     ShowArrows="true"
+                     ShowBullets="true"
+                     EnableSwipeGesture="true"
+                     AutoCycle="false"
+                     @bind-SelectedIndex="_selectedIndex"
+                     TData="object">
+            @foreach (var item in _sortedItems)
+            {
+                <MudCarouselItem Transition="Transition.Slide">
+                    <div class="d-flex flex-column align-center justify-center"
+                         style="height:100%;position:relative;">
+                        @if (item.MediaType == MediaType.Image)
+                        {
+                            <img src="@item.FileUrl"
+                                 alt="@item.Name"
+                                 style="max-width:100%;max-height:65vh;object-fit:contain;" />
+                        }
+                        else if (item.MediaType == MediaType.Video)
+                        {
+                            <video src="@item.FileUrl" controls
+                                   style="max-width:100%;max-height:65vh;">
+                            </video>
+                        }
+                        else if (item.MediaType == MediaType.Audio)
+                        {
+                            <MudText Typo="Typo.subtitle2" Class="mb-2">@item.Name</MudText>
+                            <audio src="@item.FileUrl" controls></audio>
+                        }
+                        else
+                        {
+                            <iframe src="@item.FileUrl"
+                                    title="@item.Name"
+                                    style="width:100%;height:65vh;border:none;">
+                            </iframe>
+                        }
+                        <div style="position:absolute;bottom:8px;left:0;right:0;
+                                    text-align:center;background:rgba(0,0,0,0.4);padding:4px;">
+                            <MudText Typo="Typo.caption" Style="color:white;">@item.Name</MudText>
+                        </div>
+                    </div>
+                </MudCarouselItem>
+            }
+        </MudCarousel>
+    </DialogContent>
+    <DialogActions>
+        <div class="d-flex justify-space-between" style="width:100%;">
+            @if (CurrentItem is not null)
+            {
+                <MudButton StartIcon="@Icons.Material.Filled.Download"
+                           Color="Color.Primary"
+                           Variant="Variant.Text"
+                           Href="@CurrentItem.FileUrl"
+                           Target="_blank"
+                           UserAttributes="@DownloadAttrs">
+                    @L["Common.Download"]
+                </MudButton>
+            }
+            else
+            {
+                <span></span>
+            }
+            <MudButton OnClick="Close" Variant="Variant.Filled">
+                @L["Common.Close"]
+            </MudButton>
+        </div>
+    </DialogActions>
+</MudDialog>
