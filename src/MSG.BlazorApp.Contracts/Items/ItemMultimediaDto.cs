@@ -1,8 +1,9 @@
+using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Domain.Enums;
 
 namespace MSG.BlazorApp.Contracts.Items;
 
-public class ItemMultimediaDto
+public class ItemMultimediaDto : IMultimediaItem
 {
     public int Id { get; init; }
     public int ItemId { get; init; }
