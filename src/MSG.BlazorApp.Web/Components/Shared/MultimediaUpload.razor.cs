@@ -1,8 +1,10 @@
+using System.IO;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.Localization;
 using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Domain.Enums;
+using MSG.BlazorApp.Web.Services;
 using MudBlazor;
 
 namespace MSG.BlazorApp.Web.Components.Shared;
@@ -12,11 +14,12 @@ public enum UploadMode { Button, DropZone }
 public partial class MultimediaUpload
 {
     [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
+    [Inject] private INotificationService Notification { get; set; } = default!;
 
     [Parameter] public bool Multiple { get; set; }
     [Parameter] public UploadMode Mode { get; set; } = UploadMode.Button;
     [Parameter] public string Accept { get; set; } = ".jpg,.jpeg,.png,.webp,.gif";
-    [Parameter] public long MaxFileSize { get; set; } = 5L * 1024 * 1024;
+    [Parameter] public long MaxFileSize { get; set; } = 20L * 1024 * 1024;
     [Parameter] public string? ExistingUrl { get; set; }
     [Parameter] public EventCallback<IBrowserFile> FileSelected { get; set; }
     [Parameter] public EventCallback<IReadOnlyList<IBrowserFile>> FilesSelected { get; set; }
@@ -36,39 +39,52 @@ public partial class MultimediaUpload
 
     private async Task OnFilesChanged(IReadOnlyList<IBrowserFile> files)
     {
-        if (EnableReorder)
+        try
         {
-            foreach (var f in files)
+            if (EnableReorder)
             {
-                var preview = await BuildPreview(f);
-                var item = new MediaUploadItem
+                foreach (var f in files)
                 {
-                    PendingFile = f,
-                    PreviewSrc = preview,
-                    Name = Path.GetFileNameWithoutExtension(f.Name),
-                    MediaType = DetectMediaType(f.ContentType),
-                    DisplayOrder = MediaItems.Count,
-                    IsPrimary = MediaItems.Count == 0
-                };
-                MediaItems.Add(item);
+                    var preview = await BuildPreview(f);
+                    var item = new MediaUploadItem
+                    {
+                        PendingFile = f,
+                        PreviewSrc = preview,
+                        Name = Path.GetFileNameWithoutExtension(f.Name),
+                        MediaType = DetectMediaType(f.ContentType),
+                        DisplayOrder = MediaItems.Count,
+                        IsPrimary = MediaItems.Count == 0
+                    };
+                    MediaItems.Add(item);
+                }
+                await MediaItemsChanged.InvokeAsync(MediaItems);
+                return;
             }
-            await MediaItemsChanged.InvokeAsync(MediaItems);
-            return;
-        }
 
-        if (Multiple)
-        {
-            foreach (var f in files)
-                _previews.Add((f, await BuildPreview(f)));
-            await FilesSelected.InvokeAsync(_previews.Select(p => p.File).ToList());
+            if (Multiple)
+            {
+                foreach (var f in files)
+                    _previews.Add((f, await BuildPreview(f)));
+                await FilesSelected.InvokeAsync(_previews.Select(p => p.File).ToList());
+            }
+            else
+            {
+                var file = files.FirstOrDefault();
+                if (file is null) return;
+                var previewSrc = await BuildPreview(file);
+                _previews = [(file, previewSrc)];
+                await FileSelected.InvokeAsync(file);
+            }
         }
-        else
+        catch (IOException)
         {
-            var file = files.FirstOrDefault();
-            if (file is null) return;
-            var previewSrc = await BuildPreview(file);
-            _previews = [(file, previewSrc)];
-            await FileSelected.InvokeAsync(file);
+            var maxSizeMb = MaxFileSize / (1024.0 * 1024);
+            Notification.ShowError(L["MultimediaUpload.FileTooLarge", maxSizeMb]);
+        }
+        catch (InvalidOperationException)
+        {
+            var maxSizeMb = MaxFileSize / (1024.0 * 1024);
+            Notification.ShowError(L["MultimediaUpload.FileTooLarge", maxSizeMb]);
         }
     }
 

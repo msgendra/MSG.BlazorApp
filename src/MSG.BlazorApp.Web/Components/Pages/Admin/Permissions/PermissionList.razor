@@ -1,7 +1,6 @@
 @page "/admin/permissions"
 @rendermode @(new InteractiveServerRenderMode())
 @attribute [Authorize(Roles = "Admin")]
-@using MSG.BlazorApp.Contracts.Roles
 
 <AppPageTitle Title="@L["Permissions.Title"]" />
 

@@ -696,6 +696,9 @@
   <data name="MultimediaUpload.Remove" xml:space="preserve">
     <value>Eliminar</value>
   </data>
+  <data name="MultimediaUpload.FileTooLarge" xml:space="preserve">
+    <value>El archivo excede el tamaño máximo permitido ({0} MB)</value>
+  </data>
   <data name="Nav.Settings" xml:space="preserve">
     <value>Configuraciones</value>
   </data>
