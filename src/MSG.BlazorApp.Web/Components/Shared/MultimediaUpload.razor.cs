@@ -39,16 +39,27 @@ public partial class MultimediaUpload
 
     private async Task OnFilesChanged(IReadOnlyList<IBrowserFile> files)
     {
+        var maxSizeMb = MaxFileSize / (1024.0 * 1024);
+        foreach (var f in files)
+        {
+            if (f.Size > MaxFileSize)
+            {
+                Notification.ShowError(L["MultimediaUpload.FileTooLarge", maxSizeMb]);
+                return;
+            }
+        }
+
         try
         {
             if (EnableReorder)
             {
                 foreach (var f in files)
                 {
-                    var preview = await BuildPreview(f);
+                    var (preview, stream) = await BuildPreviewWithStream(f);
                     var item = new MediaUploadItem
                     {
                         PendingFile = f,
+                        PendingFileStream = stream,
                         PreviewSrc = preview,
                         Name = Path.GetFileNameWithoutExtension(f.Name),
                         MediaType = DetectMediaType(f.ContentType),
@@ -78,12 +89,10 @@ public partial class MultimediaUpload
         }
         catch (IOException)
         {
-            var maxSizeMb = MaxFileSize / (1024.0 * 1024);
             Notification.ShowError(L["MultimediaUpload.FileTooLarge", maxSizeMb]);
         }
         catch (InvalidOperationException)
         {
-            var maxSizeMb = MaxFileSize / (1024.0 * 1024);
             Notification.ShowError(L["MultimediaUpload.FileTooLarge", maxSizeMb]);
         }
     }
@@ -96,6 +105,23 @@ public partial class MultimediaUpload
         using var ms = new MemoryStream();
         await stream.CopyToAsync(ms);
         return $"data:{file.ContentType};base64,{Convert.ToBase64String(ms.ToArray())}";
+    }
+
+    private async Task<(string PreviewSrc, MemoryStream Stream)> BuildPreviewWithStream(IBrowserFile file)
+    {
+        using var stream = file.OpenReadStream(maxAllowedSize: MaxFileSize);
+        var ms = new MemoryStream();
+        await stream.CopyToAsync(ms);
+
+        var preview = string.Empty;
+        if (file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+        {
+            ms.Position = 0;
+            preview = $"data:{file.ContentType};base64,{Convert.ToBase64String(ms.ToArray())}";
+        }
+
+        ms.Position = 0;
+        return (preview, ms);
     }
 
     private async Task OnDropZoneChange(InputFileChangeEventArgs e)

@@ -19,13 +19,22 @@ public partial class ItemCategoryCreateDialog
 
     private readonly CreateItemCategoryRequest _model = new();
     private IBrowserFile? _pendingFile;
+    private MemoryStream? _pendingFileStream;
     private bool _loading;
 
-    private void OnFileSelected(IBrowserFile file) => _pendingFile = file;
+    private async Task OnFileSelected(IBrowserFile file)
+    {
+        _pendingFile = file;
+        _pendingFileStream = new MemoryStream();
+        using var stream = file.OpenReadStream(maxAllowedSize: 5L * 1024 * 1024);
+        await stream.CopyToAsync(_pendingFileStream);
+        _pendingFileStream.Position = 0;
+    }
 
     private void OnFileCleared()
     {
         _pendingFile = null;
+        _pendingFileStream = null;
         _model.ImageUrl = null;
     }
 
@@ -34,10 +43,9 @@ public partial class ItemCategoryCreateDialog
         _loading = true;
         try
         {
-            if (_pendingFile is not null)
+            if (_pendingFileStream is not null)
             {
-                using var stream = _pendingFile.OpenReadStream(maxAllowedSize: 5L * 1024 * 1024);
-                var imageResult = await ItemCategoryService.SaveImageAsync(stream, _pendingFile.Name);
+                var imageResult = await ItemCategoryService.SaveImageAsync(_pendingFileStream, _pendingFile!.Name);
                 if (!imageResult.Success)
                 {
                     Notification.ShowError(imageResult.Message ?? L["Errors.GenericError"]);

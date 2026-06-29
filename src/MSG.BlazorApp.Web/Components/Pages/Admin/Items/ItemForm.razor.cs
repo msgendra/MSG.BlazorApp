@@ -109,10 +109,9 @@ public partial class ItemForm
     {
         // Upload all pending files first; abort on first failure
         var uploadedMedia = new List<(MediaUploadItem item, string fileUrl)>();
-        foreach (var media in _mediaItems.Where(m => m.PendingFile is not null))
+        foreach (var media in _mediaItems.Where(m => m.PendingFileStream is not null))
         {
-            using var stream = media.PendingFile!.OpenReadStream(maxAllowedSize: 50L * 1024 * 1024);
-            var uploadResult = await MultimediaService.SaveFileAsync(stream, media.PendingFile.Name);
+            var uploadResult = await MultimediaService.SaveFileAsync(media.PendingFileStream!, media.PendingFile!.Name);
             if (!uploadResult.Success)
             {
                 Notification.ShowError(uploadResult.Message ?? L["Errors.GenericError"]);
@@ -177,10 +176,9 @@ public partial class ItemForm
         }
 
         // Upload and add new pending files
-        foreach (var media in _mediaItems.Where(m => !m.IsMarkedForDeletion && m.PendingFile is not null))
+        foreach (var media in _mediaItems.Where(m => !m.IsMarkedForDeletion && m.PendingFileStream is not null))
         {
-            using var stream = media.PendingFile!.OpenReadStream(maxAllowedSize: 50L * 1024 * 1024);
-            var uploadResult = await MultimediaService.SaveFileAsync(stream, media.PendingFile.Name);
+            var uploadResult = await MultimediaService.SaveFileAsync(media.PendingFileStream!, media.PendingFile!.Name);
             if (!uploadResult.Success)
             {
                 Notification.ShowError(uploadResult.Message ?? L["Errors.GenericError"]);

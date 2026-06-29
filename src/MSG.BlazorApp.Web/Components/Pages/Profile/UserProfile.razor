@@ -21,7 +21,7 @@ else
             <MudItem xs="12" sm="3" Class="d-flex justify-center">
                 <AvatarUpload AvatarUrl="@_profile.Avatar"
                               UserInitials="@(_profile.FullName.Length > 0 ? _profile.FullName[..1].ToUpper() : "?")"
-                              FileSelected="OnAvatarFileSelected" />
+                              FileSelected="OnAvatarFileReceived" />
             </MudItem>
             <MudItem xs="12" sm="9">
                 <MudText Typo="Typo.h5">@_profile.FullName</MudText>

@@ -5,6 +5,7 @@ using Microsoft.JSInterop;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Users;
+using MSG.BlazorApp.Web.Components.Shared;
 using MSG.BlazorApp.Web.Services;
 
 namespace MSG.BlazorApp.Web.Components.Pages.Profile;
@@ -24,7 +25,9 @@ public partial class UserProfile
     private bool _savingProfile;
     private bool _savingPassword;
     private bool _savingSettings;
-    private IBrowserFile? _pendingAvatar;
+    private MemoryStream? _pendingAvatarStream;
+    private string? _pendingAvatarFileName;
+    private string? _pendingAvatarContentType;
 
     private readonly UpdateProfileRequest _profileModel = new();
     private readonly ChangePasswordRequest _passwordModel = new();
@@ -75,7 +78,12 @@ public partial class UserProfile
         }
     }
 
-    private void OnAvatarFileSelected(IBrowserFile file) => _pendingAvatar = file;
+    private void OnAvatarFileReceived(AvatarFileData fileData)
+    {
+        _pendingAvatarStream = new MemoryStream(fileData.Data);
+        _pendingAvatarFileName = fileData.FileName;
+        _pendingAvatarContentType = fileData.ContentType;
+    }
 
     private async Task HandleUpdateProfile()
     {
@@ -84,11 +92,10 @@ public partial class UserProfile
         {
             var userId = CurrentUser.UserId!;
 
-            if (_pendingAvatar is not null)
+            if (_pendingAvatarStream is not null)
             {
-                using var stream = _pendingAvatar.OpenReadStream(maxAllowedSize: 2L * 1024 * 1024);
                 var avatarResult = await ProfileService.UpdateAvatarAsync(
-                    userId, stream, _pendingAvatar.Name, _pendingAvatar.ContentType);
+                    userId, _pendingAvatarStream, _pendingAvatarFileName ?? "avatar", _pendingAvatarContentType ?? "image/*");
 
                 if (!avatarResult.Success)
                 {
@@ -96,7 +103,9 @@ public partial class UserProfile
                     return;
                 }
 
-                _pendingAvatar = null;
+                _pendingAvatarStream = null;
+                _pendingAvatarFileName = null;
+                _pendingAvatarContentType = null;
                 SessionState.ApplyAvatar(avatarResult.Data);
             }
 
