@@ -37,6 +37,9 @@ try
         app.MapOpenApi();
     }
 
+    app.UseAuthentication();
+    app.UseAuthorization();
+
     app.MapControllers();
 
     app.UseSerilogRequestLogging(options =>
