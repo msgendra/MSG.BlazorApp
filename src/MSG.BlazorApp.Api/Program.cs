@@ -1,6 +1,7 @@
 using MSG.BlazorApp.Api.Extensions;
 using MSG.BlazorApp.Application.Extensions;
 using MSG.BlazorApp.Infrastructure.Extensions;
+using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Events;
 
@@ -35,6 +36,7 @@ try
     if (app.Environment.IsDevelopment())
     {
         app.MapOpenApi();
+        app.MapScalarApiReference();
     }
 
     app.UseAuthentication();
