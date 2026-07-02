@@ -21,6 +21,7 @@ try
                      .Enrich.FromLogContext());
 
     builder.Services.AddApplicationServices();
+    builder.Services.AddLocalization();
     builder.Services.AddInfrastructureServices(builder.Configuration);
     builder.Services.AddApiServices(builder.Configuration);
 
