@@ -32,6 +32,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\MSG.BlazorApp.Api\MSG.BlazorApp.Api.csproj" />
     <ProjectReference Include="..\..\src\MSG.BlazorApp.Application\MSG.BlazorApp.Application.csproj" />
     <ProjectReference Include="..\..\src\MSG.BlazorApp.Infrastructure\MSG.BlazorApp.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\MSG.BlazorApp.Domain\MSG.BlazorApp.Domain.csproj" />

@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/MSG.BlazorApp.Api/MSG.BlazorApp.Api.csproj" />
     <Project Path="src/MSG.BlazorApp.Application/MSG.BlazorApp.Application.csproj" />
     <Project Path="src/MSG.BlazorApp.Contracts/MSG.BlazorApp.Contracts.csproj" />
     <Project Path="src/MSG.BlazorApp.Domain/MSG.BlazorApp.Domain.csproj" />
