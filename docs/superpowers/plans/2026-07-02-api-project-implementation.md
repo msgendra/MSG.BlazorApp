@@ -245,7 +245,7 @@ Edit `MSG.BlazorApp.slnx` directly — add the new `<Project>` line as the first
 Then set up User Secrets:
 ```powershell
 dotnet user-secrets init --project "G:\Development\Personal\Projects\MSG.BlazorApp\src\MSG.BlazorApp.Api\MSG.BlazorApp.Api.csproj"
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=MsgBlazorDb;Username=postgres;Password=yourpassword" --project "G:\Development\Personal\Projects\MSG.BlazorApp\src\MSG.BlazorApp.Api\MSG.BlazorApp.Api.csproj"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=MsgBlazorDb;Username=postgres;Password=<your-local-postgres-password>" --project "G:\Development\Personal\Projects\MSG.BlazorApp\src\MSG.BlazorApp.Api\MSG.BlazorApp.Api.csproj"
 ```
 (Use whatever the real local Postgres password is — same value already used for `Web`'s local dev database.)
 
