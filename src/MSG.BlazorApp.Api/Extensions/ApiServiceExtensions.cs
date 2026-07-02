@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using MSG.BlazorApp.Api.OpenApi;
 using MSG.BlazorApp.Api.Services;
 using MSG.BlazorApp.Api.Settings;
 
@@ -43,7 +44,11 @@ public static class ApiServiceExtensions
 
         services.AddAuthorization();
         services.AddControllers();
-        services.AddOpenApi();
+        services.AddOpenApi(options =>
+        {
+            options.AddDocumentTransformer<BearerSecuritySchemeDocumentTransformer>();
+            options.AddOperationTransformer<BearerSecurityOperationTransformer>();
+        });
 
         return services;
     }
