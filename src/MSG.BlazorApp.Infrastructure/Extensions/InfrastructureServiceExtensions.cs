@@ -1,5 +1,6 @@
 using Hangfire;
 using Hangfire.PostgreSql;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -7,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Authorization;
 using MSG.BlazorApp.Infrastructure.Email;
 using MSG.BlazorApp.Infrastructure.Persistence;
 using MSG.BlazorApp.Infrastructure.Services;
@@ -121,6 +123,9 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<ICityService, CityService>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<SeedDataService>();
+
+        services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+        services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
         return services;
     }

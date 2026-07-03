@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 
-namespace MSG.BlazorApp.Web.Authorization;
+namespace MSG.BlazorApp.Infrastructure.Authorization;
 
 public class PermissionPolicyProvider : IAuthorizationPolicyProvider
 {

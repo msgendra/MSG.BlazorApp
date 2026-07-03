@@ -2,7 +2,7 @@ using System.Security.Claims;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using MSG.BlazorApp.Contracts.Permissions;
-using MSG.BlazorApp.Web.Authorization;
+using MSG.BlazorApp.Infrastructure.Authorization;
 
 namespace MSG.BlazorApp.Tests.Authorization;
 
