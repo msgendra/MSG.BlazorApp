@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using MSG.BlazorApp.Api.OpenApi;
 using MSG.BlazorApp.Api.Services;
 using MSG.BlazorApp.Api.Settings;
+using SharpGrip.FluentValidation.AutoValidation.Mvc.Extensions;
 
 namespace MSG.BlazorApp.Api.Extensions;
 
@@ -44,6 +45,7 @@ public static class ApiServiceExtensions
 
         services.AddAuthorization();
         services.AddControllers();
+        services.AddFluentValidationAutoValidation();
         services.AddOpenApi(options =>
         {
             options.AddDocumentTransformer<BearerSecuritySchemeDocumentTransformer>();
