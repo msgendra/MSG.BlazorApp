@@ -17,7 +17,8 @@ public class JwtTokenService : IJwtTokenService
         _settings = settings.Value;
     }
 
-    public (string AccessToken, DateTime ExpiresAtUtc) GenerateToken(ApplicationUser user, IEnumerable<string> roles)
+    public (string AccessToken, DateTime ExpiresAtUtc) GenerateToken(
+        ApplicationUser user, IEnumerable<string> roles, IEnumerable<string> permissions)
     {
         var expiresAtUtc = DateTime.UtcNow.AddMinutes(_settings.AccessTokenExpiryMinutes);
 
@@ -32,6 +33,7 @@ public class JwtTokenService : IJwtTokenService
             claims.Add(new Claim(ClaimTypes.Email, user.Email));
 
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
+        claims.AddRange(permissions.Select(p => new Claim("Permission", p)));
 
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.SigningKey));
         var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);

@@ -14,15 +14,18 @@ public class AuthController : ControllerBase
     private readonly IAuthService _authService;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IJwtTokenService _tokenService;
+    private readonly IPermissionService _permissionService;
 
     public AuthController(
         IAuthService authService,
         UserManager<ApplicationUser> userManager,
-        IJwtTokenService tokenService)
+        IJwtTokenService tokenService,
+        IPermissionService permissionService)
     {
         _authService = authService;
         _userManager = userManager;
         _tokenService = tokenService;
+        _permissionService = permissionService;
     }
 
     [HttpPost("login")]
@@ -37,7 +40,8 @@ public class AuthController : ControllerBase
             return Unauthorized(new { message = "Invalid email or password." });
 
         var roles = await _userManager.GetRolesAsync(user);
-        var (accessToken, expiresAtUtc) = _tokenService.GenerateToken(user, roles);
+        var permissions = await _permissionService.GetPermissionClaimValuesAsync(roles);
+        var (accessToken, expiresAtUtc) = _tokenService.GenerateToken(user, roles, permissions);
 
         return Ok(new LoginResponse(accessToken, expiresAtUtc));
     }

@@ -80,7 +80,7 @@ public class MeEndpointTests : IAsyncLifetime
             AccessTokenExpiryMinutes = 60
         }));
         var user = new ApplicationUser { Id = "user-1", Email = "x@x.com" };
-        var (accessToken, _) = tokenService.GenerateToken(user, new[] { "Admin" });
+        var (accessToken, _) = tokenService.GenerateToken(user, new[] { "Admin" }, Array.Empty<string>());
 
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
