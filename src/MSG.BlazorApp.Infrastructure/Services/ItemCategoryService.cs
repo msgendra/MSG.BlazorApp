@@ -87,25 +87,26 @@ public class ItemCategoryService : IItemCategoryService
         catch (Exception ex) { return ServiceResult<ItemCategoryDto>.Fail(ex.Message); }
     }
 
-    public async Task<ServiceResult> CreateAsync(CreateItemCategoryRequest request, CancellationToken ct = default)
+    public async Task<ServiceResult<ItemCategoryDto>> CreateAsync(CreateItemCategoryRequest request, CancellationToken ct = default)
     {
         if (!_currentUser.HasPermission(AppFeatures.Permission(AppFeatures.ItemCategories, AppFeatures.Actions.Add)))
-            return ServiceResult.Fail("Access denied.");
+            return ServiceResult<ItemCategoryDto>.Fail("Access denied.");
 
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
         try
         {
-            db.ItemCategories.Add(new ItemCategory
+            var entity = new ItemCategory
             {
                 Name = request.Name,
                 Description = request.Description,
                 ImageUrl = request.ImageUrl
-            });
+            };
+            db.ItemCategories.Add(entity);
             await db.SaveChangesAsync(ct);
-            return ServiceResult.Ok();
+            return ServiceResult<ItemCategoryDto>.Ok(MapToDto(entity));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceResult<ItemCategoryDto>.Fail(ex.Message); }
     }
 
     public async Task<ServiceResult> UpdateAsync(UpdateItemCategoryRequest request, CancellationToken ct = default)

@@ -120,6 +120,20 @@ public class ItemCategoryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task CreateAsync_ReturnsCreatedDtoWithId()
+    {
+        var request = new CreateItemCategoryRequest { Name = "Electronics", Description = "Gadgets" };
+
+        var result = await _sut.CreateAsync(request);
+
+        result.Success.Should().BeTrue();
+        result.Data.Should().NotBeNull();
+        result.Data!.Id.Should().BePositive();
+        result.Data.Name.Should().Be("Electronics");
+        result.Data.Description.Should().Be("Gadgets");
+    }
+
+    [Fact]
     public async Task UpdateAsync_MutatesEntity()
     {
         var cat = new ItemCategory { Name = "Old Name" };
