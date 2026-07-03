@@ -173,4 +173,45 @@ public class PermissionServiceTests : IDisposable
 
         result.Success.Should().BeFalse();
     }
+
+    // ── GetPermissionClaimValuesAsync ────────────────────────────────────────
+
+    [Fact]
+    public async Task GetPermissionClaimValuesAsync_ReturnsEveryPermission_WhenAdminRole()
+    {
+        var result = await _sut.GetPermissionClaimValuesAsync(new List<string> { "Admin" });
+
+        result.Should().HaveCount(AppFeatures.All.Count * AppFeatures.Actions.All.Count);
+        result.Should().Contain(AppFeatures.Permission(AppFeatures.ItemCategories, AppFeatures.Actions.Delete));
+    }
+
+    [Fact]
+    public async Task GetPermissionClaimValuesAsync_ReturnsGrantedPermissionsOnly_ForNonAdminRole()
+    {
+        var role = await SeedRoleAsync("Manager");
+        _db.FeaturePermissions.Add(new FeaturePermission
+        {
+            RoleId = role.Id, Feature = AppFeatures.ItemCategories,
+            CanView = true, CanAdd = true, CanEdit = false, CanDelete = false
+        });
+        await _db.SaveChangesAsync();
+
+        var result = await _sut.GetPermissionClaimValuesAsync(new List<string> { "Manager" });
+
+        result.Should().BeEquivalentTo(new[]
+        {
+            AppFeatures.Permission(AppFeatures.ItemCategories, AppFeatures.Actions.View),
+            AppFeatures.Permission(AppFeatures.ItemCategories, AppFeatures.Actions.Add)
+        });
+    }
+
+    [Fact]
+    public async Task GetPermissionClaimValuesAsync_ReturnsEmpty_WhenRoleHasNoPermissions()
+    {
+        var role = await SeedRoleAsync("User");
+
+        var result = await _sut.GetPermissionClaimValuesAsync(new List<string> { "User" });
+
+        result.Should().BeEmpty();
+    }
 }

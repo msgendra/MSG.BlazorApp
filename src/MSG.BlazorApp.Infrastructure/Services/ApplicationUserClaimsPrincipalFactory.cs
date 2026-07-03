@@ -1,28 +1,26 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
-using MSG.BlazorApp.Contracts.Permissions;
 using MSG.BlazorApp.Contracts.Users;
 using MSG.BlazorApp.Domain.Entities;
-using MSG.BlazorApp.Infrastructure.Persistence;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
 
 public class ApplicationUserClaimsPrincipalFactory
     : UserClaimsPrincipalFactory<ApplicationUser, ApplicationRole>
 {
-    private readonly IDbContextFactory<AppDbContext> _dbFactory;
+    private readonly IPermissionService _permissionService;
 
     public ApplicationUserClaimsPrincipalFactory(
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
         IOptions<IdentityOptions> optionsAccessor,
-        IDbContextFactory<AppDbContext> dbFactory)
+        IPermissionService permissionService)
         : base(userManager, roleManager, optionsAccessor)
     {
-        _dbFactory = dbFactory;
+        _permissionService = permissionService;
     }
 
     protected override async Task<ClaimsIdentity> GenerateClaimsAsync(ApplicationUser user)
@@ -39,40 +37,10 @@ public class ApplicationUserClaimsPrincipalFactory
         identity.AddClaim(new Claim(AppClaimTypes.UserSettings, UserSettingsSerializer.Serialize(settings)));
 
         var roleNames = await UserManager.GetRolesAsync(user);
+        var permissions = await _permissionService.GetPermissionClaimValuesAsync(roleNames);
 
-        if (roleNames.Any(r => r.Equals("Admin", StringComparison.OrdinalIgnoreCase)))
-        {
-            foreach (var (_, features) in AppFeatures.Groups)
-                foreach (var feature in features)
-                    foreach (var action in AppFeatures.Actions.All)
-                        identity.AddClaim(new Claim("Permission", AppFeatures.Permission(feature, action)));
-        }
-        else
-        {
-            await using var db = await _dbFactory.CreateDbContextAsync();
-
-            var roleIds = await RoleManager.Roles
-                .Where(r => roleNames.Contains(r.Name!))
-                .Select(r => r.Id)
-                .ToListAsync();
-
-            var permissions = await db.FeaturePermissions
-                .AsNoTracking()
-                .Where(fp => roleIds.Contains(fp.RoleId))
-                .ToListAsync();
-
-            var granted = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var fp in permissions)
-            {
-                if (fp.CanView)   granted.Add(AppFeatures.Permission(fp.Feature, AppFeatures.Actions.View));
-                if (fp.CanAdd)    granted.Add(AppFeatures.Permission(fp.Feature, AppFeatures.Actions.Add));
-                if (fp.CanEdit)   granted.Add(AppFeatures.Permission(fp.Feature, AppFeatures.Actions.Edit));
-                if (fp.CanDelete) granted.Add(AppFeatures.Permission(fp.Feature, AppFeatures.Actions.Delete));
-            }
-
-            foreach (var p in granted)
-                identity.AddClaim(new Claim("Permission", p));
-        }
+        foreach (var p in permissions)
+            identity.AddClaim(new Claim("Permission", p));
 
         return identity;
     }

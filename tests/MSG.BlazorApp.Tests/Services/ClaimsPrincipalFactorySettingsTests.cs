@@ -1,14 +1,12 @@
 using System.Security.Claims;
 using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Users;
 using MSG.BlazorApp.Domain.Entities;
-using MSG.BlazorApp.Infrastructure.Persistence;
 using MSG.BlazorApp.Infrastructure.Services;
 using MSG.BlazorApp.Tests.Helpers;
 
@@ -19,7 +17,6 @@ public class ClaimsPrincipalFactorySettingsTests
     private readonly Mock<UserManager<ApplicationUser>> _userManager;
     private readonly Mock<RoleManager<ApplicationRole>> _roleManager;
     private readonly ApplicationUserClaimsPrincipalFactory _sut;
-    private readonly AppDbContext _db;
 
     public ClaimsPrincipalFactorySettingsTests()
     {
@@ -36,25 +33,16 @@ public class ClaimsPrincipalFactorySettingsTests
         _userManager.Setup(m => m.GetRolesAsync(It.IsAny<ApplicationUser>()))
             .ReturnsAsync([]);
 
-        var currentUser = new Mock<ICurrentUserService>();
-        currentUser.Setup(s => s.UserId).Returns("test-user-id");
-
-        var dbOptions = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-
-        _db = new AppDbContext(dbOptions, currentUser.Object);
-
-        // RoleManager.Roles must point at the in-memory DB so ToListAsync works.
-        _roleManager.Setup(m => m.Roles).Returns(_db.Roles);
-
-        var dbFactory = new TestDbContextFactory(dbOptions, currentUser.Object);
+        var permissionService = new Mock<IPermissionService>();
+        permissionService
+            .Setup(p => p.GetPermissionClaimValuesAsync(It.IsAny<IList<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyList<string>)[]);
 
         _sut = new ApplicationUserClaimsPrincipalFactory(
             _userManager.Object,
             _roleManager.Object,
             Options.Create(new IdentityOptions()),
-            dbFactory);
+            permissionService.Object);
     }
 
     [Fact]
@@ -118,14 +106,5 @@ public class ClaimsPrincipalFactorySettingsTests
         settings.Theme.Should().Be(ThemePreference.Indigo);
         settings.SnackbarPosition.Should().Be(SnackbarPosition.TopRight);
         settings.IsDarkMode.Should().BeFalse();
-    }
-
-    private sealed class TestDbContextFactory(
-        DbContextOptions<AppDbContext> options,
-        ICurrentUserService currentUser) : IDbContextFactory<AppDbContext>
-    {
-        public AppDbContext CreateDbContext() => new(options, currentUser);
-        public Task<AppDbContext> CreateDbContextAsync(CancellationToken ct = default)
-            => Task.FromResult(CreateDbContext());
     }
 }

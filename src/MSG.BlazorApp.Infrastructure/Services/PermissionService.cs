@@ -86,4 +86,39 @@ public class PermissionService : IPermissionService
         catch (OperationCanceledException) { throw; }
         catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
     }
+
+    public async Task<IReadOnlyList<string>> GetPermissionClaimValuesAsync(
+        IList<string> roleNames, CancellationToken ct = default)
+    {
+        if (roleNames.Any(r => r.Equals("Admin", StringComparison.OrdinalIgnoreCase)))
+        {
+            return AppFeatures.All
+                .SelectMany(feature => AppFeatures.Actions.All
+                    .Select(action => AppFeatures.Permission(feature, action)))
+                .ToList();
+        }
+
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+        var roleIds = await db.Roles
+            .Where(r => roleNames.Contains(r.Name!))
+            .Select(r => r.Id)
+            .ToListAsync(ct);
+
+        var permissions = await db.FeaturePermissions
+            .AsNoTracking()
+            .Where(fp => roleIds.Contains(fp.RoleId))
+            .ToListAsync(ct);
+
+        var granted = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var fp in permissions)
+        {
+            if (fp.CanView)   granted.Add(AppFeatures.Permission(fp.Feature, AppFeatures.Actions.View));
+            if (fp.CanAdd)    granted.Add(AppFeatures.Permission(fp.Feature, AppFeatures.Actions.Add));
+            if (fp.CanEdit)   granted.Add(AppFeatures.Permission(fp.Feature, AppFeatures.Actions.Edit));
+            if (fp.CanDelete) granted.Add(AppFeatures.Permission(fp.Feature, AppFeatures.Actions.Delete));
+        }
+
+        return granted.ToList();
+    }
 }
