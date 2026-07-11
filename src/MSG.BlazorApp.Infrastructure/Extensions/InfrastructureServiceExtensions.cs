@@ -3,6 +3,7 @@ using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -78,6 +79,16 @@ public static class InfrastructureServiceExtensions
             options.Queues = configuration.GetSection("Hangfire:Queues").Get<string[]>()
                 ?? new[] { "critical", "default", "low" };
             options.WorkerCount = configuration.GetValue("Hangfire:WorkerCount", Environment.ProcessorCount * 2);
+        });
+
+        services.AddHttpClient();
+        services.AddHybridCache(options =>
+        {
+            options.DefaultEntryOptions = new HybridCacheEntryOptions
+            {
+                Expiration = TimeSpan.FromDays(30),
+                LocalCacheExpiration = TimeSpan.FromDays(30)
+            };
         });
 
         // Email settings
