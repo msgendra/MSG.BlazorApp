@@ -1,42 +1,57 @@
 using System.Net;
+using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 using Moq;
+using Moq.Protected;
+using MSG.BlazorApp.Contracts.Parameters;
 using MSG.BlazorApp.Infrastructure.Email;
-using MSG.BlazorApp.Infrastructure.Settings;
-using SendGrid;
-using SendGrid.Helpers.Mail;
 
 namespace MSG.BlazorApp.Tests.Email;
 
 public class SendGridEmailProviderTests
 {
-    private readonly Mock<ISendGridClient> _client = new();
-    private readonly SendGridEmailProvider _sut;
-
-    public SendGridEmailProviderTests()
+    private static (SendGridEmailProvider sut, Mock<HttpMessageHandler> handler) CreateSut(HttpStatusCode statusCode)
     {
-        var emailSettings = Options.Create(new EmailSettings
-        {
-            FromAddress = "noreply@test.com",
-            FromName = "Test App",
-        });
-        _sut = new SendGridEmailProvider(_client.Object, emailSettings, NullLogger<SendGridEmailProvider>.Instance);
+        var handler = new Mock<HttpMessageHandler>();
+        handler.Protected()
+            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .ReturnsAsync(new HttpResponseMessage(statusCode) { Content = new StringContent(string.Empty) });
+
+        var httpClient = new HttpClient(handler.Object);
+        var factory = new Mock<IHttpClientFactory>();
+        factory.Setup(f => f.CreateClient("SendGrid")).Returns(httpClient);
+
+        var sut = new SendGridEmailProvider(factory.Object, NullLogger<SendGridEmailProvider>.Instance);
+        return (sut, handler);
+    }
+
+    private static EmailSettingsDto Settings() => new()
+    {
+        FromAddress = "noreply@test.com",
+        FromName = "Test App",
+        SendGrid = new SendGridSettingsDto { ApiKey = "test-key" }
+    };
+
+    [Fact]
+    public async Task SendAsync_SendsMessageViaHttpClient()
+    {
+        var (sut, handler) = CreateSut(HttpStatusCode.Accepted);
+
+        await sut.SendAsync(Settings(), "to@test.com", "Test Subject", "<p>Hello</p>");
+
+        handler.Protected().Verify(
+            "SendAsync", Times.Once(),
+            ItExpr.Is<HttpRequestMessage>(r => r.RequestUri!.ToString().Contains("mail/send")),
+            ItExpr.IsAny<CancellationToken>());
     }
 
     [Fact]
-    public async Task SendAsync_SendsMessageViaClient()
+    public async Task SendAsync_ThrowsOnErrorStatusCode()
     {
-        _client
-            .Setup(c => c.SendEmailAsync(It.IsAny<SendGridMessage>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Response(HttpStatusCode.Accepted, null, null));
+        var (sut, _) = CreateSut(HttpStatusCode.BadRequest);
 
-        await _sut.SendAsync("to@test.com", "Test Subject", "<p>Hello</p>");
+        var act = async () => await sut.SendAsync(Settings(), "to@test.com", "Test Subject", "<p>Hello</p>");
 
-        _client.Verify(c => c.SendEmailAsync(
-            It.Is<SendGridMessage>(m =>
-                m.From.Email == "noreply@test.com" &&
-                m.Subject == "Test Subject"),
-            It.IsAny<CancellationToken>()), Times.Once);
+        await act.Should().ThrowAsync<InvalidOperationException>();
     }
 }
