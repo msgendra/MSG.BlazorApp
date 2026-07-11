@@ -1,0 +1,94 @@
+@* src/MSG.BlazorApp.Web/Components/Pages/Admin/Parameters/Parameters.razor *@
+@page "/admin/parameters"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Roles = "Admin")]
+
+<AppPageTitle Title="@L["Parameters.Title"]" />
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["Parameters.Title"]</MudText>
+
+@if (_loadError)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@L["Msg.ParametersLoadFailed"]</MudAlert>
+}
+else if (!_loaded)
+{
+    <MudProgressCircular Indeterminate="true" />
+}
+else
+{
+    <EditForm Model="_model" OnValidSubmit="HandleSave">
+        <FluentValidationValidator />
+
+        <MudCard Class="mb-4">
+            <MudCardContent>
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Parameters.EmailSettingsSection"]</MudText>
+                <MudGrid>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.FromAddress"
+                                      Label="@L["Parameters.FromAddress"]" Variant="Variant.Outlined"
+                                      For="@(() => _model.FromAddress)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.FromName"
+                                      Label="@L["Parameters.FromName"]" Variant="Variant.Outlined"
+                                      For="@(() => _model.FromName)" />
+                    </MudItem>
+                </MudGrid>
+            </MudCardContent>
+        </MudCard>
+
+        <MudCard Class="mb-4">
+            <MudCardContent>
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Parameters.SmtpSection"]</MudText>
+                <MudGrid>
+                    <MudItem xs="12" sm="8">
+                        <MudTextField @bind-Value="_model.Smtp.Host"
+                                      Label="@L["Parameters.SmtpHost"]" Variant="Variant.Outlined"
+                                      For="@(() => _model.Smtp.Host)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <MudNumericField @bind-Value="_model.Smtp.Port" T="int"
+                                         Label="@L["Parameters.SmtpPort"]" Variant="Variant.Outlined"
+                                         For="@(() => _model.Smtp.Port)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.Smtp.Username"
+                                      Label="@L["Parameters.SmtpUsername"]" Variant="Variant.Outlined"
+                                      For="@(() => _model.Smtp.Username)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.Smtp.Password"
+                                      Label="@L["Parameters.SmtpPassword"]" InputType="InputType.Password"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _model.Smtp.Password)" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudSwitch @bind-Value="_model.Smtp.UseSsl"
+                                   Label="@L["Parameters.SmtpUseSsl"]" Color="Color.Primary" />
+                    </MudItem>
+                </MudGrid>
+            </MudCardContent>
+        </MudCard>
+
+        <MudCard Class="mb-4">
+            <MudCardContent>
+                <MudText Typo="Typo.h6" Class="mb-2">@L["Parameters.SendGridSection"]</MudText>
+                <MudGrid>
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="_model.SendGrid.ApiKey"
+                                      Label="@L["Parameters.SendGridApiKey"]" InputType="InputType.Password"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _model.SendGrid.ApiKey)" />
+                    </MudItem>
+                </MudGrid>
+            </MudCardContent>
+        </MudCard>
+
+        <MudButton ButtonType="ButtonType.Submit"
+                   Variant="Variant.Filled" Color="Color.Primary"
+                   Disabled="_saving">
+            @(_saving ? L["Common.Saving"] : L["Common.SaveChanges"])
+        </MudButton>
+    </EditForm>
+}

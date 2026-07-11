@@ -1245,4 +1245,52 @@
   <data name="Validation.CityNameAlreadyExists" xml:space="preserve">
     <value>A city with this name already exists in the selected province.</value>
   </data>
+  <data name="Nav.Parameters" xml:space="preserve">
+    <value>Parameters</value>
+  </data>
+  <data name="Parameters.Title" xml:space="preserve">
+    <value>System Parameters</value>
+  </data>
+  <data name="Parameters.EmailSettingsSection" xml:space="preserve">
+    <value>Email Settings</value>
+  </data>
+  <data name="Parameters.FromAddress" xml:space="preserve">
+    <value>From address</value>
+  </data>
+  <data name="Parameters.FromName" xml:space="preserve">
+    <value>From name</value>
+  </data>
+  <data name="Parameters.SmtpSection" xml:space="preserve">
+    <value>SMTP</value>
+  </data>
+  <data name="Parameters.SmtpHost" xml:space="preserve">
+    <value>Host</value>
+  </data>
+  <data name="Parameters.SmtpPort" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="Parameters.SmtpUseSsl" xml:space="preserve">
+    <value>Use SSL</value>
+  </data>
+  <data name="Parameters.SmtpUsername" xml:space="preserve">
+    <value>Username</value>
+  </data>
+  <data name="Parameters.SmtpPassword" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Parameters.SendGridSection" xml:space="preserve">
+    <value>SendGrid</value>
+  </data>
+  <data name="Parameters.SendGridApiKey" xml:space="preserve">
+    <value>API Key</value>
+  </data>
+  <data name="Msg.ParametersSaved" xml:space="preserve">
+    <value>Parameters saved successfully.</value>
+  </data>
+  <data name="Msg.ParametersSaveFailed" xml:space="preserve">
+    <value>Failed to save parameters.</value>
+  </data>
+  <data name="Msg.ParametersLoadFailed" xml:space="preserve">
+    <value>Failed to load parameters.</value>
+  </data>
 </root>
