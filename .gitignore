@@ -543,3 +543,6 @@ src/MSG.BlazorApp.Web/wwwroot/uploads/avatars/*
 # Item category image uploads
 src/MSG.BlazorApp.Web/wwwroot/uploads/ItemCategories/*
 !src/MSG.BlazorApp.Web/wwwroot/uploads/ItemCategories/.gitkeep
+
+# Data Protection key ring (cryptographic key material, must never be committed)
+src/MSG.BlazorApp.Web/App_Data/DataProtection-Keys/

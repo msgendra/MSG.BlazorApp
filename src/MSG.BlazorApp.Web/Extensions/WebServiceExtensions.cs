@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using MudBlazor;
 using MudBlazor.Services;
 using MSG.BlazorApp.Web.Configuration;
@@ -21,6 +22,11 @@ public static class WebServiceExtensions
         builder.Services.AddCascadingAuthenticationState();
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddLocalization();
+
+        builder.Services.AddDataProtection()
+            .SetApplicationName("MSG.BlazorApp")
+            .PersistKeysToFileSystem(new DirectoryInfo(
+                Path.Combine(builder.Environment.ContentRootPath, "App_Data", "DataProtection-Keys")));
 
         var snackbar = builder.Configuration.GetSection("MudBlazor:Snackbar");
         builder.Services.AddMudServices(config =>
