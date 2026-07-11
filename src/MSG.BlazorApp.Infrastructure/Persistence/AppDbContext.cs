@@ -31,6 +31,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Country> Countries => Set<Country>();
     public DbSet<Province> Provinces => Set<Province>();
     public DbSet<City> Cities => Set<City>();
+    public DbSet<Parameter> Parameters => Set<Parameter>();
 
     private static readonly HashSet<Type> _skippedEntityTypes =
     [
@@ -205,6 +206,14 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
                 .HasForeignKey(c => c.ProvinceId)
                 .OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(c => new { c.ProvinceId, c.Name }).IsUnique();
+        });
+
+        builder.Entity<Parameter>(e =>
+        {
+            e.ToTable("Parameters");
+            e.Property(p => p.GroupKey).HasMaxLength(100).IsRequired();
+            e.Property(p => p.JsonValue).HasColumnType("jsonb").IsRequired();
+            e.HasIndex(p => p.GroupKey).IsUnique();
         });
 
         foreach (var entityType in builder.Model.GetEntityTypes())
