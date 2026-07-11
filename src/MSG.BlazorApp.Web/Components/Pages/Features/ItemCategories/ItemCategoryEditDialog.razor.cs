@@ -7,20 +7,50 @@ using MSG.BlazorApp.Contracts.ItemCategories;
 using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Web.Services;
 
-namespace MSG.BlazorApp.Web.Components.Pages.Admin.ItemCategories;
+namespace MSG.BlazorApp.Web.Components.Pages.Features.ItemCategories;
 
-public partial class ItemCategoryCreateDialog
+public partial class ItemCategoryEditDialog
 {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public int CategoryId { get; set; }
 
     [Inject] private IItemCategoryService ItemCategoryService { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
     [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
 
-    private readonly CreateItemCategoryRequest _model = new();
+    private readonly UpdateItemCategoryRequest _model = new();
     private IBrowserFile? _pendingFile;
     private MemoryStream? _pendingFileStream;
-    private bool _loading;
+    private bool _loading = true;
+    private bool _loadError;
+    private bool _saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var result = await ItemCategoryService.GetByIdAsync(CategoryId);
+            if (result.Success && result.Data is not null)
+            {
+                _model.Id = result.Data.Id;
+                _model.Name = result.Data.Name;
+                _model.Description = result.Data.Description;
+                _model.ImageUrl = result.Data.ImageUrl;
+            }
+            else
+            {
+                _loadError = true;
+            }
+        }
+        catch
+        {
+            _loadError = true;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
 
     private async Task OnFileSelected(IBrowserFile file)
     {
@@ -38,9 +68,9 @@ public partial class ItemCategoryCreateDialog
         _model.ImageUrl = null;
     }
 
-    private async Task HandleCreate()
+    private async Task HandleUpdate()
     {
-        _loading = true;
+        _saving = true;
         try
         {
             if (_pendingFileStream is not null)
@@ -54,10 +84,10 @@ public partial class ItemCategoryCreateDialog
                 _model.ImageUrl = imageResult.Data;
             }
 
-            var result = await ItemCategoryService.CreateAsync(_model);
+            var result = await ItemCategoryService.UpdateAsync(_model);
             if (result.Success)
             {
-                Notification.ShowSuccess(L["Msg.CategoryCreated"]);
+                Notification.ShowSuccess(L["Msg.CategoryUpdated"]);
                 MudDialog.Close(DialogResult.Ok(true));
             }
             else
@@ -67,7 +97,7 @@ public partial class ItemCategoryCreateDialog
         }
         finally
         {
-            _loading = false;
+            _saving = false;
         }
     }
 

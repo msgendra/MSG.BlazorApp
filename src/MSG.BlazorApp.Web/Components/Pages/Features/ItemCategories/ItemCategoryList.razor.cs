@@ -7,7 +7,7 @@ using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Web.Components.Shared;
 using MSG.BlazorApp.Web.Services;
 
-namespace MSG.BlazorApp.Web.Components.Pages.Admin.ItemCategories;
+namespace MSG.BlazorApp.Web.Components.Pages.Features.ItemCategories;
 
 public partial class ItemCategoryList
 {

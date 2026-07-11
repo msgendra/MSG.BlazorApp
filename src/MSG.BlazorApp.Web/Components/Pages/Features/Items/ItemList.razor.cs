@@ -8,7 +8,7 @@ using MSG.BlazorApp.Web.Components.Shared;
 using MSG.BlazorApp.Web.Services;
 using MudBlazor;
 
-namespace MSG.BlazorApp.Web.Components.Pages.Admin.Items;
+namespace MSG.BlazorApp.Web.Components.Pages.Features.Items;
 
 public partial class ItemList
 {
