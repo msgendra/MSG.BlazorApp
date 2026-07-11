@@ -1,0 +1,118 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
+using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.Common;
+using MSG.BlazorApp.Contracts.Parameters;
+using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Persistence;
+
+namespace MSG.BlazorApp.Infrastructure.Services;
+
+public class ParameterService : IParameterService
+{
+    private const string EmailSettingsGroupKey = "EmailSettings";
+    private const string EmailSettingsCacheKey = "parameters:EmailSettings";
+
+    private readonly IDbContextFactory<AppDbContext> _dbFactory;
+    private readonly HybridCache _cache;
+    private readonly IDataProtector _protector;
+
+    public ParameterService(
+        IDbContextFactory<AppDbContext> dbFactory,
+        HybridCache cache,
+        IDataProtectionProvider dataProtectionProvider)
+    {
+        _dbFactory = dbFactory;
+        _cache = cache;
+        _protector = dataProtectionProvider.CreateProtector("MSG.BlazorApp.Parameters.EmailSettings");
+    }
+
+    public async Task<ServiceResult<EmailSettingsDto>> GetEmailSettingsAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var dto = await _cache.GetOrCreateAsync(
+                EmailSettingsCacheKey,
+                async token => await LoadAndDecryptAsync(token),
+                tags: ["parameters", EmailSettingsCacheKey],
+                cancellationToken: ct);
+
+            return ServiceResult<EmailSettingsDto>.Ok(dto);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { return ServiceResult<EmailSettingsDto>.Fail(ex.Message); }
+    }
+
+    public async Task<ServiceResult> UpdateEmailSettingsAsync(EmailSettingsDto dto, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        try
+        {
+            var encrypted = new EmailSettingsDto
+            {
+                FromAddress = dto.FromAddress,
+                FromName = dto.FromName,
+                Smtp = new SmtpSettingsDto
+                {
+                    Host = dto.Smtp.Host,
+                    Port = dto.Smtp.Port,
+                    UseSsl = dto.Smtp.UseSsl,
+                    Username = dto.Smtp.Username,
+                    Password = Protect(dto.Smtp.Password)
+                },
+                SendGrid = new SendGridSettingsDto { ApiKey = Protect(dto.SendGrid.ApiKey) }
+            };
+
+            var json = JsonSerializer.Serialize(encrypted);
+
+            var parameter = await db.Parameters.FirstOrDefaultAsync(p => p.GroupKey == EmailSettingsGroupKey, ct);
+            if (parameter is null)
+            {
+                parameter = new Parameter { GroupKey = EmailSettingsGroupKey, JsonValue = json };
+                db.Parameters.Add(parameter);
+            }
+            else
+            {
+                parameter.JsonValue = json;
+            }
+
+            await db.SaveChangesAsync(ct);
+            await _cache.RemoveByTagAsync(EmailSettingsCacheKey, ct);
+
+            return ServiceResult.Ok();
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+    }
+
+    private async Task<EmailSettingsDto> LoadAndDecryptAsync(CancellationToken ct)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        var parameter = await db.Parameters.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.GroupKey == EmailSettingsGroupKey, ct);
+
+        if (parameter is null) return new EmailSettingsDto();
+
+        var dto = JsonSerializer.Deserialize<EmailSettingsDto>(parameter.JsonValue) ?? new EmailSettingsDto();
+
+        return new EmailSettingsDto
+        {
+            FromAddress = dto.FromAddress,
+            FromName = dto.FromName,
+            Smtp = new SmtpSettingsDto
+            {
+                Host = dto.Smtp.Host,
+                Port = dto.Smtp.Port,
+                UseSsl = dto.Smtp.UseSsl,
+                Username = dto.Smtp.Username,
+                Password = Unprotect(dto.Smtp.Password)
+            },
+            SendGrid = new SendGridSettingsDto { ApiKey = Unprotect(dto.SendGrid.ApiKey) }
+        };
+    }
+
+    private string Protect(string value) => string.IsNullOrEmpty(value) ? value : _protector.Protect(value);
+    private string Unprotect(string value) => string.IsNullOrEmpty(value) ? value : _protector.Unprotect(value);
+}

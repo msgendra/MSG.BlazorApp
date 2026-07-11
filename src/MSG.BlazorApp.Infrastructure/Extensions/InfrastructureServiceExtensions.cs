@@ -133,6 +133,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IProvinceService, ProvinceService>();
         services.AddScoped<ICityService, CityService>();
         services.AddScoped<IPermissionService, PermissionService>();
+        services.AddScoped<IParameterService, ParameterService>();
         services.AddScoped<SeedDataService>();
 
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
