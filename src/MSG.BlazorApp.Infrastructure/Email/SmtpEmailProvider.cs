@@ -1,27 +1,15 @@
 using MailKit.Net.Smtp;
 using MailKit.Security;
-using Microsoft.Extensions.Options;
 using MimeKit;
-using MSG.BlazorApp.Application.Interfaces;
-using MSG.BlazorApp.Infrastructure.Settings;
+using MSG.BlazorApp.Contracts.Parameters;
 
 namespace MSG.BlazorApp.Infrastructure.Email;
 
-public class SmtpEmailProvider : IEmailProvider
+public class SmtpEmailProvider : IEmailSender
 {
-    private readonly IOptions<EmailSettings> _emailSettings;
-    private readonly IOptions<SmtpSettings> _smtpSettings;
-
-    public SmtpEmailProvider(IOptions<EmailSettings> emailSettings, IOptions<SmtpSettings> smtpSettings)
+    public async Task SendAsync(EmailSettingsDto settings, string to, string subject, string htmlBody, CancellationToken ct = default)
     {
-        _emailSettings = emailSettings;
-        _smtpSettings = smtpSettings;
-    }
-
-    public async Task SendAsync(string to, string subject, string htmlBody, CancellationToken ct = default)
-    {
-        var settings = _emailSettings.Value;
-        var smtp = _smtpSettings.Value;
+        var smtp = settings.Smtp;
 
         var builder = new BodyBuilder
         {
