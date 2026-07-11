@@ -18,8 +18,6 @@ public class EmailSendJobTests
         var emailSettings = Options.Create(new EmailSettings
         {
             AppBaseUrl = "https://localhost:5001",
-            FromAddress = "noreply@test.com",
-            FromName = "Test App",
         });
         _sut = new EmailSendJob(_provider.Object, _templates.Object, emailSettings, new Mock<ILogger<EmailSendJob>>().Object);
     }

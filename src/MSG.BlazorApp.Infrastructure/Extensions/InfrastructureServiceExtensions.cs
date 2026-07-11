@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Domain.Entities;
 using MSG.BlazorApp.Infrastructure.Authorization;
@@ -14,7 +13,6 @@ using MSG.BlazorApp.Infrastructure.Email;
 using MSG.BlazorApp.Infrastructure.Persistence;
 using MSG.BlazorApp.Infrastructure.Services;
 using MSG.BlazorApp.Infrastructure.Settings;
-using SendGrid;
 
 namespace MSG.BlazorApp.Infrastructure.Extensions;
 
@@ -93,24 +91,17 @@ public static class InfrastructureServiceExtensions
 
         // Email settings
         services.Configure<EmailSettings>(configuration.GetSection("Email"));
-        services.Configure<SmtpSettings>(configuration.GetSection("Smtp"));
-        services.Configure<SendGridSettings>(configuration.GetSection("SendGrid"));
 
         // Template service (singleton — caches parsed templates across requests)
         services.AddSingleton<IEmailTemplateService, FluidEmailTemplateService>();
 
-        // Provider — config-driven switch
-        var emailProvider = configuration.GetValue<string>("Email:Provider") ?? "Smtp";
-        if (emailProvider.Equals("SendGrid", StringComparison.OrdinalIgnoreCase))
-        {
-            services.AddSingleton<ISendGridClient>(sp =>
-                new SendGridClient(sp.GetRequiredService<IOptions<SendGridSettings>>().Value.ApiKey));
-            services.AddScoped<IEmailProvider, SendGridEmailProvider>();
-        }
-        else
-        {
-            services.AddScoped<IEmailProvider, SmtpEmailProvider>();
-        }
+        // Provider — routed dynamically per send: SendGrid if an API key is configured, else SMTP
+        services.AddKeyedScoped<IEmailSender, SmtpEmailProvider>("Smtp");
+        services.AddKeyedScoped<IEmailSender, SendGridEmailProvider>("SendGrid");
+        services.AddScoped<IEmailProvider>(sp => new EmailProviderRouter(
+            sp.GetRequiredService<IParameterService>(),
+            sp.GetRequiredKeyedService<IEmailSender>("Smtp"),
+            sp.GetRequiredKeyedService<IEmailSender>("SendGrid")));
 
         // Job service (scoped) + job class (transient — Hangfire resolves fresh per execution)
         services.AddScoped<IEmailJobService, EmailJobService>();
