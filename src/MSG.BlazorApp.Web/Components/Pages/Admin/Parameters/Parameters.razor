@@ -34,6 +34,17 @@ else
                                       Label="@L["Parameters.FromName"]" Variant="Variant.Outlined"
                                       For="@(() => _model.FromName)" />
                     </MudItem>
+                    <MudItem xs="12" sm="12">
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class=""
+                                   OnClick="OpenTestEmailDialog">
+                            @L["Parameters.SendTestEmailButton"]
+                        </MudButton>
+                    </MudItem>
+                    <MudItem xs="12" sm="12" Class="mt-n4">
+                        <MudText Typo="Typo.caption" Color="Color.Primary" Class="mt-n2">
+                            @L["Parameters.TestEmailHint"]
+                        </MudText>
+                    </MudItem>
                 </MudGrid>
             </MudCardContent>
         </MudCard>
@@ -91,9 +102,4 @@ else
             @(_saving ? L["Common.Saving"] : L["Common.SaveChanges"])
         </MudButton>
     </EditForm>
-
-    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="ml-2"
-               OnClick="OpenTestEmailDialog">
-        @L["Parameters.SendTestEmailButton"]
-    </MudButton>
 }

@@ -1317,4 +1317,7 @@
   <data name="Msg.TestEmailQueueFailed" xml:space="preserve">
     <value>Failed to queue the test email.</value>
   </data>
+  <data name="Parameters.TestEmailHint" xml:space="preserve">
+    <value>The email test is performed against the saved data. Save your changes before running the test.</value>
+  </data>
 </root>

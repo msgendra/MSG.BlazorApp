@@ -1317,4 +1317,7 @@
   <data name="Msg.TestEmailQueueFailed" xml:space="preserve">
     <value>No se pudo encolar el correo de prueba.</value>
   </data>
+  <data name="Parameters.TestEmailHint" xml:space="preserve">
+    <value>La prueba de correo se realiza sobre los datos guardados. Guarde los cambios antes de realizar la prueba.</value>
+  </data>
 </root>
