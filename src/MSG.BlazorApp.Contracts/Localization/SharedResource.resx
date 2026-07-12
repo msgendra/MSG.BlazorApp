@@ -1293,4 +1293,28 @@
   <data name="Msg.ParametersLoadFailed" xml:space="preserve">
     <value>No se pudieron cargar los parámetros.</value>
   </data>
+  <data name="Parameters.SendTestEmailButton" xml:space="preserve">
+    <value>Enviar correo de prueba</value>
+  </data>
+  <data name="Parameters.TestEmailDialogTitle" xml:space="preserve">
+    <value>Enviar correo de prueba</value>
+  </data>
+  <data name="Parameters.TestEmailRecipient" xml:space="preserve">
+    <value>Destinatario</value>
+  </data>
+  <data name="Parameters.TestEmailSubject" xml:space="preserve">
+    <value>Correo de prueba</value>
+  </data>
+  <data name="Parameters.TestEmailTitle" xml:space="preserve">
+    <value>Prueba de configuración de correo</value>
+  </data>
+  <data name="Parameters.TestEmailBody" xml:space="preserve">
+    <value>Este es un correo de prueba para verificar la configuración de correo de MSG Admin.</value>
+  </data>
+  <data name="Msg.TestEmailQueued" xml:space="preserve">
+    <value>Correo de prueba encolado correctamente.</value>
+  </data>
+  <data name="Msg.TestEmailQueueFailed" xml:space="preserve">
+    <value>No se pudo encolar el correo de prueba.</value>
+  </data>
 </root>

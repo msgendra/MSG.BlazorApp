@@ -1,0 +1,22 @@
+@* src/MSG.BlazorApp.Web/Components/Pages/Admin/Parameters/TestEmailDialog.razor *@
+<MudDialog>
+    <TitleContent>@L["Parameters.TestEmailDialogTitle"]</TitleContent>
+    <DialogContent>
+        <EditForm Model="_model" OnValidSubmit="HandleSend">
+            <FluentValidationValidator />
+            <MudGrid>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_model.To" Label="@L["Parameters.TestEmailRecipient"]"
+                                  Variant="Variant.Outlined" For="@(() => _model.To)" />
+                </MudItem>
+            </MudGrid>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled"
+                       Color="Color.Primary" Class="mt-3" Disabled="_sending">
+                @(_sending ? L["Common.Saving"] : L["Parameters.SendTestEmailButton"])
+            </MudButton>
+        </EditForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Common.Cancel"]</MudButton>
+    </DialogActions>
+</MudDialog>

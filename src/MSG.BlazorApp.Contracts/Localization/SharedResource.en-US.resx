@@ -1293,4 +1293,28 @@
   <data name="Msg.ParametersLoadFailed" xml:space="preserve">
     <value>Failed to load parameters.</value>
   </data>
+  <data name="Parameters.SendTestEmailButton" xml:space="preserve">
+    <value>Send Test Email</value>
+  </data>
+  <data name="Parameters.TestEmailDialogTitle" xml:space="preserve">
+    <value>Send Test Email</value>
+  </data>
+  <data name="Parameters.TestEmailRecipient" xml:space="preserve">
+    <value>Recipient</value>
+  </data>
+  <data name="Parameters.TestEmailSubject" xml:space="preserve">
+    <value>Test Email</value>
+  </data>
+  <data name="Parameters.TestEmailTitle" xml:space="preserve">
+    <value>Email Configuration Test</value>
+  </data>
+  <data name="Parameters.TestEmailBody" xml:space="preserve">
+    <value>This is a test email to verify the MSG Admin email configuration.</value>
+  </data>
+  <data name="Msg.TestEmailQueued" xml:space="preserve">
+    <value>Test email queued successfully.</value>
+  </data>
+  <data name="Msg.TestEmailQueueFailed" xml:space="preserve">
+    <value>Failed to queue the test email.</value>
+  </data>
 </root>
