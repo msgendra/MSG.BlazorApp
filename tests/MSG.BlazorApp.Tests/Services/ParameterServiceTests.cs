@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Parameters;
@@ -40,7 +41,8 @@ public class ParameterServiceTests : IDisposable
         _sut = new ParameterService(
             new TestDbContextFactory(options, currentUser.Object),
             _cache,
-            dataProtectionProvider);
+            dataProtectionProvider,
+            NullLogger<ParameterService>.Instance);
     }
 
     public void Dispose() => _db.Dispose();
@@ -133,5 +135,42 @@ public class ParameterServiceTests : IDisposable
         var result = await _sut.GetEmailSettingsAsync();
 
         result.Data!.Smtp.Username.Should().Be("new-user");
+    }
+
+    [Fact]
+    public async Task GetEmailSettingsAsync_TreatsUndecryptableSecretAsUnset_WhenKeyRingChanged()
+    {
+        // Encrypt with a DIFFERENT key ring than the one ParameterService/_sut uses,
+        // simulating exactly what happens after a Data Protection key-storage change:
+        // the ciphertext references a key GUID that no longer exists in the current ring.
+        var otherProvider = new EphemeralDataProtectionProvider();
+        var otherProtector = otherProvider.CreateProtector("MSG.BlazorApp.Parameters.EmailSettings");
+
+        var corrupted = new EmailSettingsDto
+        {
+            FromAddress = "still-readable@test.com",
+            FromName = "Still Readable",
+            Smtp = new SmtpSettingsDto
+            {
+                Host = "smtp.test.com",
+                Port = 587,
+                UseSsl = true,
+                Username = "smtp-user",
+                Password = otherProtector.Protect("undecryptable-password") // wrong key ring
+            },
+            SendGrid = new SendGridSettingsDto { ApiKey = otherProtector.Protect("undecryptable-key") }
+        };
+
+        var json = System.Text.Json.JsonSerializer.Serialize(corrupted);
+        _db.Parameters.Add(new Parameter { GroupKey = "EmailSettings", JsonValue = json });
+        await _db.SaveChangesAsync();
+
+        var result = await _sut.GetEmailSettingsAsync();
+
+        result.Success.Should().BeTrue();
+        result.Data!.FromAddress.Should().Be("still-readable@test.com"); // plaintext fields survive
+        result.Data.Smtp.Host.Should().Be("smtp.test.com");
+        result.Data.Smtp.Password.Should().BeEmpty(); // undecryptable secret degrades to empty, not a Fail
+        result.Data.SendGrid.ApiKey.Should().BeEmpty();
     }
 }

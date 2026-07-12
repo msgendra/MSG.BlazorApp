@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Parameters;
@@ -18,15 +19,18 @@ public class ParameterService : IParameterService
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly HybridCache _cache;
     private readonly IDataProtector _protector;
+    private readonly ILogger<ParameterService> _logger;
 
     public ParameterService(
         IDbContextFactory<AppDbContext> dbFactory,
         HybridCache cache,
-        IDataProtectionProvider dataProtectionProvider)
+        IDataProtectionProvider dataProtectionProvider,
+        ILogger<ParameterService> logger)
     {
         _dbFactory = dbFactory;
         _cache = cache;
         _protector = dataProtectionProvider.CreateProtector("MSG.BlazorApp.Parameters.EmailSettings");
+        _logger = logger;
     }
 
     public async Task<ServiceResult<EmailSettingsDto>> GetEmailSettingsAsync(CancellationToken ct = default)
@@ -114,5 +118,18 @@ public class ParameterService : IParameterService
     }
 
     private string Protect(string value) => string.IsNullOrEmpty(value) ? value : _protector.Protect(value);
-    private string Unprotect(string value) => string.IsNullOrEmpty(value) ? value : _protector.Unprotect(value);
+
+    private string Unprotect(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+        try
+        {
+            return _protector.Unprotect(value);
+        }
+        catch (System.Security.Cryptography.CryptographicException ex)
+        {
+            _logger.LogWarning(ex, "Failed to decrypt a stored Parameters secret for group '{GroupKey}'; treating it as unset. This can happen after a Data Protection key ring change; re-saving the Parameters page will re-encrypt under the current key ring.", EmailSettingsGroupKey);
+            return string.Empty;
+        }
+    }
 }
