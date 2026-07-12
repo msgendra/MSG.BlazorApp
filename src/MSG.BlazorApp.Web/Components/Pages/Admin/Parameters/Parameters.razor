@@ -91,4 +91,9 @@ else
             @(_saving ? L["Common.Saving"] : L["Common.SaveChanges"])
         </MudButton>
     </EditForm>
+
+    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Class="ml-2"
+               OnClick="OpenTestEmailDialog">
+        @L["Parameters.SendTestEmailButton"]
+    </MudButton>
 }

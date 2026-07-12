@@ -1,6 +1,7 @@
 // src/MSG.BlazorApp.Web/Components/Pages/Admin/Parameters/Parameters.razor.cs
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
+using MudBlazor;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Parameters;
@@ -13,6 +14,7 @@ public partial class Parameters
     [Inject] private IParameterService ParameterService { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
     [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
+    [Inject] private IDialogService DialogService { get; set; } = default!;
 
     private readonly EmailSettingsDto _model = new();
     private bool _loaded;
@@ -59,5 +61,10 @@ public partial class Parameters
         {
             _saving = false;
         }
+    }
+
+    private async Task OpenTestEmailDialog()
+    {
+        await DialogService.ShowAsync<TestEmailDialog>(L["Parameters.TestEmailDialogTitle"]);
     }
 }
