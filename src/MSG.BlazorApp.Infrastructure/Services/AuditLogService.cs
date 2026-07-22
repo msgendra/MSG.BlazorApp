@@ -1,9 +1,11 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Audit;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Common;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
@@ -11,10 +13,12 @@ namespace MSG.BlazorApp.Infrastructure.Services;
 public class AuditLogService : IAuditLogService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
+    private readonly ILogger<AuditLogService> _logger;
 
-    public AuditLogService(IDbContextFactory<AppDbContext> dbFactory)
+    public AuditLogService(IDbContextFactory<AppDbContext> dbFactory, ILogger<AuditLogService> logger)
     {
         _dbFactory = dbFactory;
+        _logger = logger;
     }
 
     public async Task<ServiceResult<PagedResult<AuditLogDto>>> GetAuditLogsAsync(
@@ -118,7 +122,7 @@ public class AuditLogService : IAuditLogService
         }
         catch (Exception ex)
         {
-            return ServiceResult<PagedResult<AuditLogDto>>.Fail(ex.Message);
+            return ServiceExecution.LogAndFail<PagedResult<AuditLogDto>>(_logger, ex, nameof(GetAuditLogsAsync));
         }
     }
 

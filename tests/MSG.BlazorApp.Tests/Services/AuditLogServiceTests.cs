@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Domain.Entities;
@@ -26,7 +27,7 @@ public class AuditLogServiceTests : IDisposable
             .Options;
 
         _db = new AppDbContext(options, currentUser.Object);
-        _sut = new AuditLogService(new TestDbContextFactory(options, currentUser.Object));
+        _sut = new AuditLogService(new TestDbContextFactory(options, currentUser.Object), NullLogger<AuditLogService>.Instance);
     }
 
     public void Dispose() => _db.Dispose();
