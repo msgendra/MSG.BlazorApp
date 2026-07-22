@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Items;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Common;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
@@ -12,13 +14,15 @@ public class ItemMultimediaService : IItemMultimediaService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly IWebHostEnvironment _env;
+    private readonly ILogger<ItemMultimediaService> _logger;
 
     private const string UploadFolder = "Items";
 
-    public ItemMultimediaService(IDbContextFactory<AppDbContext> dbFactory, IWebHostEnvironment env)
+    public ItemMultimediaService(IDbContextFactory<AppDbContext> dbFactory, IWebHostEnvironment env, ILogger<ItemMultimediaService> logger)
     {
         _dbFactory = dbFactory;
         _env = env;
+        _logger = logger;
     }
 
     public async Task<ServiceResult<string>> SaveFileAsync(Stream stream, string fileName, CancellationToken ct = default)
@@ -40,7 +44,7 @@ public class ItemMultimediaService : IItemMultimediaService
             return ServiceResult<string>.Ok($"/uploads/{UploadFolder}/{savedFile}");
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<string>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<string>(_logger, ex, nameof(SaveFileAsync)); }
     }
 
     public async Task<ServiceResult<ItemMultimediaDto>> AddAsync(AddItemMultimediaRequest request, CancellationToken ct = default)
@@ -63,7 +67,7 @@ public class ItemMultimediaService : IItemMultimediaService
             return ServiceResult<ItemMultimediaDto>.Ok(MapToDto(media));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<ItemMultimediaDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<ItemMultimediaDto>(_logger, ex, nameof(AddAsync)); }
     }
 
     public async Task<ServiceResult> UpdateAsync(UpdateItemMultimediaRequest request, CancellationToken ct = default)
@@ -84,7 +88,7 @@ public class ItemMultimediaService : IItemMultimediaService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(UpdateAsync)); }
     }
 
     public async Task<ServiceResult> DeleteAsync(int id, CancellationToken ct = default)
@@ -102,7 +106,7 @@ public class ItemMultimediaService : IItemMultimediaService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(DeleteAsync)); }
     }
 
     public async Task<ServiceResult> ReorderAsync(int itemId, IEnumerable<(int id, int displayOrder)> order, CancellationToken ct = default)
@@ -125,7 +129,7 @@ public class ItemMultimediaService : IItemMultimediaService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(ReorderAsync)); }
     }
 
     public async Task<ServiceResult> SetPrimaryAsync(int multimediaId, int itemId, CancellationToken ct = default)
@@ -144,7 +148,7 @@ public class ItemMultimediaService : IItemMultimediaService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(SetPrimaryAsync)); }
     }
 
     private void TryDeleteFile(string? fileUrl)

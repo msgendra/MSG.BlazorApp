@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Items;
@@ -34,7 +35,7 @@ public class ItemMultimediaServiceTests : IDisposable
         var env = new Mock<IWebHostEnvironment>();
         env.Setup(e => e.WebRootPath).Returns(Path.GetTempPath());
 
-        _sut = new ItemMultimediaService(new TestDbContextFactory(options, currentUser.Object), env.Object);
+        _sut = new ItemMultimediaService(new TestDbContextFactory(options, currentUser.Object), env.Object, NullLogger<ItemMultimediaService>.Instance);
 
         SeedItemAsync(currentUser.Object).GetAwaiter().GetResult();
     }
