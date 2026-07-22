@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Users;
@@ -22,7 +23,7 @@ public class ProfileServiceTests
         _userManager = MockHelpers.CreateUserManager();
         _env = new Mock<IWebHostEnvironment>();
         _imageService = new Mock<IImageService>();
-        _sut = new ProfileService(_userManager.Object, _env.Object, _imageService.Object);
+        _sut = new ProfileService(_userManager.Object, _env.Object, _imageService.Object, NullLogger<ProfileService>.Instance);
     }
 
     [Fact]
