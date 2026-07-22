@@ -1,6 +1,9 @@
+using Hangfire;
+using Hangfire.States;
 using MSG.BlazorApp.Api.Extensions;
 using MSG.BlazorApp.Application.Extensions;
 using MSG.BlazorApp.Infrastructure.Extensions;
+using MSG.BlazorApp.Infrastructure.Jobs;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Events;
@@ -26,6 +29,8 @@ try
     builder.Services.AddApiServices(builder.Configuration);
 
     var app = builder.Build();
+
+    GlobalJobFilters.Filters.Add(new LogFailedJobsFilter(app.Services.GetRequiredService<ILogger<LogFailedJobsFilter>>()));
 
     if (!app.Environment.IsDevelopment())
     {

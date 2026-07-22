@@ -3,6 +3,7 @@ using System.Reflection;
 using FluentValidation;
 using Hangfire;
 using Hangfire.Dashboard;
+using Hangfire.States;
 using Microsoft.Extensions.Localization;
 using MSG.BlazorApp.Application.Extensions;
 using MSG.BlazorApp.Contracts.Localization;
@@ -48,6 +49,8 @@ try
 
     var recurringJobs = app.Services.GetRequiredService<IRecurringJobManager>();
     RecurringJobsSetup.RegisterAll(recurringJobs);
+
+    GlobalJobFilters.Filters.Add(new LogFailedJobsFilter(app.Services.GetRequiredService<ILogger<LogFailedJobsFilter>>()));
 
     if (!app.Environment.IsDevelopment())
     {
