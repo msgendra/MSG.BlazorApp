@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Georeferences;
 using MSG.BlazorApp.Contracts.Permissions;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Common;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
@@ -12,11 +14,14 @@ public class CountryService : ICountryService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly ICurrentUserService _currentUser;
+    private readonly ILogger<CountryService> _logger;
 
-    public CountryService(IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser)
+    public CountryService(
+        IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser, ILogger<CountryService> logger)
     {
         _dbFactory = dbFactory;
         _currentUser = currentUser;
+        _logger = logger;
     }
 
     public async Task<ServiceResult<PagedResult<CountryDto>>> GetPagedAsync(
@@ -65,7 +70,7 @@ public class CountryService : ICountryService
             });
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<PagedResult<CountryDto>>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<PagedResult<CountryDto>>(_logger, ex, nameof(GetPagedAsync)); }
     }
 
     public async Task<ServiceResult<IReadOnlyList<CountryDto>>> GetAllAsync(CancellationToken ct = default)
@@ -82,7 +87,7 @@ public class CountryService : ICountryService
             return ServiceResult<IReadOnlyList<CountryDto>>.Ok(items);
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<IReadOnlyList<CountryDto>>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<IReadOnlyList<CountryDto>>(_logger, ex, nameof(GetAllAsync)); }
     }
 
     public async Task<ServiceResult<CountryDto>> GetByIdAsync(int id, CancellationToken ct = default)
@@ -98,7 +103,7 @@ public class CountryService : ICountryService
             return ServiceResult<CountryDto>.Ok(MapToDto(country));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<CountryDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<CountryDto>(_logger, ex, nameof(GetByIdAsync)); }
     }
 
     public async Task<ServiceResult<CountryDto>> CreateAsync(CreateCountryRequest request, CancellationToken ct = default)
@@ -123,7 +128,7 @@ public class CountryService : ICountryService
             return ServiceResult<CountryDto>.Ok(MapToDto(country));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<CountryDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<CountryDto>(_logger, ex, nameof(CreateAsync)); }
     }
 
     public async Task<ServiceResult> UpdateAsync(UpdateCountryRequest request, CancellationToken ct = default)
@@ -148,7 +153,7 @@ public class CountryService : ICountryService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(UpdateAsync)); }
     }
 
     public async Task<ServiceResult> DeleteAsync(int id, CancellationToken ct = default)
@@ -172,7 +177,7 @@ public class CountryService : ICountryService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(DeleteAsync)); }
     }
 
     public async Task<bool> Iso2ExistsAsync(string iso2, int? excludeId = null, CancellationToken ct = default)
