@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Georeferences;
 using MSG.BlazorApp.Contracts.Permissions;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Common;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
@@ -12,11 +14,13 @@ public class ProvinceService : IProvinceService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly ICurrentUserService _currentUser;
+    private readonly ILogger<ProvinceService> _logger;
 
-    public ProvinceService(IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser)
+    public ProvinceService(IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser, ILogger<ProvinceService> logger)
     {
         _dbFactory = dbFactory;
         _currentUser = currentUser;
+        _logger = logger;
     }
 
     public async Task<ServiceResult<PagedResult<ProvinceDto>>> GetPagedAsync(
@@ -67,7 +71,7 @@ public class ProvinceService : IProvinceService
             });
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<PagedResult<ProvinceDto>>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<PagedResult<ProvinceDto>>(_logger, ex, nameof(GetPagedAsync)); }
     }
 
     public async Task<ServiceResult<IReadOnlyList<ProvinceDto>>> GetAllAsync(int? countryId = null, CancellationToken ct = default)
@@ -88,7 +92,7 @@ public class ProvinceService : IProvinceService
             return ServiceResult<IReadOnlyList<ProvinceDto>>.Ok(items);
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<IReadOnlyList<ProvinceDto>>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<IReadOnlyList<ProvinceDto>>(_logger, ex, nameof(GetAllAsync)); }
     }
 
     public async Task<ServiceResult<ProvinceDto>> GetByIdAsync(int id, CancellationToken ct = default)
@@ -105,7 +109,7 @@ public class ProvinceService : IProvinceService
             return ServiceResult<ProvinceDto>.Ok(MapToDto(province));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<ProvinceDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<ProvinceDto>(_logger, ex, nameof(GetByIdAsync)); }
     }
 
     public async Task<ServiceResult<ProvinceDto>> CreateAsync(CreateProvinceRequest request, CancellationToken ct = default)
@@ -132,7 +136,7 @@ public class ProvinceService : IProvinceService
             return ServiceResult<ProvinceDto>.Ok(MapToDto(province));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<ProvinceDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<ProvinceDto>(_logger, ex, nameof(CreateAsync)); }
     }
 
     public async Task<ServiceResult> UpdateAsync(UpdateProvinceRequest request, CancellationToken ct = default)
@@ -157,7 +161,7 @@ public class ProvinceService : IProvinceService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(UpdateAsync)); }
     }
 
     public async Task<ServiceResult> DeleteAsync(int id, CancellationToken ct = default)
@@ -181,7 +185,7 @@ public class ProvinceService : IProvinceService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(DeleteAsync)); }
     }
 
     public async Task<bool> NameExistsAsync(string name, int countryId, int? excludeId = null, CancellationToken ct = default)
