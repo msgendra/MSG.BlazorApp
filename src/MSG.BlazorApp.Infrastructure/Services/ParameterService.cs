@@ -7,6 +7,7 @@ using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Parameters;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Common;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
@@ -46,7 +47,7 @@ public class ParameterService : IParameterService
             return ServiceResult<EmailSettingsDto>.Ok(dto);
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<EmailSettingsDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<EmailSettingsDto>(_logger, ex, nameof(GetEmailSettingsAsync)); }
     }
 
     public async Task<ServiceResult> UpdateEmailSettingsAsync(EmailSettingsDto dto, CancellationToken ct = default)
@@ -88,7 +89,7 @@ public class ParameterService : IParameterService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(UpdateEmailSettingsAsync)); }
     }
 
     private async Task<EmailSettingsDto> LoadAndDecryptAsync(CancellationToken ct)
