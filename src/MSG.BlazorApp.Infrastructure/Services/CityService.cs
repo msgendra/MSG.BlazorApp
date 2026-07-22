@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Georeferences;
 using MSG.BlazorApp.Contracts.Permissions;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Common;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
@@ -12,11 +14,13 @@ public class CityService : ICityService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly ICurrentUserService _currentUser;
+    private readonly ILogger<CityService> _logger;
 
-    public CityService(IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser)
+    public CityService(IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser, ILogger<CityService> logger)
     {
         _dbFactory = dbFactory;
         _currentUser = currentUser;
+        _logger = logger;
     }
 
     public async Task<ServiceResult<PagedResult<CityDto>>> GetPagedAsync(
@@ -76,7 +80,7 @@ public class CityService : ICityService
             });
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<PagedResult<CityDto>>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<PagedResult<CityDto>>(_logger, ex, nameof(GetPagedAsync)); }
     }
 
     public async Task<ServiceResult<CityDto>> GetByIdAsync(int id, CancellationToken ct = default)
@@ -94,7 +98,7 @@ public class CityService : ICityService
             return ServiceResult<CityDto>.Ok(MapToDto(city));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<CityDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<CityDto>(_logger, ex, nameof(GetByIdAsync)); }
     }
 
     public async Task<ServiceResult<CityDto>> CreateAsync(CreateCityRequest request, CancellationToken ct = default)
@@ -124,7 +128,7 @@ public class CityService : ICityService
             return ServiceResult<CityDto>.Ok(MapToDto(city));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<CityDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<CityDto>(_logger, ex, nameof(CreateAsync)); }
     }
 
     public async Task<ServiceResult> UpdateAsync(UpdateCityRequest request, CancellationToken ct = default)
@@ -152,7 +156,7 @@ public class CityService : ICityService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(UpdateAsync)); }
     }
 
     public async Task<ServiceResult> DeleteAsync(int id, CancellationToken ct = default)
@@ -172,7 +176,7 @@ public class CityService : ICityService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(DeleteAsync)); }
     }
 
     public async Task<bool> NameExistsAsync(string name, int provinceId, int? excludeId = null, CancellationToken ct = default)
