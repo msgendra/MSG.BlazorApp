@@ -1,0 +1,18 @@
+@page "/Error"
+@inject IStringLocalizer<SharedResource> L
+
+<AppPageTitle Title="@L["Errors.SomethingWentWrongTitle"]" />
+
+<MudContainer MaxWidth="MaxWidth.Small" Class="mt-16 d-flex justify-center">
+    <MudPaper Class="pa-8 d-flex flex-column align-center" Elevation="2">
+        <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Color="Color.Error" Style="font-size: 3rem;" Class="mb-4" />
+        <MudText Typo="Typo.h5" Class="mb-2">@L["Errors.SomethingWentWrongTitle"]</MudText>
+        <MudText Typo="Typo.body1" Class="mb-4" Align="Align.Center">@L["Errors.SomethingWentWrong"]</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/" Class="mt-2">
+            @L["Common.GoHome"]
+        </MudButton>
+    </MudPaper>
+</MudContainer>
+
+@code {
+}
