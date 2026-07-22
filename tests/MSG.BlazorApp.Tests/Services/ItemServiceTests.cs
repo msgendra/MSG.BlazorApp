@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Items;
@@ -32,7 +33,7 @@ public class ItemServiceTests : IDisposable
             .Options;
 
         _db = new AppDbContext(options, _currentUser.Object);
-        _sut = new ItemService(new TestDbContextFactory(options, _currentUser.Object), _currentUser.Object);
+        _sut = new ItemService(new TestDbContextFactory(options, _currentUser.Object), _currentUser.Object, NullLogger<ItemService>.Instance);
 
         SeedReferencesAsync().GetAwaiter().GetResult();
     }

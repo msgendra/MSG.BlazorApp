@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Items;
 using MSG.BlazorApp.Contracts.Permissions;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Common;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
@@ -12,11 +14,13 @@ public class ItemService : IItemService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly ICurrentUserService _currentUser;
+    private readonly ILogger<ItemService> _logger;
 
-    public ItemService(IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser)
+    public ItemService(IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser, ILogger<ItemService> logger)
     {
         _dbFactory = dbFactory;
         _currentUser = currentUser;
+        _logger = logger;
     }
 
     public async Task<ServiceResult<PagedResult<ItemDto>>> GetPagedAsync(
@@ -94,7 +98,7 @@ public class ItemService : IItemService
             });
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<PagedResult<ItemDto>>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<PagedResult<ItemDto>>(_logger, ex, nameof(GetPagedAsync)); }
     }
 
     public async Task<ServiceResult<ItemDto>> GetByIdAsync(int id, CancellationToken ct = default)
@@ -114,7 +118,7 @@ public class ItemService : IItemService
             return ServiceResult<ItemDto>.Ok(MapToDto(item));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<ItemDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<ItemDto>(_logger, ex, nameof(GetByIdAsync)); }
     }
 
     public async Task<ServiceResult<ItemDto>> CreateAsync(CreateItemRequest request, CancellationToken ct = default)
@@ -145,7 +149,7 @@ public class ItemService : IItemService
             return ServiceResult<ItemDto>.Ok(MapToDto(created));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<ItemDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<ItemDto>(_logger, ex, nameof(CreateAsync)); }
     }
 
     public async Task<ServiceResult> UpdateAsync(UpdateItemRequest request, CancellationToken ct = default)
@@ -169,7 +173,7 @@ public class ItemService : IItemService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(UpdateAsync)); }
     }
 
     public async Task<ServiceResult> DeleteAsync(int id, CancellationToken ct = default)
@@ -189,7 +193,7 @@ public class ItemService : IItemService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(DeleteAsync)); }
     }
 
     public async Task<bool> NameExistsAsync(string name, int? excludeId = null, CancellationToken ct = default)
