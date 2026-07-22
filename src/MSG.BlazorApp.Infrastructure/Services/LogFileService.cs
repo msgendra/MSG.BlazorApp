@@ -2,23 +2,27 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Audit;
 using MSG.BlazorApp.Contracts.Common;
+using MSG.BlazorApp.Infrastructure.Common;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
 
 public partial class LogFileService : ILogFileService
 {
     private readonly string _logDirectory;
+    private readonly ILogger<LogFileService> _logger;
     private static readonly string[] _levels = ["ERR", "FTL", "WRN", "INF", "DBG", "VRB"];
 
     [GeneratedRegex(@"^(?<ts>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3} [+-]\d{2}:\d{2}) \[(?<lvl>VRB|DBG|INF|WRN|ERR|FTL)\] (?<msg>.+)$")]
     private static partial Regex EntryStartPattern();
 
-    public LogFileService(IHostEnvironment env, IConfiguration configuration)
+    public LogFileService(IHostEnvironment env, IConfiguration configuration, ILogger<LogFileService> logger)
     {
         _logDirectory = ResolveLogDirectory(env, configuration);
+        _logger = logger;
     }
 
     public IReadOnlyList<string> GetAvailableLevels() => _levels;
@@ -66,7 +70,7 @@ public partial class LogFileService : ILogFileService
         }
         catch (Exception ex)
         {
-            return Task.FromResult(ServiceResult<PagedResult<LogEntryDto>>.Fail(ex.Message));
+            return Task.FromResult(ServiceExecution.LogAndFail<PagedResult<LogEntryDto>>(_logger, ex, nameof(GetLogEntriesAsync)));
         }
     }
 

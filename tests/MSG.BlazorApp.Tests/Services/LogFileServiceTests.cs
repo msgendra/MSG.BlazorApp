@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MSG.BlazorApp.Infrastructure.Services;
 
@@ -22,7 +23,7 @@ public class LogFileServiceTests : IDisposable
         envMock.Setup(e => e.ContentRootPath).Returns(_tempRoot);
 
         var config = new ConfigurationBuilder().Build();
-        _sut = new LogFileService(envMock.Object, config);
+        _sut = new LogFileService(envMock.Object, config, NullLogger<LogFileService>.Instance);
     }
 
     public void Dispose()
