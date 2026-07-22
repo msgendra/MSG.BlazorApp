@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Currencies;
@@ -29,7 +30,7 @@ public class CurrencyServiceTests : IDisposable
             .Options;
 
         _db = new AppDbContext(options, _currentUser.Object);
-        _sut = new CurrencyService(new TestDbContextFactory(options, _currentUser.Object), _currentUser.Object);
+        _sut = new CurrencyService(new TestDbContextFactory(options, _currentUser.Object), _currentUser.Object, NullLogger<CurrencyService>.Instance);
     }
 
     public void Dispose() => _db.Dispose();

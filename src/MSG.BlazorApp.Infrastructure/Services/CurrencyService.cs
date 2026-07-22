@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Currencies;
 using MSG.BlazorApp.Contracts.Permissions;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Common;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
@@ -12,11 +14,14 @@ public class CurrencyService : ICurrencyService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly ICurrentUserService _currentUser;
+    private readonly ILogger<CurrencyService> _logger;
 
-    public CurrencyService(IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser)
+    public CurrencyService(
+        IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser, ILogger<CurrencyService> logger)
     {
         _dbFactory = dbFactory;
         _currentUser = currentUser;
+        _logger = logger;
     }
 
     public async Task<ServiceResult<PagedResult<CurrencyDto>>> GetPagedAsync(
@@ -64,7 +69,7 @@ public class CurrencyService : ICurrencyService
             });
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<PagedResult<CurrencyDto>>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<PagedResult<CurrencyDto>>(_logger, ex, nameof(GetPagedAsync)); }
     }
 
     public async Task<ServiceResult<IReadOnlyList<CurrencyDto>>> GetEnabledAsync(CancellationToken ct = default)
@@ -81,7 +86,7 @@ public class CurrencyService : ICurrencyService
             return ServiceResult<IReadOnlyList<CurrencyDto>>.Ok(items);
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<IReadOnlyList<CurrencyDto>>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<IReadOnlyList<CurrencyDto>>(_logger, ex, nameof(GetEnabledAsync)); }
     }
 
     public async Task<ServiceResult<CurrencyDto>> GetByIdAsync(int id, CancellationToken ct = default)
@@ -97,7 +102,7 @@ public class CurrencyService : ICurrencyService
             return ServiceResult<CurrencyDto>.Ok(MapToDto(currency));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<CurrencyDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<CurrencyDto>(_logger, ex, nameof(GetByIdAsync)); }
     }
 
     public async Task<ServiceResult<CurrencyDto>> CreateAsync(CreateCurrencyRequest request, CancellationToken ct = default)
@@ -119,7 +124,7 @@ public class CurrencyService : ICurrencyService
             return ServiceResult<CurrencyDto>.Ok(MapToDto(currency));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<CurrencyDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<CurrencyDto>(_logger, ex, nameof(CreateAsync)); }
     }
 
     public async Task<ServiceResult> UpdateAsync(UpdateCurrencyRequest request, CancellationToken ct = default)
@@ -141,7 +146,7 @@ public class CurrencyService : ICurrencyService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(UpdateAsync)); }
     }
 
     public async Task<ServiceResult> DeleteAsync(int id, CancellationToken ct = default)
@@ -165,7 +170,7 @@ public class CurrencyService : ICurrencyService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(DeleteAsync)); }
     }
 
     public async Task<bool> IsoExistsAsync(string iso, int? excludeId = null, CancellationToken ct = default)
