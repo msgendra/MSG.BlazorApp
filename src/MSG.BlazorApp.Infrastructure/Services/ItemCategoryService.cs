@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.ItemCategories;
 using MSG.BlazorApp.Contracts.Permissions;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Common;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
@@ -14,17 +16,20 @@ public class ItemCategoryService : IItemCategoryService
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly IWebHostEnvironment _env;
     private readonly ICurrentUserService _currentUser;
+    private readonly ILogger<ItemCategoryService> _logger;
 
     private const string UploadFolder = "ItemCategories";
 
     public ItemCategoryService(
         IDbContextFactory<AppDbContext> dbFactory,
         IWebHostEnvironment env,
-        ICurrentUserService currentUser)
+        ICurrentUserService currentUser,
+        ILogger<ItemCategoryService> logger)
     {
         _dbFactory = dbFactory;
         _env = env;
         _currentUser = currentUser;
+        _logger = logger;
     }
 
     public async Task<ServiceResult<PagedResult<ItemCategoryDto>>> GetPagedAsync(
@@ -68,7 +73,7 @@ public class ItemCategoryService : IItemCategoryService
             });
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<PagedResult<ItemCategoryDto>>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<PagedResult<ItemCategoryDto>>(_logger, ex, nameof(GetPagedAsync)); }
     }
 
     public async Task<ServiceResult<ItemCategoryDto>> GetByIdAsync(int id, CancellationToken ct = default)
@@ -84,7 +89,7 @@ public class ItemCategoryService : IItemCategoryService
             return ServiceResult<ItemCategoryDto>.Ok(MapToDto(cat));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<ItemCategoryDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<ItemCategoryDto>(_logger, ex, nameof(GetByIdAsync)); }
     }
 
     public async Task<ServiceResult<ItemCategoryDto>> CreateAsync(CreateItemCategoryRequest request, CancellationToken ct = default)
@@ -106,7 +111,7 @@ public class ItemCategoryService : IItemCategoryService
             return ServiceResult<ItemCategoryDto>.Ok(MapToDto(entity));
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<ItemCategoryDto>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<ItemCategoryDto>(_logger, ex, nameof(CreateAsync)); }
     }
 
     public async Task<ServiceResult> UpdateAsync(UpdateItemCategoryRequest request, CancellationToken ct = default)
@@ -128,7 +133,7 @@ public class ItemCategoryService : IItemCategoryService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(UpdateAsync)); }
     }
 
     public async Task<ServiceResult> DeleteAsync(int id, CancellationToken ct = default)
@@ -157,7 +162,7 @@ public class ItemCategoryService : IItemCategoryService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(DeleteAsync)); }
     }
 
     public async Task<ServiceResult<IReadOnlyList<ItemCategoryDto>>> GetAllAsync(CancellationToken ct = default)
@@ -173,7 +178,7 @@ public class ItemCategoryService : IItemCategoryService
             return ServiceResult<IReadOnlyList<ItemCategoryDto>>.Ok(items);
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<IReadOnlyList<ItemCategoryDto>>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<IReadOnlyList<ItemCategoryDto>>(_logger, ex, nameof(GetAllAsync)); }
     }
 
     public async Task<bool> NameExistsAsync(string name, int? excludeId = null, CancellationToken ct = default)
@@ -206,7 +211,7 @@ public class ItemCategoryService : IItemCategoryService
             return ServiceResult<string>.Ok($"/uploads/{UploadFolder}/{savedFile}");
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<string>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<string>(_logger, ex, nameof(SaveImageAsync)); }
     }
 
     private void TryDeleteImageFile(string? imageUrl)

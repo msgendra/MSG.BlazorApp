@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.ItemCategories;
@@ -33,7 +34,7 @@ public class ItemCategoryServiceTests : IDisposable
         var env = new Mock<IWebHostEnvironment>();
         env.Setup(e => e.WebRootPath).Returns(Path.GetTempPath());
 
-        _sut = new ItemCategoryService(new TestDbContextFactory(options, currentUser.Object), env.Object, currentUser.Object);
+        _sut = new ItemCategoryService(new TestDbContextFactory(options, currentUser.Object), env.Object, currentUser.Object, NullLogger<ItemCategoryService>.Instance);
     }
 
     public void Dispose() => _db.Dispose();
@@ -201,7 +202,7 @@ public class ItemCategoryServiceTests : IDisposable
         var db = new AppDbContext(options, restrictedUser.Object);
         var env = new Mock<IWebHostEnvironment>();
         env.Setup(e => e.WebRootPath).Returns(Path.GetTempPath());
-        var sut = new ItemCategoryService(new TestDbContextFactory(options, restrictedUser.Object), env.Object, restrictedUser.Object);
+        var sut = new ItemCategoryService(new TestDbContextFactory(options, restrictedUser.Object), env.Object, restrictedUser.Object, NullLogger<ItemCategoryService>.Instance);
 
         var result = await sut.CreateAsync(new CreateItemCategoryRequest { Name = "X" });
 
@@ -224,7 +225,7 @@ public class ItemCategoryServiceTests : IDisposable
         var db = new AppDbContext(options, restrictedUser.Object);
         var env = new Mock<IWebHostEnvironment>();
         env.Setup(e => e.WebRootPath).Returns(Path.GetTempPath());
-        var sut = new ItemCategoryService(new TestDbContextFactory(options, restrictedUser.Object), env.Object, restrictedUser.Object);
+        var sut = new ItemCategoryService(new TestDbContextFactory(options, restrictedUser.Object), env.Object, restrictedUser.Object, NullLogger<ItemCategoryService>.Instance);
 
         var result = await sut.DeleteAsync(1);
 
