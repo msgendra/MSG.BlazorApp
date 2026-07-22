@@ -9,6 +9,7 @@ using MSG.BlazorApp.Application.Extensions;
 using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Infrastructure.Extensions;
 using MSG.BlazorApp.Infrastructure.Jobs;
+using MSG.BlazorApp.Infrastructure.Logging;
 using MSG.BlazorApp.Infrastructure.Persistence;
 using MSG.BlazorApp.Infrastructure.Services;
 using MSG.BlazorApp.Web.Extensions;
@@ -59,6 +60,7 @@ try
     }
 
     app.UseHttpsRedirection();
+    app.UseCorrelationId();
     app.UseStaticFiles();
     app.UseAuthentication();
     app.UseAuthorization();
