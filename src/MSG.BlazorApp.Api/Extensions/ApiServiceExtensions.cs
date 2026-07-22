@@ -43,6 +43,9 @@ public static class ApiServiceExtensions
             };
         });
 
+        services.AddExceptionHandler<GlobalExceptionHandler>();
+        services.AddProblemDetails();
+
         services.AddAuthorization();
         services.AddControllers();
         services.AddFluentValidationAutoValidation();

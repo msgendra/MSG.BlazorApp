@@ -38,6 +38,7 @@ try
         app.UseHsts();
     }
 
+    app.UseExceptionHandler();
     app.UseHttpsRedirection();
     app.UseCorrelationId();
 
