@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Permissions;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Common;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
@@ -11,11 +13,13 @@ public class PermissionService : IPermissionService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly ICurrentUserService _currentUser;
+    private readonly ILogger<PermissionService> _logger;
 
-    public PermissionService(IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser)
+    public PermissionService(IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser, ILogger<PermissionService> logger)
     {
         _dbFactory = dbFactory;
         _currentUser = currentUser;
+        _logger = logger;
     }
 
     public async Task<ServiceResult<List<FeaturePermissionDto>>> GetRolePermissionsAsync(
@@ -38,7 +42,7 @@ public class PermissionService : IPermissionService
             return ServiceResult<List<FeaturePermissionDto>>.Ok(result);
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult<List<FeaturePermissionDto>>.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail<List<FeaturePermissionDto>>(_logger, ex, nameof(GetRolePermissionsAsync)); }
     }
 
     public async Task<ServiceResult> SaveRolePermissionsAsync(
@@ -84,7 +88,7 @@ public class PermissionService : IPermissionService
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
-        catch (Exception ex) { return ServiceResult.Fail(ex.Message); }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(SaveRolePermissionsAsync)); }
     }
 
     public async Task<IReadOnlyList<string>> GetPermissionClaimValuesAsync(

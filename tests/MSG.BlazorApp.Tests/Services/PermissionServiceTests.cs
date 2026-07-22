@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Permissions;
@@ -28,7 +29,7 @@ public class PermissionServiceTests : IDisposable
             .Options;
 
         _db = new AppDbContext(options, _currentUser.Object);
-        _sut = new PermissionService(new TestDbContextFactory(options, _currentUser.Object), _currentUser.Object);
+        _sut = new PermissionService(new TestDbContextFactory(options, _currentUser.Object), _currentUser.Object, NullLogger<PermissionService>.Instance);
     }
 
     public void Dispose() => _db.Dispose();
