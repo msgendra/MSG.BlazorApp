@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
@@ -28,7 +29,8 @@ public class AuthServiceTests
             _userManagerMock.Object,
             _signInManagerMock.Object,
             _emailJobServiceMock.Object,
-            emailSettings);
+            emailSettings,
+            NullLogger<AuthService>.Instance);
     }
 
     [Fact]
