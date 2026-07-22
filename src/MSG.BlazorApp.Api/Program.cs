@@ -38,9 +38,9 @@ try
         app.UseHsts();
     }
 
+    app.UseCorrelationId();
     app.UseExceptionHandler();
     app.UseHttpsRedirection();
-    app.UseCorrelationId();
 
     if (app.Environment.IsDevelopment())
     {
