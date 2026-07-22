@@ -585,6 +585,18 @@
   <data name="Errors.PageNotFound" xml:space="preserve">
     <value>La página que buscas no existe.</value>
   </data>
+  <data name="Errors.SomethingWentWrongTitle" xml:space="preserve">
+    <value>Algo salió mal</value>
+  </data>
+  <data name="Errors.SomethingWentWrong" xml:space="preserve">
+    <value>Ocurrió un error inesperado. Por favor, recarga la página.</value>
+  </data>
+  <data name="Common.ReloadPage" xml:space="preserve">
+    <value>Recargar página</value>
+  </data>
+  <data name="Common.GoHome" xml:space="preserve">
+    <value>Ir al inicio</value>
+  </data>
   <data name="Validation.PasswordNeedsUppercase" xml:space="preserve">
     <value>La contraseña debe contener una letra mayúscula.</value>
   </data>
