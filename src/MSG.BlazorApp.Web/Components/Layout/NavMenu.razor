@@ -83,4 +83,18 @@
             </AuthorizeView>
         </NotAuthorized>
     </AuthorizeView>
+
+    @if (LinkedInEnabled)
+    {
+        <AuthorizeView Policy="Permission:LinkedIn.View">
+            <MudNavGroup Title="@L["Nav.Social"]" Icon="@Icons.Material.Filled.Share" Expanded="false">
+                <MudNavLink Href="/admin/linkedin/connections" Icon="@Icons.Material.Filled.Link" Match="NavLinkMatch.Prefix">
+                    @L["Nav.LinkedInConnections"]
+                </MudNavLink>
+                <MudNavLink Href="/admin/linkedin/composer" Icon="@Icons.Material.Filled.PostAdd" Match="NavLinkMatch.Prefix">
+                    @L["Nav.LinkedInComposer"]
+                </MudNavLink>
+            </MudNavGroup>
+        </AuthorizeView>
+    }
 </MudNavMenu>

@@ -1332,4 +1332,106 @@
   <data name="Parameters.TestEmailHint" xml:space="preserve">
     <value>La prueba de correo se realiza sobre los datos guardados. Guarde los cambios antes de realizar la prueba.</value>
   </data>
+  <data name="Validation.LinkedInSelectAtLeastOneConnection" xml:space="preserve">
+    <value>Seleccioná al menos una conexión de LinkedIn.</value>
+  </data>
+  <data name="Validation.LinkedInInvalidArticleUrl" xml:space="preserve">
+    <value>La URL del artículo no es válida.</value>
+  </data>
+  <data name="LinkedIn.Connections.Title" xml:space="preserve">
+    <value>Conexiones de LinkedIn</value>
+  </data>
+  <data name="LinkedIn.Connections.PersonalCardTitle" xml:space="preserve">
+    <value>Perfil personal</value>
+  </data>
+  <data name="LinkedIn.Connections.OrganizationCardTitle" xml:space="preserve">
+    <value>Página de empresa</value>
+  </data>
+  <data name="LinkedIn.Connections.NotConnected" xml:space="preserve">
+    <value>No conectado</value>
+  </data>
+  <data name="LinkedIn.Connections.ConnectedAs" xml:space="preserve">
+    <value>Conectado como {0}</value>
+  </data>
+  <data name="LinkedIn.Connections.ReconnectRequired" xml:space="preserve">
+    <value>Es necesario reconectar esta cuenta.</value>
+  </data>
+  <data name="LinkedIn.Connections.ConnectPersonal" xml:space="preserve">
+    <value>Conectar</value>
+  </data>
+  <data name="LinkedIn.Connections.ConnectOrganization" xml:space="preserve">
+    <value>Conectar página de empresa</value>
+  </data>
+  <data name="LinkedIn.Connections.Disconnect" xml:space="preserve">
+    <value>Desconectar</value>
+  </data>
+  <data name="LinkedIn.Connections.Reconnect" xml:space="preserve">
+    <value>Reconectar</value>
+  </data>
+  <data name="LinkedIn.Connections.OrganizationIdPrompt" xml:space="preserve">
+    <value>Ingresá el ID numérico de tu página de empresa de LinkedIn (visible en la URL de administración de la página).</value>
+  </data>
+  <data name="LinkedIn.Connections.OrganizationIdLabel" xml:space="preserve">
+    <value>ID de la página</value>
+  </data>
+  <data name="LinkedIn.Connections.ConnectSuccess" xml:space="preserve">
+    <value>Cuenta de LinkedIn conectada correctamente.</value>
+  </data>
+  <data name="LinkedIn.Connections.ConnectError" xml:space="preserve">
+    <value>No se pudo conectar la cuenta de LinkedIn.</value>
+  </data>
+  <data name="LinkedIn.Composer.Title" xml:space="preserve">
+    <value>Publicar en LinkedIn</value>
+  </data>
+  <data name="LinkedIn.Composer.CommentaryLabel" xml:space="preserve">
+    <value>Texto de la publicación</value>
+  </data>
+  <data name="LinkedIn.Composer.ArticleUrlLabel" xml:space="preserve">
+    <value>URL del artículo (opcional)</value>
+  </data>
+  <data name="LinkedIn.Composer.ImageLabel" xml:space="preserve">
+    <value>Adjuntar imagen</value>
+  </data>
+  <data name="LinkedIn.Composer.TargetsLabel" xml:space="preserve">
+    <value>Publicar en</value>
+  </data>
+  <data name="LinkedIn.Composer.PublishButton" xml:space="preserve">
+    <value>Publicar</value>
+  </data>
+  <data name="LinkedIn.Composer.PublishSuccess" xml:space="preserve">
+    <value>Publicación enviada correctamente.</value>
+  </data>
+  <data name="LinkedIn.Composer.PublishPartialFailure" xml:space="preserve">
+    <value>Algunas publicaciones fallaron. Revisá el historial.</value>
+  </data>
+  <data name="LinkedIn.Composer.HistoryTitle" xml:space="preserve">
+    <value>Historial de publicaciones</value>
+  </data>
+  <data name="LinkedIn.Composer.ColumnConnection" xml:space="preserve">
+    <value>Cuenta</value>
+  </data>
+  <data name="LinkedIn.Composer.ColumnCommentary" xml:space="preserve">
+    <value>Texto</value>
+  </data>
+  <data name="LinkedIn.Composer.ColumnStatus" xml:space="preserve">
+    <value>Estado</value>
+  </data>
+  <data name="LinkedIn.Composer.ColumnPublishedAt" xml:space="preserve">
+    <value>Fecha</value>
+  </data>
+  <data name="LinkedIn.Composer.ViewOnLinkedIn" xml:space="preserve">
+    <value>Ver en LinkedIn</value>
+  </data>
+  <data name="LinkedIn.Composer.NoRecords" xml:space="preserve">
+    <value>Todavía no hay publicaciones.</value>
+  </data>
+  <data name="Nav.Social" xml:space="preserve">
+    <value>Redes Sociales</value>
+  </data>
+  <data name="Nav.LinkedInConnections" xml:space="preserve">
+    <value>Conexiones</value>
+  </data>
+  <data name="Nav.LinkedInComposer" xml:space="preserve">
+    <value>Publicar</value>
+  </data>
 </root>

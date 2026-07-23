@@ -1332,4 +1332,106 @@
   <data name="Parameters.TestEmailHint" xml:space="preserve">
     <value>The email test is performed against the saved data. Save your changes before running the test.</value>
   </data>
+  <data name="Validation.LinkedInSelectAtLeastOneConnection" xml:space="preserve">
+    <value>Select at least one LinkedIn connection.</value>
+  </data>
+  <data name="Validation.LinkedInInvalidArticleUrl" xml:space="preserve">
+    <value>The article URL is not valid.</value>
+  </data>
+  <data name="LinkedIn.Connections.Title" xml:space="preserve">
+    <value>LinkedIn Connections</value>
+  </data>
+  <data name="LinkedIn.Connections.PersonalCardTitle" xml:space="preserve">
+    <value>Personal Profile</value>
+  </data>
+  <data name="LinkedIn.Connections.OrganizationCardTitle" xml:space="preserve">
+    <value>Company Page</value>
+  </data>
+  <data name="LinkedIn.Connections.NotConnected" xml:space="preserve">
+    <value>Not connected</value>
+  </data>
+  <data name="LinkedIn.Connections.ConnectedAs" xml:space="preserve">
+    <value>Connected as {0}</value>
+  </data>
+  <data name="LinkedIn.Connections.ReconnectRequired" xml:space="preserve">
+    <value>This account needs to be reconnected.</value>
+  </data>
+  <data name="LinkedIn.Connections.ConnectPersonal" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="LinkedIn.Connections.ConnectOrganization" xml:space="preserve">
+    <value>Connect Company Page</value>
+  </data>
+  <data name="LinkedIn.Connections.Disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="LinkedIn.Connections.Reconnect" xml:space="preserve">
+    <value>Reconnect</value>
+  </data>
+  <data name="LinkedIn.Connections.OrganizationIdPrompt" xml:space="preserve">
+    <value>Enter your LinkedIn Company Page's numeric ID (visible in the page's admin URL).</value>
+  </data>
+  <data name="LinkedIn.Connections.OrganizationIdLabel" xml:space="preserve">
+    <value>Page ID</value>
+  </data>
+  <data name="LinkedIn.Connections.ConnectSuccess" xml:space="preserve">
+    <value>LinkedIn account connected successfully.</value>
+  </data>
+  <data name="LinkedIn.Connections.ConnectError" xml:space="preserve">
+    <value>Failed to connect the LinkedIn account.</value>
+  </data>
+  <data name="LinkedIn.Composer.Title" xml:space="preserve">
+    <value>Post to LinkedIn</value>
+  </data>
+  <data name="LinkedIn.Composer.CommentaryLabel" xml:space="preserve">
+    <value>Post text</value>
+  </data>
+  <data name="LinkedIn.Composer.ArticleUrlLabel" xml:space="preserve">
+    <value>Article URL (optional)</value>
+  </data>
+  <data name="LinkedIn.Composer.ImageLabel" xml:space="preserve">
+    <value>Attach image</value>
+  </data>
+  <data name="LinkedIn.Composer.TargetsLabel" xml:space="preserve">
+    <value>Publish to</value>
+  </data>
+  <data name="LinkedIn.Composer.PublishButton" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="LinkedIn.Composer.PublishSuccess" xml:space="preserve">
+    <value>Post published successfully.</value>
+  </data>
+  <data name="LinkedIn.Composer.PublishPartialFailure" xml:space="preserve">
+    <value>Some posts failed. Check the history below.</value>
+  </data>
+  <data name="LinkedIn.Composer.HistoryTitle" xml:space="preserve">
+    <value>Publish History</value>
+  </data>
+  <data name="LinkedIn.Composer.ColumnConnection" xml:space="preserve">
+    <value>Account</value>
+  </data>
+  <data name="LinkedIn.Composer.ColumnCommentary" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="LinkedIn.Composer.ColumnStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="LinkedIn.Composer.ColumnPublishedAt" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="LinkedIn.Composer.ViewOnLinkedIn" xml:space="preserve">
+    <value>View on LinkedIn</value>
+  </data>
+  <data name="LinkedIn.Composer.NoRecords" xml:space="preserve">
+    <value>No posts yet.</value>
+  </data>
+  <data name="Nav.Social" xml:space="preserve">
+    <value>Social</value>
+  </data>
+  <data name="Nav.LinkedInConnections" xml:space="preserve">
+    <value>Connections</value>
+  </data>
+  <data name="Nav.LinkedInComposer" xml:space="preserve">
+    <value>Composer</value>
+  </data>
 </root>
