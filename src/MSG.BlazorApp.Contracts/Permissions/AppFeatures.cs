@@ -13,6 +13,7 @@ public static class AppFeatures
     public const string Countries = "Countries";
     public const string Provinces = "Provinces";
     public const string Cities = "Cities";
+    public const string LinkedIn = "LinkedIn";
 
     public static class Actions
     {
@@ -29,7 +30,8 @@ public static class AppFeatures
         {
             ["Catalog"] = [ItemCategories, Items, Currencies],
             ["Georeferences"] = [Countries, Provinces, Cities],
-            ["Admin"]   = [Users, Roles, AuditLog, SystemLog, BackgroundJobs]
+            ["Admin"]   = [Users, Roles, AuditLog, SystemLog, BackgroundJobs],
+            ["Social"] = [LinkedIn]
         };
 
     public static readonly IReadOnlyList<string> All =
