@@ -194,4 +194,20 @@ public class LinkedInPostServiceTests : IDisposable
         _apiClient.Verify(c => c.InitializeImageUploadAsync("access-token", "urn:li:person:abc123", It.IsAny<CancellationToken>()), Times.Once);
         _apiClient.Verify(c => c.UploadImageBinaryAsync("https://upload.example.com/target", "access-token", imageBytes, It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Fact]
+    public async Task PublishAsync_ConnectionServiceThrows_ReturnsFailedDtoWithoutThrowing()
+    {
+        _connectionService.Setup(s => s.GetActiveCredentialsAsync(1, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Simulated unexpected failure."));
+
+        var request = new CreateLinkedInPostRequest { Commentary = "Hello LinkedIn", ConnectionIds = [1] };
+
+        var result = await _sut.PublishAsync(request);
+
+        result.Success.Should().BeTrue();
+        result.Data!.Should().ContainSingle();
+        result.Data![0].Status.Should().Be("Failed");
+        result.Data![0].ErrorMessage.Should().Contain("Simulated unexpected failure");
+    }
 }

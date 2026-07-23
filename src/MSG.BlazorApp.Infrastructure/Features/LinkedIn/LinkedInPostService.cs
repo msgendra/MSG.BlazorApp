@@ -46,70 +46,87 @@ public class LinkedInPostService : ILinkedInPostService
 
     private async Task<LinkedInPostDto> PublishToConnectionAsync(int connectionId, CreateLinkedInPostRequest request, CancellationToken ct)
     {
-        await using var db = await _dbFactory.CreateDbContextAsync(ct);
-
-        var credentialsResult = await _connectionService.GetActiveCredentialsAsync(connectionId, ct);
-        if (!credentialsResult.Success)
-        {
-            return await SaveResultAsync(db, new LinkedInPost
-            {
-                LinkedInConnectionId = connectionId,
-                Commentary = request.Commentary,
-                ArticleUrl = request.ArticleUrl,
-                Status = LinkedInPostStatus.Failed,
-                ErrorMessage = credentialsResult.Message,
-                PublishedAt = DateTimeOffset.UtcNow
-            }, ct);
-        }
-
-        var credentials = credentialsResult.Data!;
-        string? imageUrn = null;
-        string? savedImagePath = null;
-
         try
         {
-            if (request.ImageBytes is { Length: > 0 })
+            await using var db = await _dbFactory.CreateDbContextAsync(ct);
+
+            var credentialsResult = await _connectionService.GetActiveCredentialsAsync(connectionId, ct);
+            if (!credentialsResult.Success)
             {
-                var uploadTarget = await _apiClient.InitializeImageUploadAsync(credentials.AccessToken, credentials.AuthorUrn, ct);
-                await _apiClient.UploadImageBinaryAsync(uploadTarget.UploadUrl, credentials.AccessToken, request.ImageBytes, ct);
-                imageUrn = uploadTarget.ImageUrn;
-                savedImagePath = await SaveLocalImageCopyAsync(request.ImageBytes, request.ImageFileName, ct);
+                return await SaveResultAsync(db, new LinkedInPost
+                {
+                    LinkedInConnectionId = connectionId,
+                    Commentary = request.Commentary,
+                    ArticleUrl = request.ArticleUrl,
+                    Status = LinkedInPostStatus.Failed,
+                    ErrorMessage = credentialsResult.Message,
+                    PublishedAt = DateTimeOffset.UtcNow
+                }, ct);
             }
 
-            var payload = new LinkedInCreatePostPayload(
-                credentials.AuthorUrn,
-                request.Commentary,
-                imageUrn is null ? request.ArticleUrl : null,
-                imageUrn);
+            var credentials = credentialsResult.Data!;
+            string? imageUrn = null;
+            string? savedImagePath = null;
 
-            var postUrn = await _apiClient.CreatePostAsync(credentials.AccessToken, payload, ct);
-
-            return await SaveResultAsync(db, new LinkedInPost
+            try
             {
-                LinkedInConnectionId = connectionId,
-                Commentary = request.Commentary,
-                ArticleUrl = imageUrn is null ? request.ArticleUrl : null,
-                ImagePath = savedImagePath,
-                LinkedInPostUrn = postUrn,
-                Status = LinkedInPostStatus.Published,
-                PublishedAt = DateTimeOffset.UtcNow
-            }, ct);
+                if (request.ImageBytes is { Length: > 0 })
+                {
+                    var uploadTarget = await _apiClient.InitializeImageUploadAsync(credentials.AccessToken, credentials.AuthorUrn, ct);
+                    await _apiClient.UploadImageBinaryAsync(uploadTarget.UploadUrl, credentials.AccessToken, request.ImageBytes, ct);
+                    imageUrn = uploadTarget.ImageUrn;
+                    savedImagePath = await SaveLocalImageCopyAsync(request.ImageBytes, request.ImageFileName, ct);
+                }
+
+                var payload = new LinkedInCreatePostPayload(
+                    credentials.AuthorUrn,
+                    request.Commentary,
+                    imageUrn is null ? request.ArticleUrl : null,
+                    imageUrn);
+
+                var postUrn = await _apiClient.CreatePostAsync(credentials.AccessToken, payload, ct);
+
+                return await SaveResultAsync(db, new LinkedInPost
+                {
+                    LinkedInConnectionId = connectionId,
+                    Commentary = request.Commentary,
+                    ArticleUrl = imageUrn is null ? request.ArticleUrl : null,
+                    ImagePath = savedImagePath,
+                    LinkedInPostUrn = postUrn,
+                    Status = LinkedInPostStatus.Published,
+                    PublishedAt = DateTimeOffset.UtcNow
+                }, ct);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to publish LinkedIn post for connection {ConnectionId}.", connectionId);
+
+                return await SaveResultAsync(db, new LinkedInPost
+                {
+                    LinkedInConnectionId = connectionId,
+                    Commentary = request.Commentary,
+                    ArticleUrl = request.ArticleUrl,
+                    ImagePath = savedImagePath,
+                    Status = LinkedInPostStatus.Failed,
+                    ErrorMessage = ex.Message,
+                    PublishedAt = DateTimeOffset.UtcNow
+                }, ct);
+            }
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to publish LinkedIn post for connection {ConnectionId}.", connectionId);
-
-            return await SaveResultAsync(db, new LinkedInPost
+            _logger.LogError(ex, "Unexpected failure publishing LinkedIn post for connection {ConnectionId}; could not persist a history row.", connectionId);
+            return new LinkedInPostDto
             {
                 LinkedInConnectionId = connectionId,
                 Commentary = request.Commentary,
                 ArticleUrl = request.ArticleUrl,
-                ImagePath = savedImagePath,
-                Status = LinkedInPostStatus.Failed,
+                Status = LinkedInPostStatus.Failed.ToString(),
                 ErrorMessage = ex.Message,
                 PublishedAt = DateTimeOffset.UtcNow
-            }, ct);
+            };
         }
     }
 
