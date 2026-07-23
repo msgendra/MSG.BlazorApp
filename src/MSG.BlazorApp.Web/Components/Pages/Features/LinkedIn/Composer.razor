@@ -19,11 +19,12 @@
         <ValidationMessage For="@(() => _request.ArticleUrl)" />
 
         <MudFileUpload T="IBrowserFile" FilesChanged="OnImageSelected" Class="mt-3">
-            <ActivatorContent>
-                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Image">
+            <CustomContent Context="fileUploadContext">
+                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Image" OnClick="@fileUploadContext.OpenFilePickerAsync">
                     @L["LinkedIn.Composer.ImageLabel"]
                 </MudButton>
-            </ActivatorContent>
+            </CustomContent>
+            <SelectedTemplate Context="fileUploadSelectedContext" />
         </MudFileUpload>
 
         <MudText Typo="Typo.subtitle2" Class="mt-3">@L["LinkedIn.Composer.TargetsLabel"]</MudText>
