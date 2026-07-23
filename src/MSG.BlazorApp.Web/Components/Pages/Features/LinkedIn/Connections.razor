@@ -18,6 +18,27 @@ else
             <MudItem xs="12" sm="6">
                 <MudPaper Elevation="2" Class="pa-4">
                     <MudText Typo="Typo.h6" Class="mb-2">@card.Title</MudText>
+
+                    <AuthorizeView Policy="Permission:LinkedIn.Edit" Context="editCtx">
+                        <MudTextField T="string"
+                                      Value="@GetClientIdInput(card.ConnectionType)"
+                                      ValueChanged="@((string v) => SetClientIdInput(card.ConnectionType, v))"
+                                      Label="@L["LinkedIn.Connections.ClientIdLabel"]"
+                                      Margin="Margin.Dense"
+                                      Class="mb-2" />
+                        <MudTextField T="string"
+                                      Value="@GetClientSecretInput(card.ConnectionType)"
+                                      ValueChanged="@((string v) => SetClientSecretInput(card.ConnectionType, v))"
+                                      Label="@L["LinkedIn.Connections.ClientSecretLabel"]"
+                                      Placeholder="@(card.Credential is { HasClientSecret: true } ? L["LinkedIn.Connections.ClientSecretSet"] : L["LinkedIn.Connections.ClientSecretNotSet"])"
+                                      InputType="InputType.Password"
+                                      Margin="Margin.Dense"
+                                      Class="mb-2" />
+                        <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@(() => SaveCredentials(card.ConnectionType))" Class="mb-3">
+                            @L["LinkedIn.Connections.SaveCredentials"]
+                        </MudButton>
+                    </AuthorizeView>
+
                     @if (card.Connection is { IsActive: true })
                     {
                         <MudText>@string.Format(L["LinkedIn.Connections.ConnectedAs"], card.Connection.DisplayName)</MudText>
@@ -34,7 +55,7 @@ else
 
                     <div class="d-flex gap-2 mt-3">
                         <AuthorizeView Policy="Permission:LinkedIn.Add" Context="addCtx">
-                            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => Connect(card.ConnectionType))">
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(!CanConnect(card))" OnClick="@(() => Connect(card.ConnectionType))">
                                 @(card.Connection is null ? L["LinkedIn.Connections.ConnectPersonal"] : L["LinkedIn.Connections.Reconnect"])
                             </MudButton>
                         </AuthorizeView>

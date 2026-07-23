@@ -21,16 +21,24 @@ public partial class Connections
     [SupplyParameterFromQuery] private int? Connected { get; set; }
     [SupplyParameterFromQuery] private int? Error { get; set; }
 
-    private sealed record ConnectionCard(string Title, LinkedInConnectionType ConnectionType, LinkedInConnectionDto? Connection);
+    private sealed record ConnectionCard(
+        string Title,
+        LinkedInConnectionType ConnectionType,
+        LinkedInConnectionDto? Connection,
+        LinkedInCredentialDto? Credential);
 
     private ILinkedInConnectionService? _connectionService;
+    private ILinkedInCredentialService? _credentialService;
     private bool _featureDisabled;
     private List<ConnectionCard> _cards = [];
+    private readonly Dictionary<LinkedInConnectionType, string> _clientIdInputs = new();
+    private readonly Dictionary<LinkedInConnectionType, string> _clientSecretInputs = new();
 
     protected override async Task OnInitializedAsync()
     {
         _connectionService = ServiceProvider.GetService<ILinkedInConnectionService>();
-        if (_connectionService is null)
+        _credentialService = ServiceProvider.GetService<ILinkedInCredentialService>();
+        if (_connectionService is null || _credentialService is null)
         {
             _featureDisabled = true;
             return;
@@ -44,20 +52,64 @@ public partial class Connections
 
     private async Task LoadConnectionsAsync()
     {
-        var result = await _connectionService!.GetConnectionsAsync();
-        var connections = result.Success ? result.Data! : [];
+        var connectionsResult = await _connectionService!.GetConnectionsAsync();
+        var connections = connectionsResult.Success ? connectionsResult.Data! : [];
+
+        var credentialsResult = await _credentialService!.GetAllAsync();
+        var credentials = credentialsResult.Success ? credentialsResult.Data! : [];
 
         _cards =
         [
             new ConnectionCard(
                 L["LinkedIn.Connections.PersonalCardTitle"],
                 LinkedInConnectionType.Personal,
-                connections.FirstOrDefault(c => c.ConnectionType == nameof(LinkedInConnectionType.Personal))),
+                connections.FirstOrDefault(c => c.ConnectionType == nameof(LinkedInConnectionType.Personal)),
+                credentials.FirstOrDefault(c => c.ConnectionType == nameof(LinkedInConnectionType.Personal))),
             new ConnectionCard(
                 L["LinkedIn.Connections.OrganizationCardTitle"],
                 LinkedInConnectionType.Organization,
-                connections.FirstOrDefault(c => c.ConnectionType == nameof(LinkedInConnectionType.Organization)))
+                connections.FirstOrDefault(c => c.ConnectionType == nameof(LinkedInConnectionType.Organization)),
+                credentials.FirstOrDefault(c => c.ConnectionType == nameof(LinkedInConnectionType.Organization)))
         ];
+
+        foreach (var card in _cards)
+        {
+            _clientIdInputs[card.ConnectionType] = card.Credential?.ClientId ?? string.Empty;
+            _clientSecretInputs[card.ConnectionType] = string.Empty;
+        }
+    }
+
+    private string GetClientIdInput(LinkedInConnectionType type) => _clientIdInputs.GetValueOrDefault(type, string.Empty);
+    private void SetClientIdInput(LinkedInConnectionType type, string value) => _clientIdInputs[type] = value;
+    private string GetClientSecretInput(LinkedInConnectionType type) => _clientSecretInputs.GetValueOrDefault(type, string.Empty);
+    private void SetClientSecretInput(LinkedInConnectionType type, string value) => _clientSecretInputs[type] = value;
+
+    private static bool CanConnect(ConnectionCard card) =>
+        !string.IsNullOrWhiteSpace(card.Credential?.ClientId) && card.Credential.HasClientSecret;
+
+    private async Task SaveCredentials(LinkedInConnectionType connectionType)
+    {
+        var clientId = GetClientIdInput(connectionType);
+        if (string.IsNullOrWhiteSpace(clientId))
+        {
+            Notification.ShowError(L["LinkedIn.Connections.ClientIdRequired"]);
+            return;
+        }
+
+        var secretInput = GetClientSecretInput(connectionType);
+        var newClientSecret = string.IsNullOrEmpty(secretInput) ? null : secretInput;
+
+        var result = await _credentialService!.SaveAsync(connectionType, clientId, newClientSecret);
+        if (result.Success)
+        {
+            Notification.ShowSuccess(L["LinkedIn.Connections.CredentialsSaved"]);
+            SetClientSecretInput(connectionType, string.Empty);
+            await LoadConnectionsAsync();
+        }
+        else
+        {
+            Notification.ShowError(result.Message ?? L["LinkedIn.Connections.CredentialsSaveError"]);
+        }
     }
 
     private async Task Connect(LinkedInConnectionType connectionType)

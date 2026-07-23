@@ -1383,6 +1383,30 @@
   <data name="LinkedIn.Connections.ConnectError" xml:space="preserve">
     <value>No se pudo conectar la cuenta de LinkedIn.</value>
   </data>
+  <data name="LinkedIn.Connections.ClientIdLabel" xml:space="preserve">
+    <value>ID de cliente</value>
+  </data>
+  <data name="LinkedIn.Connections.ClientSecretLabel" xml:space="preserve">
+    <value>Secreto de cliente</value>
+  </data>
+  <data name="LinkedIn.Connections.ClientSecretSet" xml:space="preserve">
+    <value>●●●● (ya configurado)</value>
+  </data>
+  <data name="LinkedIn.Connections.ClientSecretNotSet" xml:space="preserve">
+    <value>No configurado</value>
+  </data>
+  <data name="LinkedIn.Connections.SaveCredentials" xml:space="preserve">
+    <value>Guardar credenciales</value>
+  </data>
+  <data name="LinkedIn.Connections.CredentialsSaved" xml:space="preserve">
+    <value>Credenciales guardadas correctamente.</value>
+  </data>
+  <data name="LinkedIn.Connections.CredentialsSaveError" xml:space="preserve">
+    <value>No se pudieron guardar las credenciales.</value>
+  </data>
+  <data name="LinkedIn.Connections.ClientIdRequired" xml:space="preserve">
+    <value>El ID de cliente es obligatorio.</value>
+  </data>
   <data name="LinkedIn.Composer.Title" xml:space="preserve">
     <value>Publicar en LinkedIn</value>
   </data>
