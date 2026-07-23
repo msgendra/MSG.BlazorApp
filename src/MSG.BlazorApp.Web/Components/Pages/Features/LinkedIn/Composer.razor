@@ -5,72 +5,79 @@
 
 <AppPageTitle Title="@L["LinkedIn.Composer.Title"]" />
 
-<MudText Typo="Typo.h4" Class="mb-4">@L["LinkedIn.Composer.Title"]</MudText>
+@if (_featureDisabled)
+{
+    <MudAlert Severity="Severity.Info" Class="mt-4">@L["LinkedIn.FeatureDisabled"]</MudAlert>
+}
+else
+{
+    <MudText Typo="Typo.h4" Class="mb-4">@L["LinkedIn.Composer.Title"]</MudText>
 
-<MudPaper Elevation="2" Class="pa-4 mb-4">
-    <EditForm Model="_request" OnValidSubmit="Publish">
-        <FluentValidationValidator />
+    <MudPaper Elevation="2" Class="pa-4 mb-4">
+        <EditForm Model="_request" OnValidSubmit="Publish">
+            <FluentValidationValidator />
 
-        <MudTextField T="string" @bind-Value="_request.Commentary" Label="@L["LinkedIn.Composer.CommentaryLabel"]"
-                      Lines="6" Counter="3000" MaxLength="3000" Immediate="true" />
-        <ValidationMessage For="@(() => _request.Commentary)" />
+            <MudTextField T="string" @bind-Value="_request.Commentary" Label="@L["LinkedIn.Composer.CommentaryLabel"]"
+                          Lines="6" Counter="3000" MaxLength="3000" Immediate="true" />
+            <ValidationMessage For="@(() => _request.Commentary)" />
 
-        <MudTextField T="string?" @bind-Value="_request.ArticleUrl" Label="@L["LinkedIn.Composer.ArticleUrlLabel"]" Class="mt-3" />
-        <ValidationMessage For="@(() => _request.ArticleUrl)" />
+            <MudTextField T="string?" @bind-Value="_request.ArticleUrl" Label="@L["LinkedIn.Composer.ArticleUrlLabel"]" Class="mt-3" />
+            <ValidationMessage For="@(() => _request.ArticleUrl)" />
 
-        <MudFileUpload T="IBrowserFile" FilesChanged="OnImageSelected" Class="mt-3">
-            <CustomContent Context="fileUploadContext">
-                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Image" OnClick="@fileUploadContext.OpenFilePickerAsync">
-                    @L["LinkedIn.Composer.ImageLabel"]
-                </MudButton>
-            </CustomContent>
-            <SelectedTemplate Context="fileUploadSelectedContext" />
-        </MudFileUpload>
+            <MudFileUpload T="IBrowserFile" FilesChanged="OnImageSelected" Class="mt-3">
+                <CustomContent Context="fileUploadContext">
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Image" OnClick="@fileUploadContext.OpenFilePickerAsync">
+                        @L["LinkedIn.Composer.ImageLabel"]
+                    </MudButton>
+                </CustomContent>
+                <SelectedTemplate Context="fileUploadSelectedContext" />
+            </MudFileUpload>
 
-        <MudText Typo="Typo.subtitle2" Class="mt-3">@L["LinkedIn.Composer.TargetsLabel"]</MudText>
-        @foreach (var connection in _connections)
-        {
-            <MudCheckBox T="bool" Value="_request.ConnectionIds.Contains(connection.Id)"
-                         ValueChanged="@((bool v) => ToggleConnection(connection.Id, v))"
-                         Label="@connection.DisplayName" />
-        }
-        <ValidationMessage For="@(() => _request.ConnectionIds)" />
-
-        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="mt-3">
-            @L["LinkedIn.Composer.PublishButton"]
-        </MudButton>
-    </EditForm>
-</MudPaper>
-
-<MudText Typo="Typo.h5" Class="mb-2">@L["LinkedIn.Composer.HistoryTitle"]</MudText>
-<MudTable @ref="_table" T="LinkedInPostDto" ServerData="ServerReload" Dense="true" Hover="true">
-    <HeaderContent>
-        <MudTh>@L["LinkedIn.Composer.ColumnConnection"]</MudTh>
-        <MudTh>@L["LinkedIn.Composer.ColumnCommentary"]</MudTh>
-        <MudTh>@L["LinkedIn.Composer.ColumnStatus"]</MudTh>
-        <MudTh>@L["LinkedIn.Composer.ColumnPublishedAt"]</MudTh>
-        <MudTh></MudTh>
-    </HeaderContent>
-    <RowTemplate>
-        <MudTd>@context.ConnectionDisplayName</MudTd>
-        <MudTd Style="max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@context.Commentary</MudTd>
-        <MudTd>
-            <MudChip T="string" Color="@(context.Status == "Published" ? Color.Success : Color.Error)" Size="Size.Small">
-                @context.Status
-            </MudChip>
-        </MudTd>
-        <MudTd>@context.PublishedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
-        <MudTd>
-            @if (!string.IsNullOrEmpty(context.LinkedInPostUrl))
+            <MudText Typo="Typo.subtitle2" Class="mt-3">@L["LinkedIn.Composer.TargetsLabel"]</MudText>
+            @foreach (var connection in _connections)
             {
-                <MudLink Href="@context.LinkedInPostUrl" Target="_blank">@L["LinkedIn.Composer.ViewOnLinkedIn"]</MudLink>
+                <MudCheckBox T="bool" Value="_request.ConnectionIds.Contains(connection.Id)"
+                             ValueChanged="@((bool v) => ToggleConnection(connection.Id, v))"
+                             Label="@connection.DisplayName" />
             }
-        </MudTd>
-    </RowTemplate>
-    <NoRecordsContent>
-        <MudText Class="pa-4">@L["LinkedIn.Composer.NoRecords"]</MudText>
-    </NoRecordsContent>
-    <PagerContent>
-        <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }" />
-    </PagerContent>
-</MudTable>
+            <ValidationMessage For="@(() => _request.ConnectionIds)" />
+
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="mt-3">
+                @L["LinkedIn.Composer.PublishButton"]
+            </MudButton>
+        </EditForm>
+    </MudPaper>
+
+    <MudText Typo="Typo.h5" Class="mb-2">@L["LinkedIn.Composer.HistoryTitle"]</MudText>
+    <MudTable @ref="_table" T="LinkedInPostDto" ServerData="ServerReload" Dense="true" Hover="true">
+        <HeaderContent>
+            <MudTh>@L["LinkedIn.Composer.ColumnConnection"]</MudTh>
+            <MudTh>@L["LinkedIn.Composer.ColumnCommentary"]</MudTh>
+            <MudTh>@L["LinkedIn.Composer.ColumnStatus"]</MudTh>
+            <MudTh>@L["LinkedIn.Composer.ColumnPublishedAt"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.ConnectionDisplayName</MudTd>
+            <MudTd Style="max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@context.Commentary</MudTd>
+            <MudTd>
+                <MudChip T="string" Color="@(context.Status == "Published" ? Color.Success : Color.Error)" Size="Size.Small">
+                    @context.Status
+                </MudChip>
+            </MudTd>
+            <MudTd>@context.PublishedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+            <MudTd>
+                @if (!string.IsNullOrEmpty(context.LinkedInPostUrl))
+                {
+                    <MudLink Href="@context.LinkedInPostUrl" Target="_blank">@L["LinkedIn.Composer.ViewOnLinkedIn"]</MudLink>
+                }
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-4">@L["LinkedIn.Composer.NoRecords"]</MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }" />
+        </PagerContent>
+    </MudTable>
+}

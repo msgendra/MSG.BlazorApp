@@ -1338,6 +1338,9 @@
   <data name="Validation.LinkedInInvalidArticleUrl" xml:space="preserve">
     <value>The article URL is not valid.</value>
   </data>
+  <data name="LinkedIn.FeatureDisabled" xml:space="preserve">
+    <value>This feature is not currently enabled.</value>
+  </data>
   <data name="LinkedIn.Connections.Title" xml:space="preserve">
     <value>LinkedIn Connections</value>
   </data>

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using MudBlazor;
 using MSG.BlazorApp.Application.Features.LinkedIn;
@@ -11,10 +12,13 @@ namespace MSG.BlazorApp.Web.Components.Pages.Features.LinkedIn;
 
 public partial class Composer
 {
-    [Inject] private ILinkedInPostService PostService { get; set; } = default!;
-    [Inject] private ILinkedInConnectionService ConnectionService { get; set; } = default!;
+    [Inject] private IServiceProvider ServiceProvider { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
     [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
+
+    private ILinkedInPostService? _postService;
+    private ILinkedInConnectionService? _connectionService;
+    private bool _featureDisabled;
 
     private MudTable<LinkedInPostDto> _table = default!;
     private CreateLinkedInPostRequest _request = new();
@@ -22,7 +26,15 @@ public partial class Composer
 
     protected override async Task OnInitializedAsync()
     {
-        var result = await ConnectionService.GetConnectionsAsync();
+        _postService = ServiceProvider.GetService<ILinkedInPostService>();
+        _connectionService = ServiceProvider.GetService<ILinkedInConnectionService>();
+        if (_postService is null || _connectionService is null)
+        {
+            _featureDisabled = true;
+            return;
+        }
+
+        var result = await _connectionService.GetConnectionsAsync();
         _connections = result.Success
             ? result.Data!.Where(c => c.IsActive).ToList()
             : [];
@@ -45,7 +57,7 @@ public partial class Composer
 
     private async Task Publish()
     {
-        var result = await PostService.PublishAsync(_request);
+        var result = await _postService!.PublishAsync(_request);
         if (!result.Success)
         {
             Notification.ShowError(result.Message ?? L["LinkedIn.Composer.PublishPartialFailure"]);
@@ -74,7 +86,7 @@ public partial class Composer
                 SortAscending = false
             };
 
-            var result = await PostService.GetPagedAsync(request, ct);
+            var result = await _postService!.GetPagedAsync(request, ct);
             if (!result.Success)
                 return new TableData<LinkedInPostDto> { Items = [], TotalItems = 0 };
 
