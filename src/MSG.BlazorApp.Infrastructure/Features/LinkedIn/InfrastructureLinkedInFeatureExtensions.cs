@@ -14,6 +14,7 @@ public static class InfrastructureLinkedInFeatureExtensions
 
         services.AddScoped<ILinkedInApiClient, LinkedInApiClient>();
         services.AddScoped<ILinkedInConnectionService, LinkedInConnectionService>();
+        services.AddScoped<ILinkedInCredentialService, LinkedInCredentialService>();
         services.AddScoped<ILinkedInPostService, LinkedInPostService>();
         services.AddTransient<LinkedInTokenRefreshJob>();
 
