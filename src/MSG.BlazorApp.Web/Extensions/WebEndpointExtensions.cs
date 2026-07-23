@@ -14,6 +14,11 @@ public static class WebEndpointExtensions
     {
         app.MapAuthEndpoints();
 
+        if (app.Configuration.GetValue<bool>("Features:LinkedInEnabled"))
+        {
+            app.MapLinkedInEndpoints();
+        }
+
         var locOptions = new RequestLocalizationOptions()
             .SetDefaultCulture(SupportedCultures.Default)
             .AddSupportedCultures(SupportedCultures.All)
