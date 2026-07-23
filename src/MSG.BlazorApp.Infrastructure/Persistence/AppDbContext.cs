@@ -35,6 +35,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Parameter> Parameters => Set<Parameter>();
     public DbSet<LinkedInConnection> LinkedInConnections => Set<LinkedInConnection>();
     public DbSet<LinkedInPost> LinkedInPosts => Set<LinkedInPost>();
+    public DbSet<LinkedInCredential> LinkedInCredentials => Set<LinkedInCredential>();
 
     private static readonly HashSet<Type> _skippedEntityTypes =
     [
@@ -243,6 +244,15 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
                 .WithMany()
                 .HasForeignKey(p => p.LinkedInConnectionId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<LinkedInCredential>(e =>
+        {
+            e.ToTable("LinkedInCredentials");
+            e.Property(c => c.ConnectionType).HasConversion<string>();
+            e.Property(c => c.ClientId).HasMaxLength(200).IsRequired();
+            e.Property(c => c.ClientSecretProtected).HasMaxLength(4000);
+            e.HasIndex(c => c.ConnectionType).IsUnique();
         });
 
         foreach (var entityType in builder.Model.GetEntityTypes())

@@ -75,4 +75,27 @@ public class LinkedInPersistenceTests : IDisposable
         index.Should().NotBeNull("a unique index on ConnectionType should be configured so only one connection per type can exist");
         index!.IsUnique.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task LinkedInCredential_RoundTrip_And_UniqueIndexConfigured()
+    {
+        _db.LinkedInCredentials.Add(new LinkedInCredential
+        {
+            ConnectionType = LinkedInConnectionType.Personal,
+            ClientId = "client-id-value",
+            ClientSecretProtected = "encrypted-secret-value"
+        });
+        await _db.SaveChangesAsync();
+
+        var loaded = await _db.LinkedInCredentials.AsNoTracking().FirstAsync();
+        loaded.ClientId.Should().Be("client-id-value");
+        loaded.ClientSecretProtected.Should().Be("encrypted-secret-value");
+
+        var entityType = _db.Model.FindEntityType(typeof(LinkedInCredential));
+        entityType.Should().NotBeNull();
+        var index = entityType!.GetIndexes()
+            .FirstOrDefault(i => i.Properties.Count == 1 && i.Properties[0].Name == nameof(LinkedInCredential.ConnectionType));
+        index.Should().NotBeNull("a unique index on ConnectionType should be configured so only one credential set per type can exist");
+        index!.IsUnique.Should().BeTrue();
+    }
 }
