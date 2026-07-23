@@ -8,7 +8,7 @@ public static class LinkedInEndpointExtensions
 {
     public static void MapLinkedInEndpoints(this WebApplication app)
     {
-        app.MapGet("/linkedin/connect/{type}", (
+        app.MapGet("/linkedin/connect/{type}", async (
             string type,
             int? organizationId,
             ILinkedInConnectionService connectionService) =>
@@ -19,8 +19,10 @@ public static class LinkedInEndpointExtensions
             if (connectionType == LinkedInConnectionType.Organization && organizationId is null)
                 return Results.Redirect("/admin/linkedin/connections?error=1");
 
-            var url = connectionService.BuildAuthorizeUrl(connectionType, organizationId);
-            return Results.Redirect(url);
+            var urlResult = await connectionService.BuildAuthorizeUrlAsync(connectionType, organizationId);
+            return urlResult.Success
+                ? Results.Redirect(urlResult.Data!)
+                : Results.Redirect("/admin/linkedin/connections?error=1");
         }).RequireAuthorization("Permission:LinkedIn.Add");
 
         app.MapGet("/linkedin/callback", async (

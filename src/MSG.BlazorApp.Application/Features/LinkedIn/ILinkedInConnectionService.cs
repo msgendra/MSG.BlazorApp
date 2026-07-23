@@ -6,7 +6,7 @@ namespace MSG.BlazorApp.Application.Features.LinkedIn;
 
 public interface ILinkedInConnectionService
 {
-    string BuildAuthorizeUrl(LinkedInConnectionType connectionType, int? organizationId);
+    Task<ServiceResult<string>> BuildAuthorizeUrlAsync(LinkedInConnectionType connectionType, int? organizationId, CancellationToken ct = default);
     Task<ServiceResult> HandleCallbackAsync(string code, string state, CancellationToken ct = default);
     Task<ServiceResult<IReadOnlyList<LinkedInConnectionDto>>> GetConnectionsAsync(CancellationToken ct = default);
     Task<ServiceResult> DisconnectAsync(int connectionId, CancellationToken ct = default);

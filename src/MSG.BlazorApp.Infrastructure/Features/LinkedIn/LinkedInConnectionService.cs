@@ -22,6 +22,7 @@ public class LinkedInConnectionService : ILinkedInConnectionService
 
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly ILinkedInApiClient _apiClient;
+    private readonly ILinkedInCredentialService _credentialService;
     private readonly LinkedInSettings _settings;
     private readonly ITimeLimitedDataProtector _stateProtector;
     private readonly IDataProtector _tokenProtector;
@@ -30,26 +31,33 @@ public class LinkedInConnectionService : ILinkedInConnectionService
     public LinkedInConnectionService(
         IDbContextFactory<AppDbContext> dbFactory,
         ILinkedInApiClient apiClient,
+        ILinkedInCredentialService credentialService,
         IOptions<LinkedInSettings> settings,
         IDataProtectionProvider dataProtectionProvider,
         ILogger<LinkedInConnectionService> logger)
     {
         _dbFactory = dbFactory;
         _apiClient = apiClient;
+        _credentialService = credentialService;
         _settings = settings.Value;
         _stateProtector = dataProtectionProvider.CreateProtector(StatePurpose).ToTimeLimitedDataProtector();
         _tokenProtector = dataProtectionProvider.CreateProtector(TokenProtectorPurpose);
         _logger = logger;
     }
 
-    public string BuildAuthorizeUrl(LinkedInConnectionType connectionType, int? organizationId)
+    public async Task<ServiceResult<string>> BuildAuthorizeUrlAsync(LinkedInConnectionType connectionType, int? organizationId, CancellationToken ct = default)
     {
+        var secretsResult = await _credentialService.GetSecretsAsync(connectionType, ct);
+        if (!secretsResult.Success)
+            return ServiceResult<string>.Fail(secretsResult.Message ?? "Configure a Client ID and Secret for this connection type first.");
+
         var payload = $"{connectionType}|{organizationId}";
         var state = _stateProtector.Protect(payload, StateLifetime);
         var scope = connectionType == LinkedInConnectionType.Personal
             ? "openid profile w_member_social"
             : "w_organization_social";
-        return _apiClient.BuildAuthorizeUrl(scope, _settings.RedirectUri, state);
+        var url = _apiClient.BuildAuthorizeUrl(secretsResult.Data!.ClientId, scope, _settings.RedirectUri, state);
+        return ServiceResult<string>.Ok(url);
     }
 
     public async Task<ServiceResult> HandleCallbackAsync(string code, string state, CancellationToken ct = default)
@@ -71,7 +79,11 @@ public class LinkedInConnectionService : ILinkedInConnectionService
 
         try
         {
-            var tokenResult = await _apiClient.ExchangeCodeAsync(code, _settings.RedirectUri, ct);
+            var secretsResult = await _credentialService.GetSecretsAsync(connectionType, ct);
+            if (!secretsResult.Success)
+                return ServiceResult.Fail(secretsResult.Message ?? "Configure a Client ID and Secret for this connection type first.");
+
+            var tokenResult = await _apiClient.ExchangeCodeAsync(secretsResult.Data!.ClientId, secretsResult.Data!.ClientSecret, code, _settings.RedirectUri, ct);
 
             string authorUrn;
             string displayName;
@@ -205,10 +217,18 @@ public class LinkedInConnectionService : ILinkedInConnectionService
                 continue;
             }
 
+            var secretsResult = await _credentialService.GetSecretsAsync(connection.ConnectionType, ct);
+            if (!secretsResult.Success)
+            {
+                _logger.LogWarning("No LinkedIn credentials configured for connection type {ConnectionType}; connection {ConnectionId} marked inactive.", connection.ConnectionType, connection.Id);
+                connection.IsActive = false;
+                continue;
+            }
+
             try
             {
                 var refreshToken = _tokenProtector.Unprotect(connection.RefreshTokenProtected);
-                var tokenResult = await _apiClient.RefreshTokenAsync(refreshToken, ct);
+                var tokenResult = await _apiClient.RefreshTokenAsync(secretsResult.Data!.ClientId, secretsResult.Data!.ClientSecret, refreshToken, ct);
 
                 connection.AccessTokenProtected = _tokenProtector.Protect(tokenResult.AccessToken);
                 connection.AccessTokenExpiresAt = tokenResult.AccessTokenExpiresAt;
