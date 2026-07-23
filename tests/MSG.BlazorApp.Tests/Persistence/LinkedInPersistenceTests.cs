@@ -66,6 +66,7 @@ public class LinkedInPersistenceTests : IDisposable
     [Fact]
     public async Task LinkedInConnection_ConnectionType_IsUniquePerType()
     {
+        // Insert first connection of type Organization
         _db.LinkedInConnections.Add(new LinkedInConnection
         {
             ConnectionType = LinkedInConnectionType.Organization,
@@ -77,7 +78,18 @@ public class LinkedInPersistenceTests : IDisposable
         });
         await _db.SaveChangesAsync();
 
-        var count = await _db.LinkedInConnections.CountAsync();
-        count.Should().Be(1);
+        // Attempt to insert second connection with same ConnectionType (should violate unique constraint)
+        _db.LinkedInConnections.Add(new LinkedInConnection
+        {
+            ConnectionType = LinkedInConnectionType.Organization,
+            AuthorUrn = "urn:li:organization:2",
+            DisplayName = "Org Two",
+            AccessTokenProtected = "token2",
+            AccessTokenExpiresAt = DateTimeOffset.UtcNow.AddDays(60),
+            Scopes = "w_organization_social"
+        });
+
+        // Should throw because ConnectionType must be unique
+        await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
     }
 }
