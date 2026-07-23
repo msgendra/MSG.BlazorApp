@@ -49,7 +49,7 @@ try
     }
 
     var recurringJobs = app.Services.GetRequiredService<IRecurringJobManager>();
-    RecurringJobsSetup.RegisterAll(recurringJobs);
+    RecurringJobsSetup.RegisterAll(recurringJobs, app.Configuration);
 
     GlobalJobFilters.Filters.Add(new LogFailedJobsFilter(app.Services.GetRequiredService<ILogger<LogFailedJobsFilter>>()));
 
