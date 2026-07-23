@@ -218,6 +218,7 @@ public class LinkedInConnectionService : ILinkedInConnectionService
                     connection.RefreshTokenExpiresAt = tokenResult.RefreshTokenExpiresAt;
                 }
             }
+            catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Failed to refresh LinkedIn token for connection {ConnectionId}; marked inactive.", connection.Id);
