@@ -52,6 +52,17 @@ public partial class Connections
 
     private async Task LoadConnectionsAsync()
     {
+        await RebuildCardsAsync();
+
+        foreach (var card in _cards)
+        {
+            _clientIdInputs[card.ConnectionType] = card.Credential?.ClientId ?? string.Empty;
+            _clientSecretInputs[card.ConnectionType] = string.Empty;
+        }
+    }
+
+    private async Task RebuildCardsAsync()
+    {
         var connectionsResult = await _connectionService!.GetConnectionsAsync();
         var connections = connectionsResult.Success ? connectionsResult.Data! : [];
 
@@ -71,12 +82,6 @@ public partial class Connections
                 connections.FirstOrDefault(c => c.ConnectionType == nameof(LinkedInConnectionType.Organization)),
                 credentials.FirstOrDefault(c => c.ConnectionType == nameof(LinkedInConnectionType.Organization)))
         ];
-
-        foreach (var card in _cards)
-        {
-            _clientIdInputs[card.ConnectionType] = card.Credential?.ClientId ?? string.Empty;
-            _clientSecretInputs[card.ConnectionType] = string.Empty;
-        }
     }
 
     private string GetClientIdInput(LinkedInConnectionType type) => _clientIdInputs.GetValueOrDefault(type, string.Empty);
@@ -103,8 +108,10 @@ public partial class Connections
         if (result.Success)
         {
             Notification.ShowSuccess(L["LinkedIn.Connections.CredentialsSaved"]);
+            await RebuildCardsAsync();
+            var savedCard = _cards.First(c => c.ConnectionType == connectionType);
+            SetClientIdInput(connectionType, savedCard.Credential?.ClientId ?? clientId);
             SetClientSecretInput(connectionType, string.Empty);
-            await LoadConnectionsAsync();
         }
         else
         {
