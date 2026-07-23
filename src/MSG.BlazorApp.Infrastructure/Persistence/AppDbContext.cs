@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Domain.Attributes;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Domain.Entities.LinkedIn;
 using MSG.BlazorApp.Domain.Interfaces;
 
 namespace MSG.BlazorApp.Infrastructure.Persistence;
@@ -32,6 +33,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Province> Provinces => Set<Province>();
     public DbSet<City> Cities => Set<City>();
     public DbSet<Parameter> Parameters => Set<Parameter>();
+    public DbSet<LinkedInConnection> LinkedInConnections => Set<LinkedInConnection>();
+    public DbSet<LinkedInPost> LinkedInPosts => Set<LinkedInPost>();
 
     private static readonly HashSet<Type> _skippedEntityTypes =
     [
@@ -214,6 +217,32 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             e.Property(p => p.GroupKey).HasMaxLength(100).IsRequired();
             e.Property(p => p.JsonValue).HasColumnType("jsonb").IsRequired();
             e.HasIndex(p => p.GroupKey).IsUnique();
+        });
+
+        builder.Entity<LinkedInConnection>(e =>
+        {
+            e.ToTable("LinkedInConnections");
+            e.Property(c => c.ConnectionType).HasConversion<string>();
+            e.Property(c => c.AuthorUrn).HasMaxLength(200).IsRequired();
+            e.Property(c => c.DisplayName).HasMaxLength(200).IsRequired();
+            e.Property(c => c.AccessTokenProtected).HasMaxLength(4000).IsRequired();
+            e.Property(c => c.RefreshTokenProtected).HasMaxLength(4000);
+            e.Property(c => c.Scopes).HasMaxLength(500).IsRequired();
+            e.HasIndex(c => c.ConnectionType).IsUnique();
+        });
+
+        builder.Entity<LinkedInPost>(e =>
+        {
+            e.ToTable("LinkedInPosts");
+            e.Property(p => p.Commentary).HasMaxLength(3000).IsRequired();
+            e.Property(p => p.ArticleUrl).HasMaxLength(500);
+            e.Property(p => p.ImagePath).HasMaxLength(500);
+            e.Property(p => p.LinkedInPostUrn).HasMaxLength(200);
+            e.Property(p => p.Status).HasConversion<string>();
+            e.HasOne(p => p.LinkedInConnection)
+                .WithMany()
+                .HasForeignKey(p => p.LinkedInConnectionId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         foreach (var entityType in builder.Model.GetEntityTypes())
