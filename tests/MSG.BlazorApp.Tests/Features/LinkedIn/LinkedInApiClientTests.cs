@@ -19,8 +19,6 @@ public class LinkedInApiClientTests
         var factory = new FakeHttpClientFactory(handler);
         var settings = Options.Create(new LinkedInSettings
         {
-            ClientId = "client-id",
-            ClientSecret = "client-secret",
             RedirectUri = "https://localhost:5001/linkedin/callback",
             ApiVersion = apiVersion
         });
@@ -48,7 +46,7 @@ public class LinkedInApiClientTests
     {
         var sut = CreateSut(new HttpResponseMessage(HttpStatusCode.OK));
 
-        var url = sut.BuildAuthorizeUrl("openid profile w_member_social", "https://localhost:5001/linkedin/callback", "state-value");
+        var url = sut.BuildAuthorizeUrl("client-id", "openid profile w_member_social", "https://localhost:5001/linkedin/callback", "state-value");
 
         url.Should().StartWith("https://www.linkedin.com/oauth/v2/authorization?");
         url.Should().Contain("client_id=client-id");
@@ -74,7 +72,7 @@ public class LinkedInApiClientTests
         };
         var sut = CreateSut(response);
 
-        var result = await sut.ExchangeCodeAsync("auth-code", "https://localhost:5001/linkedin/callback");
+        var result = await sut.ExchangeCodeAsync("client-id", "client-secret", "auth-code", "https://localhost:5001/linkedin/callback");
 
         result.AccessToken.Should().Be("access-token-value");
         result.RefreshToken.Should().Be("refresh-token-value");
@@ -90,7 +88,7 @@ public class LinkedInApiClientTests
         };
         var sut = CreateSut(response);
 
-        var act = () => sut.ExchangeCodeAsync("bad-code", "https://localhost:5001/linkedin/callback");
+        var act = () => sut.ExchangeCodeAsync("client-id", "client-secret", "bad-code", "https://localhost:5001/linkedin/callback");
 
         await act.Should().ThrowAsync<LinkedInApiException>();
     }

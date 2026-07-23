@@ -35,33 +35,33 @@ public class LinkedInApiClient : ILinkedInApiClient
         ? DateTimeOffset.UtcNow.AddMonths(-2).ToString("yyyyMM")
         : _settings.ApiVersion;
 
-    public string BuildAuthorizeUrl(string scope, string redirectUri, string state)
+    public string BuildAuthorizeUrl(string clientId, string scope, string redirectUri, string state)
     {
         var query = $"response_type=code" +
-            $"&client_id={Uri.EscapeDataString(_settings.ClientId)}" +
+            $"&client_id={Uri.EscapeDataString(clientId)}" +
             $"&redirect_uri={Uri.EscapeDataString(redirectUri)}" +
             $"&scope={Uri.EscapeDataString(scope)}" +
             $"&state={Uri.EscapeDataString(state)}";
         return $"https://www.linkedin.com/oauth/v2/authorization?{query}";
     }
 
-    public Task<LinkedInTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken ct = default) =>
+    public Task<LinkedInTokenResult> ExchangeCodeAsync(string clientId, string clientSecret, string code, string redirectUri, CancellationToken ct = default) =>
         PostTokenRequestAsync(new Dictionary<string, string>
         {
             ["grant_type"] = "authorization_code",
             ["code"] = code,
-            ["client_id"] = _settings.ClientId,
-            ["client_secret"] = _settings.ClientSecret,
+            ["client_id"] = clientId,
+            ["client_secret"] = clientSecret,
             ["redirect_uri"] = redirectUri
         }, ct);
 
-    public Task<LinkedInTokenResult> RefreshTokenAsync(string refreshToken, CancellationToken ct = default) =>
+    public Task<LinkedInTokenResult> RefreshTokenAsync(string clientId, string clientSecret, string refreshToken, CancellationToken ct = default) =>
         PostTokenRequestAsync(new Dictionary<string, string>
         {
             ["grant_type"] = "refresh_token",
             ["refresh_token"] = refreshToken,
-            ["client_id"] = _settings.ClientId,
-            ["client_secret"] = _settings.ClientSecret
+            ["client_id"] = clientId,
+            ["client_secret"] = clientSecret
         }, ct);
 
     private async Task<LinkedInTokenResult> PostTokenRequestAsync(Dictionary<string, string> form, CancellationToken ct)

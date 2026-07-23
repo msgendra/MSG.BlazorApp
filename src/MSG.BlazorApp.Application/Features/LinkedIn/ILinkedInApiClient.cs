@@ -2,9 +2,9 @@ namespace MSG.BlazorApp.Application.Features.LinkedIn;
 
 public interface ILinkedInApiClient
 {
-    string BuildAuthorizeUrl(string scope, string redirectUri, string state);
-    Task<LinkedInTokenResult> ExchangeCodeAsync(string code, string redirectUri, CancellationToken ct = default);
-    Task<LinkedInTokenResult> RefreshTokenAsync(string refreshToken, CancellationToken ct = default);
+    string BuildAuthorizeUrl(string clientId, string scope, string redirectUri, string state);
+    Task<LinkedInTokenResult> ExchangeCodeAsync(string clientId, string clientSecret, string code, string redirectUri, CancellationToken ct = default);
+    Task<LinkedInTokenResult> RefreshTokenAsync(string clientId, string clientSecret, string refreshToken, CancellationToken ct = default);
     Task<LinkedInUserInfo> GetUserInfoAsync(string accessToken, CancellationToken ct = default);
     Task<LinkedInImageUploadTarget> InitializeImageUploadAsync(string accessToken, string authorUrn, CancellationToken ct = default);
     Task UploadImageBinaryAsync(string uploadUrl, string accessToken, byte[] imageBytes, CancellationToken ct = default);
