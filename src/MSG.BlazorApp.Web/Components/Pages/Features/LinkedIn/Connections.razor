@@ -1,0 +1,47 @@
+@page "/admin/linkedin/connections"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Policy = "Permission:LinkedIn.View")]
+
+<AppPageTitle Title="@L["LinkedIn.Connections.Title"]" />
+
+<MudText Typo="Typo.h4" Class="mb-4">@L["LinkedIn.Connections.Title"]</MudText>
+
+<MudGrid>
+    @foreach (var card in _cards)
+    {
+        <MudItem xs="12" sm="6">
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText Typo="Typo.h6" Class="mb-2">@card.Title</MudText>
+                @if (card.Connection is { IsActive: true })
+                {
+                    <MudText>@string.Format(L["LinkedIn.Connections.ConnectedAs"], card.Connection.DisplayName)</MudText>
+                    <MudText Typo="Typo.caption">@card.Connection.AccessTokenExpiresAt.ToString("yyyy-MM-dd")</MudText>
+                }
+                else if (card.Connection is { IsActive: false })
+                {
+                    <MudAlert Severity="Severity.Warning" Class="mb-2">@L["LinkedIn.Connections.ReconnectRequired"]</MudAlert>
+                }
+                else
+                {
+                    <MudText>@L["LinkedIn.Connections.NotConnected"]</MudText>
+                }
+
+                <div class="d-flex gap-2 mt-3">
+                    <AuthorizeView Policy="Permission:LinkedIn.Add" Context="addCtx">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => Connect(card.ConnectionType))">
+                            @(card.Connection is null ? L["LinkedIn.Connections.ConnectPersonal"] : L["LinkedIn.Connections.Reconnect"])
+                        </MudButton>
+                    </AuthorizeView>
+                    @if (card.Connection is { IsActive: true })
+                    {
+                        <AuthorizeView Policy="Permission:LinkedIn.Delete" Context="deleteCtx">
+                            <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="@(() => Disconnect(card.Connection.Id))">
+                                @L["LinkedIn.Connections.Disconnect"]
+                            </MudButton>
+                        </AuthorizeView>
+                    }
+                </div>
+            </MudPaper>
+        </MudItem>
+    }
+</MudGrid>
