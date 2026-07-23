@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -196,5 +197,31 @@ public class LinkedInApiClient : ILinkedInApiClient
         return response.Headers.TryGetValues("x-restli-id", out var values)
             ? values.First()
             : throw new LinkedInApiException("LinkedIn create post response is missing the x-restli-id header.");
+    }
+
+    public async Task DeletePostAsync(string accessToken, string postUrn, CancellationToken ct = default)
+    {
+        var client = _httpClientFactory.CreateClient(HttpClientName);
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"https://api.linkedin.com/rest/posts/{Uri.EscapeDataString(postUrn)}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        request.Headers.Add("X-Restli-Protocol-Version", "2.0.0");
+        request.Headers.Add("X-RestLi-Method", "DELETE");
+        request.Headers.Add("LinkedIn-Version", EffectiveApiVersion);
+
+        using var response = await client.SendAsync(request, ct);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            _logger.LogInformation(
+                "LinkedIn post {PostUrn} was already gone (404) when attempting to delete it — likely removed directly on LinkedIn. Treating as deleted.",
+                postUrn);
+            return;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync(ct);
+            _logger.LogError("LinkedIn delete post failed with {StatusCode}: {Body}", (int)response.StatusCode, body);
+            throw new LinkedInApiException($"LinkedIn delete post failed with status {(int)response.StatusCode}.");
+        }
     }
 }

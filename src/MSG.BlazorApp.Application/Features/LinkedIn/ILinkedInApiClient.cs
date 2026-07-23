@@ -9,6 +9,7 @@ public interface ILinkedInApiClient
     Task<LinkedInImageUploadTarget> InitializeImageUploadAsync(string accessToken, string authorUrn, CancellationToken ct = default);
     Task UploadImageBinaryAsync(string uploadUrl, string accessToken, byte[] imageBytes, CancellationToken ct = default);
     Task<string> CreatePostAsync(string accessToken, LinkedInCreatePostPayload payload, CancellationToken ct = default);
+    Task DeletePostAsync(string accessToken, string postUrn, CancellationToken ct = default);
 }
 
 public record LinkedInTokenResult(

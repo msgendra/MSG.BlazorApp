@@ -1425,6 +1425,18 @@
   <data name="LinkedIn.Composer.NoRecords" xml:space="preserve">
     <value>Todavía no hay publicaciones.</value>
   </data>
+  <data name="LinkedIn.Composer.DeleteConfirmTitle" xml:space="preserve">
+    <value>Eliminar publicación</value>
+  </data>
+  <data name="LinkedIn.Composer.DeleteConfirmMessage" xml:space="preserve">
+    <value>¿Eliminar esta publicación de {0}? Si fue publicada correctamente, también se eliminará de LinkedIn.</value>
+  </data>
+  <data name="LinkedIn.Composer.DeleteSuccess" xml:space="preserve">
+    <value>Publicación eliminada correctamente.</value>
+  </data>
+  <data name="LinkedIn.Composer.DeleteError" xml:space="preserve">
+    <value>No se pudo eliminar la publicación.</value>
+  </data>
   <data name="Nav.Social" xml:space="preserve">
     <value>Redes Sociales</value>
   </data>

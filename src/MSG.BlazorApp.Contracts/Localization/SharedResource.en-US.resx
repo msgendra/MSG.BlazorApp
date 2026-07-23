@@ -1425,6 +1425,18 @@
   <data name="LinkedIn.Composer.NoRecords" xml:space="preserve">
     <value>No posts yet.</value>
   </data>
+  <data name="LinkedIn.Composer.DeleteConfirmTitle" xml:space="preserve">
+    <value>Delete Post</value>
+  </data>
+  <data name="LinkedIn.Composer.DeleteConfirmMessage" xml:space="preserve">
+    <value>Delete this post from {0}? If it was published successfully, it will also be removed from LinkedIn.</value>
+  </data>
+  <data name="LinkedIn.Composer.DeleteSuccess" xml:space="preserve">
+    <value>Post deleted successfully.</value>
+  </data>
+  <data name="LinkedIn.Composer.DeleteError" xml:space="preserve">
+    <value>Failed to delete the post.</value>
+  </data>
   <data name="Nav.Social" xml:space="preserve">
     <value>Social</value>
   </data>

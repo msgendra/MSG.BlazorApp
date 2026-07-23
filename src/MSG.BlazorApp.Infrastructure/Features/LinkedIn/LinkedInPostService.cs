@@ -185,6 +185,41 @@ public class LinkedInPostService : ILinkedInPostService
         catch (Exception ex) { return ServiceExecution.LogAndFail<PagedResult<LinkedInPostDto>>(_logger, ex, nameof(GetPagedAsync)); }
     }
 
+    public async Task<ServiceResult> DeleteAsync(int postId, CancellationToken ct = default)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync(ct);
+        try
+        {
+            var post = await db.LinkedInPosts.FirstOrDefaultAsync(p => p.Id == postId, ct);
+            if (post is null)
+                return ServiceResult.Fail("Post not found.");
+
+            if (!string.IsNullOrEmpty(post.LinkedInPostUrn))
+            {
+                var credentialsResult = await _connectionService.GetActiveCredentialsAsync(post.LinkedInConnectionId, ct);
+                if (!credentialsResult.Success)
+                    return ServiceResult.Fail(credentialsResult.Message ?? "This LinkedIn connection needs to be reconnected before the post can be deleted.");
+
+                try
+                {
+                    await _apiClient.DeletePostAsync(credentialsResult.Data!.AccessToken, post.LinkedInPostUrn, ct);
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Failed to delete LinkedIn post {PostId} (urn {PostUrn}).", postId, post.LinkedInPostUrn);
+                    return ServiceResult.Fail("Failed to delete the post on LinkedIn. Please try again.");
+                }
+            }
+
+            db.LinkedInPosts.Remove(post);
+            await db.SaveChangesAsync(ct);
+            return ServiceResult.Ok();
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(DeleteAsync)); }
+    }
+
     private static LinkedInPostDto MapToDto(LinkedInPost post, string connectionDisplayName) => new()
     {
         Id = post.Id,

@@ -70,6 +70,12 @@ else
                 {
                     <MudLink Href="@context.LinkedInPostUrl" Target="_blank">@L["LinkedIn.Composer.ViewOnLinkedIn"]</MudLink>
                 }
+                <AuthorizeView Policy="Permission:LinkedIn.Delete" Context="deleteCtx">
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error"
+                                   Size="Size.Small"
+                                   OnClick="@(() => DeletePost(context))" />
+                </AuthorizeView>
             </MudTd>
         </RowTemplate>
         <NoRecordsContent>

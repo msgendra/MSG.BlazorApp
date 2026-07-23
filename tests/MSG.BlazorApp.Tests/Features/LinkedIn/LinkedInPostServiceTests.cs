@@ -195,6 +195,106 @@ public class LinkedInPostServiceTests : IDisposable
         _apiClient.Verify(c => c.UploadImageBinaryAsync("https://upload.example.com/target", "access-token", imageBytes, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    private async Task<(int ConnectionId, int PostId)> SeedPostAsync(LinkedInPostStatus status, string? postUrn)
+    {
+        var connection = new LinkedInConnection
+        {
+            ConnectionType = LinkedInConnectionType.Personal,
+            AuthorUrn = "urn:li:person:abc123",
+            DisplayName = "Test Member",
+            AccessTokenProtected = "irrelevant",
+            AccessTokenExpiresAt = DateTimeOffset.UtcNow.AddDays(60),
+            Scopes = "openid profile w_member_social"
+        };
+        _db.LinkedInConnections.Add(connection);
+        await _db.SaveChangesAsync();
+
+        var post = new LinkedInPost
+        {
+            LinkedInConnectionId = connection.Id,
+            Commentary = "Hello LinkedIn",
+            LinkedInPostUrn = postUrn,
+            Status = status,
+            PublishedAt = DateTimeOffset.UtcNow
+        };
+        _db.LinkedInPosts.Add(post);
+        await _db.SaveChangesAsync();
+
+        return (connection.Id, post.Id);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_PostNotFound_ReturnsFailure()
+    {
+        var result = await _sut.DeleteAsync(999);
+
+        result.Success.Should().BeFalse();
+        _apiClient.Verify(c => c.DeletePostAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_PublishedPostWithUrn_CallsApiAndRemovesLocalRow()
+    {
+        var (connectionId, postId) = await SeedPostAsync(LinkedInPostStatus.Published, "urn:li:share:999");
+        _connectionService.Setup(s => s.GetActiveCredentialsAsync(connectionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MSG.BlazorApp.Contracts.Common.ServiceResult<LinkedInConnectionCredentials>.Ok(
+                new LinkedInConnectionCredentials("access-token", "urn:li:person:abc123")));
+        _apiClient.Setup(c => c.DeletePostAsync("access-token", "urn:li:share:999", It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var result = await _sut.DeleteAsync(postId);
+
+        result.Success.Should().BeTrue();
+        _apiClient.Verify(c => c.DeletePostAsync("access-token", "urn:li:share:999", It.IsAny<CancellationToken>()), Times.Once);
+        var remaining = await _db.LinkedInPosts.AsNoTracking().FirstOrDefaultAsync(p => p.Id == postId);
+        remaining.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_FailedPostWithNoUrn_RemovesLocalRowWithoutCallingApi()
+    {
+        var (_, postId) = await SeedPostAsync(LinkedInPostStatus.Failed, postUrn: null);
+
+        var result = await _sut.DeleteAsync(postId);
+
+        result.Success.Should().BeTrue();
+        _apiClient.Verify(c => c.DeletePostAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        var remaining = await _db.LinkedInPosts.AsNoTracking().FirstOrDefaultAsync(p => p.Id == postId);
+        remaining.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ConnectionInactive_ReturnsFailureAndKeepsLocalRow()
+    {
+        var (connectionId, postId) = await SeedPostAsync(LinkedInPostStatus.Published, "urn:li:share:999");
+        _connectionService.Setup(s => s.GetActiveCredentialsAsync(connectionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MSG.BlazorApp.Contracts.Common.ServiceResult<LinkedInConnectionCredentials>.Fail("This LinkedIn connection needs to be reconnected."));
+
+        var result = await _sut.DeleteAsync(postId);
+
+        result.Success.Should().BeFalse();
+        _apiClient.Verify(c => c.DeletePostAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        var remaining = await _db.LinkedInPosts.AsNoTracking().FirstOrDefaultAsync(p => p.Id == postId);
+        remaining.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ApiThrows_ReturnsFailureAndKeepsLocalRow()
+    {
+        var (connectionId, postId) = await SeedPostAsync(LinkedInPostStatus.Published, "urn:li:share:999");
+        _connectionService.Setup(s => s.GetActiveCredentialsAsync(connectionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MSG.BlazorApp.Contracts.Common.ServiceResult<LinkedInConnectionCredentials>.Ok(
+                new LinkedInConnectionCredentials("access-token", "urn:li:person:abc123")));
+        _apiClient.Setup(c => c.DeletePostAsync("access-token", "urn:li:share:999", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new LinkedInApiException("LinkedIn delete post failed with status 500."));
+
+        var result = await _sut.DeleteAsync(postId);
+
+        result.Success.Should().BeFalse();
+        var remaining = await _db.LinkedInPosts.AsNoTracking().FirstOrDefaultAsync(p => p.Id == postId);
+        remaining.Should().NotBeNull();
+    }
+
     [Fact]
     public async Task PublishAsync_ConnectionServiceThrows_ReturnsFailedDtoWithoutThrowing()
     {

@@ -54,6 +54,12 @@ Admin-only, at `/admin/linkedin/connections` (`Permission:LinkedIn.View`/`.Add`/
 
 Each connection type is a single shared, app-wide connection (not per-user) — connecting a second time for the same type overwrites the existing one (`LinkedInConnection.ConnectionType` has a unique index).
 
+## Deleting a Post
+
+The history table's delete button (`Permission:LinkedIn.Delete`) does a **real** LinkedIn-side delete, not just a local cleanup: `ILinkedInPostService.DeleteAsync` calls `DELETE /rest/posts/{urn}` before removing the local `LinkedInPost` row. If the connection is inactive or the LinkedIn call itself fails, the local row is deliberately **kept** (not silently removed) so the failure is visible and the delete can be retried once reconnected — a `Failed`-status row (no `LinkedInPostUrn`, since it was never actually created on LinkedIn) skips the API call entirely and just removes the local row.
+
+**A `404 NOT_FOUND` from LinkedIn's delete endpoint is treated as success, not an error** (`LinkedInApiClient.DeletePostAsync`) — this happens when the post was already removed directly on linkedin.com outside this app, and the local history row should still be cleaned up in that case. This is distinct from LinkedIn's own idempotent-delete guarantee (a repeat delete via *our own* API call returns 204, not 404) — 404 specifically means the post is gone through some other path.
+
 ## Gotchas
 
 **`426 NONEXISTENT_VERSION` / "Requested version {X} is not active"`** — the `LinkedIn-Version` header was a stale hardcoded date (LinkedIn deprecates versions ~12 months after release, and there is no "latest" value it accepts). Fixed by leaving `LinkedIn:ApiVersion` empty in config, which makes `LinkedInApiClient.EffectiveApiVersion` compute a safe recent version (`UtcNow.AddMonths(-2)`) automatically instead of requiring a manual bump. If you ever see this error again, it means an explicit `LinkedIn:ApiVersion` override was set in config and has since expired — clear it back to `""`.

@@ -169,6 +169,51 @@ public class LinkedInApiClientTests
         await act.Should().ThrowAsync<LinkedInApiException>();
     }
 
+    [Fact]
+    public async Task DeletePostAsync_SendsCorrectUrlAndHeaders()
+    {
+        HttpRequestMessage? capturedRequest = null;
+        var response = new HttpResponseMessage(HttpStatusCode.NoContent);
+
+        var sut = CreateSut(response, request => capturedRequest = request);
+
+        await sut.DeletePostAsync("access-token", "urn:li:share:999");
+
+        capturedRequest!.Method.Should().Be(HttpMethod.Delete);
+        capturedRequest.RequestUri!.ToString().Should().Be($"https://api.linkedin.com/rest/posts/{Uri.EscapeDataString("urn:li:share:999")}");
+        capturedRequest.Headers.Authorization!.Parameter.Should().Be("access-token");
+        capturedRequest.Headers.GetValues("X-RestLi-Method").Should().ContainSingle().Which.Should().Be("DELETE");
+        capturedRequest.Headers.GetValues("X-Restli-Protocol-Version").Should().ContainSingle().Which.Should().Be("2.0.0");
+    }
+
+    [Fact]
+    public async Task DeletePostAsync_404NotFound_DoesNotThrow()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.NotFound)
+        {
+            Content = new StringContent("""{"code":"NOT_FOUND","message":"Could not find entity","status":404}""", Encoding.UTF8, "application/json")
+        };
+        var sut = CreateSut(response);
+
+        var act = () => sut.DeletePostAsync("access-token", "urn:li:share:999");
+
+        await act.Should().NotThrowAsync();
+    }
+
+    [Fact]
+    public async Task DeletePostAsync_ThrowsOnNon2xx()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.Forbidden)
+        {
+            Content = new StringContent("""{"message":"Not authorized to delete this post"}""", Encoding.UTF8, "application/json")
+        };
+        var sut = CreateSut(response);
+
+        var act = () => sut.DeletePostAsync("access-token", "urn:li:share:999");
+
+        await act.Should().ThrowAsync<LinkedInApiException>();
+    }
+
     private sealed class FakeHttpClientFactory : IHttpClientFactory
     {
         private readonly HttpMessageHandler _handler;
