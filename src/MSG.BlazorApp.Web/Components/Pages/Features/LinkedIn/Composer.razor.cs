@@ -20,9 +20,12 @@ public partial class Composer
     private ILinkedInConnectionService? _connectionService;
     private bool _featureDisabled;
 
+    private const long MaxImageSizeBytes = 10 * 1024 * 1024;
+
     private MudTable<LinkedInPostDto> _table = default!;
     private CreateLinkedInPostRequest _request = new();
     private IReadOnlyList<Contracts.LinkedIn.LinkedInConnectionDto> _connections = [];
+    private int _imageUploadKey;
 
     protected override async Task OnInitializedAsync()
     {
@@ -48,11 +51,17 @@ public partial class Composer
 
     private async Task OnImageSelected(IBrowserFile file)
     {
-        using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+        using var stream = file.OpenReadStream(maxAllowedSize: MaxImageSizeBytes);
         using var memoryStream = new MemoryStream();
         await stream.CopyToAsync(memoryStream);
         _request.ImageBytes = memoryStream.ToArray();
         _request.ImageFileName = file.Name;
+    }
+
+    private void OnImageCleared()
+    {
+        _request.ImageBytes = null;
+        _request.ImageFileName = null;
     }
 
     private async Task Publish()
@@ -71,6 +80,7 @@ public partial class Composer
             Notification.ShowError(L["LinkedIn.Composer.PublishPartialFailure"]);
 
         _request = new CreateLinkedInPostRequest();
+        _imageUploadKey++;
         await _table.ReloadServerData();
     }
 

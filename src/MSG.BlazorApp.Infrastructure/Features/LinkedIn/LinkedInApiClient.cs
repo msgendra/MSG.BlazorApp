@@ -23,6 +23,17 @@ public class LinkedInApiClient : ILinkedInApiClient
         _logger = logger;
     }
 
+    /// <summary>
+    /// LinkedIn's versioned REST APIs have no "latest" sentinel — the LinkedIn-Version header must be a
+    /// concrete YYYYMM string, and LinkedIn deprecates versions roughly 12 months after release (a stale
+    /// version fails with 426 NONEXISTENT_VERSION). Falling back to "2 months ago" when unconfigured keeps
+    /// the header inside LinkedIn's active window automatically, without needing a periodic manual bump.
+    /// An explicit LinkedIn:ApiVersion in config still overrides this, to pin a specific tested version.
+    /// </summary>
+    private string EffectiveApiVersion => string.IsNullOrWhiteSpace(_settings.ApiVersion)
+        ? DateTimeOffset.UtcNow.AddMonths(-2).ToString("yyyyMM")
+        : _settings.ApiVersion;
+
     public string BuildAuthorizeUrl(string scope, string redirectUri, string state)
     {
         var query = $"response_type=code" +
@@ -108,7 +119,7 @@ public class LinkedInApiClient : ILinkedInApiClient
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.linkedin.com/rest/images?action=initializeUpload");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         request.Headers.Add("X-Restli-Protocol-Version", "2.0.0");
-        request.Headers.Add("LinkedIn-Version", _settings.ApiVersion);
+        request.Headers.Add("LinkedIn-Version", EffectiveApiVersion);
         request.Content = JsonContent.Create(new { initializeUploadRequest = new { owner = authorUrn } });
 
         using var response = await client.SendAsync(request, ct);
@@ -148,7 +159,7 @@ public class LinkedInApiClient : ILinkedInApiClient
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.linkedin.com/rest/posts");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         request.Headers.Add("X-Restli-Protocol-Version", "2.0.0");
-        request.Headers.Add("LinkedIn-Version", _settings.ApiVersion);
+        request.Headers.Add("LinkedIn-Version", EffectiveApiVersion);
 
         object? content = payload.ImageUrn is not null
             ? new { media = new { id = payload.ImageUrn } }

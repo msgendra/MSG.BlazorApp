@@ -13,7 +13,7 @@ namespace MSG.BlazorApp.Tests.Features.LinkedIn;
 
 public class LinkedInApiClientTests
 {
-    private static LinkedInApiClient CreateSut(HttpResponseMessage response, Action<HttpRequestMessage>? onRequest = null)
+    private static LinkedInApiClient CreateSut(HttpResponseMessage response, Action<HttpRequestMessage>? onRequest = null, string apiVersion = "202507")
     {
         var handler = new StubHttpMessageHandler(response, onRequest);
         var factory = new FakeHttpClientFactory(handler);
@@ -22,9 +22,25 @@ public class LinkedInApiClientTests
             ClientId = "client-id",
             ClientSecret = "client-secret",
             RedirectUri = "https://localhost:5001/linkedin/callback",
-            ApiVersion = "202507"
+            ApiVersion = apiVersion
         });
         return new LinkedInApiClient(factory, settings, NullLogger<LinkedInApiClient>.Instance);
+    }
+
+    [Fact]
+    public async Task CreatePostAsync_ApiVersionUnconfigured_FallsBackToTwoMonthsAgo()
+    {
+        HttpRequestMessage? capturedRequest = null;
+        var response = new HttpResponseMessage(HttpStatusCode.Created);
+        response.Headers.Add("x-restli-id", "urn:li:share:999");
+
+        var sut = CreateSut(response, request => capturedRequest = request, apiVersion: "");
+
+        var payload = new LinkedInCreatePostPayload("urn:li:person:abc123", "Hello LinkedIn", null, null);
+        await sut.CreatePostAsync("access-token", payload);
+
+        var expectedVersion = DateTimeOffset.UtcNow.AddMonths(-2).ToString("yyyyMM");
+        capturedRequest!.Headers.GetValues("LinkedIn-Version").Should().ContainSingle().Which.Should().Be(expectedVersion);
     }
 
     [Fact]

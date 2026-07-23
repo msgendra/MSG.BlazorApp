@@ -1392,9 +1392,6 @@
   <data name="LinkedIn.Composer.ArticleUrlLabel" xml:space="preserve">
     <value>Article URL (optional)</value>
   </data>
-  <data name="LinkedIn.Composer.ImageLabel" xml:space="preserve">
-    <value>Attach image</value>
-  </data>
   <data name="LinkedIn.Composer.TargetsLabel" xml:space="preserve">
     <value>Publish to</value>
   </data>

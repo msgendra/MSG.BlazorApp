@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using MSG.BlazorApp.Application.Features.LinkedIn;
 using MSG.BlazorApp.Domain.Entities.LinkedIn;
 
@@ -25,12 +26,25 @@ public static class LinkedInEndpointExtensions
         app.MapGet("/linkedin/callback", async (
             string? code,
             string? state,
-            ILinkedInConnectionService connectionService) =>
+            string? error,
+            [FromQuery(Name = "error_description")] string? errorDescription,
+            ILinkedInConnectionService connectionService,
+            ILogger<Program> logger) =>
         {
             if (string.IsNullOrEmpty(code) || string.IsNullOrEmpty(state))
+            {
+                logger.LogWarning(
+                    "LinkedIn OAuth callback returned no authorization code. error={Error} error_description={ErrorDescription}",
+                    error, errorDescription);
                 return Results.Redirect("/admin/linkedin/connections?error=1");
+            }
 
             var result = await connectionService.HandleCallbackAsync(code, state);
+            if (!result.Success)
+            {
+                logger.LogWarning("LinkedIn OAuth callback failed: {Message}", result.Message);
+            }
+
             return Results.Redirect(result.Success
                 ? "/admin/linkedin/connections?connected=1"
                 : "/admin/linkedin/connections?error=1");
