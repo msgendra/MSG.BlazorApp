@@ -151,7 +151,7 @@ public partial class Connections
         if (result.Success)
         {
             Notification.ShowSuccess(L["LinkedIn.Connections.ConnectSuccess"]);
-            await LoadConnectionsAsync();
+            await RebuildCardsAsync();
         }
         else
         {
