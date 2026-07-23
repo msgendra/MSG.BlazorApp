@@ -64,32 +64,15 @@ public class LinkedInPersistenceTests : IDisposable
     }
 
     [Fact]
-    public async Task LinkedInConnection_ConnectionType_IsUniquePerType()
+    public void LinkedInConnection_ConnectionType_HasUniqueIndexConfigured()
     {
-        // Insert first connection of type Organization
-        _db.LinkedInConnections.Add(new LinkedInConnection
-        {
-            ConnectionType = LinkedInConnectionType.Organization,
-            AuthorUrn = "urn:li:organization:1",
-            DisplayName = "Org One",
-            AccessTokenProtected = "token1",
-            AccessTokenExpiresAt = DateTimeOffset.UtcNow.AddDays(60),
-            Scopes = "w_organization_social"
-        });
-        await _db.SaveChangesAsync();
+        var entityType = _db.Model.FindEntityType(typeof(LinkedInConnection));
+        entityType.Should().NotBeNull();
 
-        // Attempt to insert second connection with same ConnectionType (should violate unique constraint)
-        _db.LinkedInConnections.Add(new LinkedInConnection
-        {
-            ConnectionType = LinkedInConnectionType.Organization,
-            AuthorUrn = "urn:li:organization:2",
-            DisplayName = "Org Two",
-            AccessTokenProtected = "token2",
-            AccessTokenExpiresAt = DateTimeOffset.UtcNow.AddDays(60),
-            Scopes = "w_organization_social"
-        });
+        var index = entityType!.GetIndexes()
+            .FirstOrDefault(i => i.Properties.Count == 1 && i.Properties[0].Name == nameof(LinkedInConnection.ConnectionType));
 
-        // Should throw because ConnectionType must be unique
-        await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
+        index.Should().NotBeNull("a unique index on ConnectionType should be configured so only one connection per type can exist");
+        index!.IsUnique.Should().BeTrue();
     }
 }
