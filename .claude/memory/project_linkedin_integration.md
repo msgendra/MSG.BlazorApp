@@ -9,7 +9,7 @@ LinkedIn integration is fully wired as an isolated, removable feature module (se
 
 **Why:** LinkedIn gates reading a member's/organization's own posts back (`r_member_social` / `r_organization_social`) behind Marketing Developer Platform partner approval — not obtainable for a self-serve app. Only writing posts (`w_member_social` / `w_organization_social`) is self-serve. See `docs/superpowers/specs/2026-07-23-linkedin-integration-design.md` Section 1 for the full rationale.
 
-**How to apply:** Feature flag `Features:LinkedInEnabled` in `appsettings.json` must be `true` for the admin pages, OAuth endpoints, and recurring token-refresh job to activate. Requires a LinkedIn Developer App with real credentials — see setup steps below.
+**How to apply:** Feature flag `Features:LinkedInEnabled` in `appsettings.json` must be `true` for the admin pages, OAuth endpoints, and recurring token-refresh job to activate. Requires a LinkedIn Developer App — the app's Client ID/Client Secret are entered through the admin UI (see below), not config.
 
 ## LinkedIn Developer Portal Setup
 
@@ -23,13 +23,11 @@ LinkedIn integration is fully wired as an isolated, removable feature module (se
 ## Local Configuration
 
 ```json
-// appsettings.json — placeholders only
+// appsettings.json — placeholders only, no Client ID/Secret here anymore
 "Features": {
   "LinkedInEnabled": true
 },
 "LinkedIn": {
-  "ClientId": "",
-  "ClientSecret": "",
   "RedirectUri": "https://localhost:7138/linkedin/callback",
   "ApiVersion": ""
 }
@@ -37,20 +35,26 @@ LinkedIn integration is fully wired as an isolated, removable feature module (se
 
 `ApiVersion` can be left empty — `LinkedInApiClient.EffectiveApiVersion` then computes `DateTimeOffset.UtcNow.AddMonths(-2)` in `yyyyMM` format automatically (LinkedIn has no "latest" sentinel for its `LinkedIn-Version` header, and versions deprecate ~12 months after release, so a hardcoded value always eventually goes stale — see the gotcha below). Set an explicit value only to pin a specific tested version.
 
-Set the real secret via User Secrets (never commit it), per [[data-privacy]]:
-```powershell
-dotnet user-secrets set "LinkedIn:ClientId" "<your-client-id>" --project src/MSG.BlazorApp.Web
-dotnet user-secrets set "LinkedIn:ClientSecret" "<your-client-secret>" --project src/MSG.BlazorApp.Web
-```
-
 **`LinkedIn:RedirectUri` must match this project's actual running port from `launchSettings.json`, not a generic placeholder.** This project's `https` profile runs on `7138` (see `Email:AppBaseUrl` in the same `appsettings.json` for the established convention) — a mismatched port here causes LinkedIn to redirect the OAuth callback to a URL nothing is listening on, which surfaces as a silent 404 with no application log at all (the app never even received the request). Always keep `LinkedIn:RedirectUri`'s port in sync with whichever profile you actually run, and keep the Developer Portal's registered redirect URL in sync with both.
+
+## Setting the Client ID / Client Secret (No Longer Config-Based)
+
+`LinkedIn:ClientId`/`LinkedIn:ClientSecret` **no longer exist** as config keys — a full cutover replaced them with per-connection-type, admin-editable storage. Each of Personal and Organization can use a **separate** LinkedIn Developer App (two different Client ID/Secret pairs), not necessarily the same one.
+
+On `/admin/linkedin/connections`, each card now has its own **Client ID** / **Client Secret** fields (gated by `Permission:LinkedIn.Edit`) above the Connect button:
+- Client ID is shown in plaintext once saved (it's not secret — LinkedIn's Client ID is visible in the OAuth authorize URL's query string regardless).
+- Client Secret is **never** pre-filled or displayed once saved — the field only shows a "●●●● (already set)" / "Not set" placeholder, never the real value. Leaving it blank on Save means "keep the current secret unchanged"; typing a new value overwrites it. This is enforced structurally: `LinkedInCredentialDto` (the only type that ever reaches this page) has no field the secret could occupy — `GetAllAsync` only ever returns a `HasClientSecret` boolean, never the decrypted value. Only `LinkedInConnectionService` (internally, during an actual OAuth call) ever calls `GetSecretsAsync` to decrypt it.
+- The Connect button stays disabled until that card has both a Client ID and `HasClientSecret == true`.
+
+Storage: `LinkedInCredential` entity (one row per `ConnectionType`, unique index), `ClientSecretProtected` encrypted via the same `IDataProtector` purpose already used for member OAuth tokens (`MSG.BlazorApp.LinkedIn.Tokens`). See `docs/superpowers/specs/2026-07-23-linkedin-credentials-design.md` for the full design.
 
 ## Connecting an Account
 
-Admin-only, at `/admin/linkedin/connections` (`Permission:LinkedIn.View`/`.Add`/`.Delete`):
+Admin-only, at `/admin/linkedin/connections` (`Permission:LinkedIn.View`/`.Add`/`.Delete`/`.Edit`):
 
-- **Personal profile** — click Connect, complete LinkedIn's consent screen. Requests scope `openid profile w_member_social`.
-- **Organization page** — click Connect, enter the numeric LinkedIn Page ID when prompted (visible in the URL of that Page's own admin view, `linkedin.com/company/{id}/admin/`), then complete consent. Requests scope `w_organization_social`.
+1. Enter and save the Client ID/Secret for that connection type first (see above) — Connect stays disabled until this is done.
+2. **Personal profile** — click Connect, complete LinkedIn's consent screen. Requests scope `openid profile w_member_social`.
+3. **Organization page** — click Connect, enter the numeric LinkedIn Page ID when prompted (visible in the URL of that Page's own admin view, `linkedin.com/company/{id}/admin/`), then complete consent. Requests scope `w_organization_social`.
 
 Each connection type is a single shared, app-wide connection (not per-user) — connecting a second time for the same type overwrites the existing one (`LinkedInConnection.ConnectionType` has a unique index).
 
@@ -79,7 +83,8 @@ The history table's delete button (`Permission:LinkedIn.Delete`) does a **real**
 | `src/MSG.BlazorApp.Domain/Entities/LinkedIn/` | `LinkedInConnection`, `LinkedInPost` entities + `LinkedInConnectionType`/`LinkedInPostStatus` enums |
 | `src/MSG.BlazorApp.Application/Features/LinkedIn/` | `ILinkedInApiClient`, `ILinkedInConnectionService`, `ILinkedInPostService` + supporting records |
 | `src/MSG.BlazorApp.Infrastructure/Features/LinkedIn/LinkedInApiClient.cs` | The only place that calls LinkedIn's real HTTP API |
-| `src/MSG.BlazorApp.Infrastructure/Features/LinkedIn/LinkedInConnectionService.cs` | OAuth callback handling, token encryption (Data Protection API), refresh logic |
+| `src/MSG.BlazorApp.Infrastructure/Features/LinkedIn/LinkedInConnectionService.cs` | OAuth callback handling, token encryption (Data Protection API), refresh logic; looks up per-type credentials via `ILinkedInCredentialService` before every OAuth call |
+| `src/MSG.BlazorApp.Infrastructure/Features/LinkedIn/LinkedInCredentialService.cs` | Admin-editable Client ID/Secret storage per connection type — `GetAllAsync` never decrypts the secret (only a `HasClientSecret` bool), only `GetSecretsAsync` does, and that's Application-internal only |
 | `src/MSG.BlazorApp.Infrastructure/Features/LinkedIn/LinkedInPostService.cs` | Batch publish (sequential, one `LinkedInPost` row per connection), paged history read |
 | `src/MSG.BlazorApp.Infrastructure/Features/LinkedIn/LinkedInTokenRefreshJob.cs` | Hangfire recurring job, registered daily in `RecurringJobsSetup.cs` |
 | `src/MSG.BlazorApp.Web/Extensions/LinkedInEndpointExtensions.cs` | `/linkedin/connect/{type}` and `/linkedin/callback` minimal-API endpoints |
@@ -88,7 +93,7 @@ The history table's delete button (`Permission:LinkedIn.Delete`) does a **real**
 
 ## Tests
 
-- `tests/MSG.BlazorApp.Tests/Features/LinkedIn/` — `LinkedInApiClientTests` (fake `HttpMessageHandler`, no real network calls), `LinkedInConnectionServiceTests`, `LinkedInPostServiceTests`, `LinkedInTokenRefreshJobTests`, `InfrastructureLinkedInFeatureExtensionsTests`
+- `tests/MSG.BlazorApp.Tests/Features/LinkedIn/` — `LinkedInApiClientTests` (fake `HttpMessageHandler`, no real network calls), `LinkedInConnectionServiceTests`, `LinkedInCredentialServiceTests` (real encrypt/decrypt round-trips via `EphemeralDataProtectionProvider`; the undecryptable-secret test deliberately uses two *distinct* provider instances so it's a genuine cross-key-ring failure, not an accidental round-trip), `LinkedInPostServiceTests`, `LinkedInTokenRefreshJobTests`, `InfrastructureLinkedInFeatureExtensionsTests`
 - `tests/MSG.BlazorApp.Tests/Persistence/LinkedInPersistenceTests.cs` — EF entity round-trip; the unique-index test asserts against EF model *metadata* rather than a live constraint violation, since EF Core's InMemory provider does not enforce unique indexes on non-key properties at runtime (only the primary key)
 - `tests/MSG.BlazorApp.Tests/Validators/CreateLinkedInPostRequestValidatorTests.cs`, `tests/MSG.BlazorApp.Tests/Permissions/AppFeaturesTests.cs`
 - No Blazor component tests exist anywhere in this codebase (no bUnit) — the two admin pages are verified by build success + manual click-through only, consistent with every other page in this project.
