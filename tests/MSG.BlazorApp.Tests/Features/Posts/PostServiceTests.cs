@@ -1,0 +1,210 @@
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using MSG.BlazorApp.Application.Features.Posts;
+using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Contracts.Posts;
+using MSG.BlazorApp.Domain.Entities.Posts;
+using MSG.BlazorApp.Domain.Enums;
+using MSG.BlazorApp.Infrastructure.Features.Posts;
+using MSG.BlazorApp.Infrastructure.Persistence;
+
+namespace MSG.BlazorApp.Tests.Features.Posts;
+
+public class PostServiceTests : IDisposable
+{
+    private readonly AppDbContext _db;
+    private readonly PostService _sut;
+    private readonly Mock<ICurrentUserService> _currentUser;
+
+    public PostServiceTests()
+    {
+        _currentUser = new Mock<ICurrentUserService>();
+        _currentUser.Setup(s => s.UserId).Returns("test-user-id");
+        _currentUser.Setup(s => s.HasPermission(It.IsAny<string>())).Returns(true);
+
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+
+        _db = new AppDbContext(options, _currentUser.Object);
+        _sut = new PostService(new TestDbContextFactory(options, _currentUser.Object), _currentUser.Object, NullLogger<PostService>.Instance);
+    }
+
+    public void Dispose() => _db.Dispose();
+
+    private sealed class TestDbContextFactory(
+        DbContextOptions<AppDbContext> options,
+        ICurrentUserService currentUser) : IDbContextFactory<AppDbContext>
+    {
+        public AppDbContext CreateDbContext() => new(options, currentUser);
+        public Task<AppDbContext> CreateDbContextAsync(CancellationToken ct = default)
+            => Task.FromResult(CreateDbContext());
+    }
+
+    private async Task SeedPostAsync(params Post[] posts)
+    {
+        _db.Posts.AddRange(posts);
+        await _db.SaveChangesAsync();
+    }
+
+    private static Post MakePost(string title, string seoUrl) => new()
+    {
+        Title = title,
+        SeoUrl = seoUrl,
+        ShortDescription = "Summary",
+        ContentHtml = "<p>Body</p>",
+        Author = "Ana",
+        Language = "es",
+        Status = PostStatus.Published
+    };
+
+    [Fact]
+    public async Task GetPagedAsync_ReturnsPaged()
+    {
+        await SeedPostAsync(MakePost("Alpha", "alpha"), MakePost("Beta", "beta"), MakePost("Gamma", "gamma"));
+
+        var result = await _sut.GetPagedAsync(new PagedPostRequest { Page = 0, PageSize = 2 });
+
+        result.Success.Should().BeTrue();
+        result.Data!.TotalCount.Should().Be(3);
+        result.Data.Items.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_FiltersByTitle()
+    {
+        await SeedPostAsync(MakePost("Widget Pro", "widget-pro"), MakePost("Other", "other"));
+
+        var result = await _sut.GetPagedAsync(new PagedPostRequest { Page = 0, PageSize = 25, Search = "widget" });
+
+        result.Success.Should().BeTrue();
+        result.Data!.Items.Should().ContainSingle(x => x.Title == "Widget Pro");
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_ProjectsFeaturedImageFromPrimaryMultimedia()
+    {
+        var post = MakePost("Img Post", "img-post");
+        await SeedPostAsync(post);
+        _db.PostMultimedia.AddRange(
+            new PostMultimedia { PostId = post.Id, Name = "A", FileUrl = "/uploads/Posts/a.jpg", MediaType = MediaType.Image, DisplayOrder = 1, IsPrimary = false },
+            new PostMultimedia { PostId = post.Id, Name = "B", FileUrl = "/uploads/Posts/b.jpg", MediaType = MediaType.Image, DisplayOrder = 0, IsPrimary = true });
+        await _db.SaveChangesAsync();
+
+        var result = await _sut.GetPagedAsync(new PagedPostRequest { Page = 0, PageSize = 25 });
+
+        result.Data!.Items.Single().FeaturedImage.Should().Be("/uploads/Posts/b.jpg");
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_ReturnsDetailDto()
+    {
+        var post = MakePost("My Post", "my-post");
+        await SeedPostAsync(post);
+
+        var result = await _sut.GetByIdAsync(post.Id);
+
+        result.Success.Should().BeTrue();
+        result.Data!.Title.Should().Be("My Post");
+        result.Data.ContentHtml.Should().Be("<p>Body</p>");
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_NotFound_ReturnsFail()
+    {
+        var result = await _sut.GetByIdAsync(Guid.NewGuid());
+
+        result.Success.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task GetBySeoUrlAsync_ReturnsDetailDto()
+    {
+        await SeedPostAsync(MakePost("Slug Post", "slug-post"));
+
+        var result = await _sut.GetBySeoUrlAsync("slug-post");
+
+        result.Success.Should().BeTrue();
+        result.Data!.SeoUrl.Should().Be("slug-post");
+    }
+
+    [Fact]
+    public async Task CreateAsync_PersistsEntity()
+    {
+        var request = new CreatePostRequest
+        {
+            Title = "New Post",
+            SeoUrl = "new-post",
+            ShortDescription = "Summary",
+            ContentHtml = "<p>Hi</p>",
+            Author = "Ana",
+            Language = "es"
+        };
+
+        var result = await _sut.CreateAsync(request);
+
+        result.Success.Should().BeTrue();
+        result.Data!.Title.Should().Be("New Post");
+        var saved = await _db.Posts.FirstOrDefaultAsync(x => x.SeoUrl == "new-post");
+        saved.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_MutatesEntity()
+    {
+        var post = MakePost("Original", "original");
+        await SeedPostAsync(post);
+
+        var result = await _sut.UpdateAsync(new UpdatePostRequest
+        {
+            Id = post.Id,
+            Title = "Updated",
+            SeoUrl = "original",
+            Author = "Ana",
+            Language = "es"
+        });
+
+        result.Success.Should().BeTrue();
+        var updated = await _db.Posts.AsNoTracking().FirstAsync(x => x.Id == post.Id);
+        updated.Title.Should().Be("Updated");
+    }
+
+    [Fact]
+    public async Task DeleteAsync_SoftDeletes()
+    {
+        var post = MakePost("ToDelete", "to-delete");
+        await SeedPostAsync(post);
+
+        var result = await _sut.DeleteAsync(post.Id);
+
+        result.Success.Should().BeTrue();
+        var deleted = await _db.Posts.AsNoTracking().IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == post.Id);
+        deleted.Should().NotBeNull();
+        deleted!.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task SeoUrlExistsAsync_ReturnsTrueForDuplicate()
+    {
+        await SeedPostAsync(MakePost("Dup", "duplicate-slug"));
+
+        var exists = await _sut.SeoUrlExistsAsync("duplicate-slug");
+
+        exists.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task SeoUrlExistsAsync_ExcludesSelf()
+    {
+        var post = MakePost("Unique", "unique-slug");
+        await SeedPostAsync(post);
+
+        var exists = await _sut.SeoUrlExistsAsync("unique-slug", post.Id);
+
+        exists.Should().BeFalse();
+    }
+}
