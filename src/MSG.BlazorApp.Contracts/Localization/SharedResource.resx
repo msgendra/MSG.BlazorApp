@@ -1467,7 +1467,13 @@
   <data name="Nav.LinkedInConnections" xml:space="preserve">
     <value>Conexiones</value>
   </data>
-  <data name="Nav.LinkedInComposer" xml:space="preserve">
-    <value>Publicar</value>
+  <data name="Nav.LinkedInPosts" xml:space="preserve">
+    <value>Publicaciones</value>
+  </data>
+  <data name="LinkedIn.Posts.Title" xml:space="preserve">
+    <value>Publicaciones de LinkedIn</value>
+  </data>
+  <data name="LinkedIn.Posts.NewPost" xml:space="preserve">
+    <value>Nueva Publicación</value>
   </data>
 </root>
