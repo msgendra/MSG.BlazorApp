@@ -32,6 +32,16 @@ public class SeedDataService
         ["EUR"] = ("EUR", "Euro")
     };
 
+    private static readonly Dictionary<string, (string Name, bool IsEnabled)> Languages = new()
+    {
+        ["es"]    = ("Español", true),
+        ["en"]    = ("English", true),
+        ["pt"]    = ("Portugues", false),
+        ["it"]    = ("Italiano", false),
+        ["fr"]    = ("Frances", false),
+        ["es-mx"] = ("Español MX", false)
+    };
+
     public SeedDataService(
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
@@ -57,6 +67,7 @@ public class SeedDataService
             await SeedUserAsync();
             await SeedDefaultPermissionsAsync();
             await SeedCurrenciesAsync();
+            await SeedLanguagesAsync();
             await SeedCountriesAsync();
             await SeedProvincesAsync();
             await SeedCitiesAsync();
@@ -213,6 +224,24 @@ public class SeedDataService
             {
                 ISO = isoCode,
                 Name = data.Name
+            });
+        }
+
+        await _db.SaveChangesAsync();
+    }
+
+    private async Task SeedLanguagesAsync()
+    {
+        foreach (var (code, data) in Languages)
+        {
+            var exists = await _db.Languages.AnyAsync(l => l.Code == code);
+            if (exists) continue;
+
+            _db.Languages.Add(new Language
+            {
+                Code = code,
+                Name = data.Name,
+                IsEnabled = data.IsEnabled
             });
         }
 
