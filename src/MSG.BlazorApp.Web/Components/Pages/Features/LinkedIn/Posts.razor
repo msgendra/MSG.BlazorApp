@@ -27,6 +27,20 @@ else
         </MudItem>
     </MudGrid>
 
+    <MudText Typo="Typo.body2" Class="mb-2">@L["LinkedIn.Posts.ReadLimitationNotice"]</MudText>
+    @if (_personalConnectionActive)
+    {
+        <MudLink Href="https://www.linkedin.com/in/me/recent-activity/all/" Target="_blank" Class="d-block">
+            @L["LinkedIn.Posts.ViewPersonalPostsLink"]
+        </MudLink>
+    }
+    @if (_organizationPostsUrl is not null)
+    {
+        <MudLink Href="@_organizationPostsUrl" Target="_blank" Class="d-block mb-4">
+            @L["LinkedIn.Posts.ViewOrganizationPostsLink"]
+        </MudLink>
+    }
+
     <MudText Typo="Typo.h5" Class="mb-2">@L["LinkedIn.Composer.HistoryTitle"]</MudText>
     <MudTable @ref="_table" T="LinkedInPostDto" ServerData="ServerReload" Dense="true" Hover="true">
         <HeaderContent>
