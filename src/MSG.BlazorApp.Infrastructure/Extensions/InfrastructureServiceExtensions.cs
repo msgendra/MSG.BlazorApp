@@ -11,6 +11,7 @@ using MSG.BlazorApp.Domain.Entities;
 using MSG.BlazorApp.Infrastructure.Authorization;
 using MSG.BlazorApp.Infrastructure.Email;
 using MSG.BlazorApp.Infrastructure.Features.LinkedIn;
+using MSG.BlazorApp.Infrastructure.Features.Posts;
 using MSG.BlazorApp.Infrastructure.Persistence;
 using MSG.BlazorApp.Infrastructure.Services;
 using MSG.BlazorApp.Infrastructure.Settings;
@@ -135,6 +136,11 @@ public static class InfrastructureServiceExtensions
         if (configuration.GetValue<bool>("Features:LinkedInEnabled"))
         {
             services.AddLinkedInFeature(configuration);
+        }
+
+        if (configuration.GetValue<bool>("Features:PostsEnabled"))
+        {
+            services.AddPostsFeature(configuration);
         }
 
         return services;
