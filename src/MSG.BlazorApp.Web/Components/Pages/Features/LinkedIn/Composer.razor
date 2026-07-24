@@ -46,43 +46,4 @@ else
             </MudButton>
         </EditForm>
     </MudPaper>
-
-    <MudText Typo="Typo.h5" Class="mb-2">@L["LinkedIn.Composer.HistoryTitle"]</MudText>
-    <MudTable @ref="_table" T="LinkedInPostDto" ServerData="ServerReload" Dense="true" Hover="true">
-        <HeaderContent>
-            <MudTh>@L["LinkedIn.Composer.ColumnConnection"]</MudTh>
-            <MudTh>@L["LinkedIn.Composer.ColumnCommentary"]</MudTh>
-            <MudTh>@L["LinkedIn.Composer.ColumnStatus"]</MudTh>
-            <MudTh>@L["LinkedIn.Composer.ColumnPublishedAt"]</MudTh>
-            <MudTh></MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd>@context.ConnectionDisplayName</MudTd>
-            <MudTd Style="max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@context.Commentary</MudTd>
-            <MudTd>
-                <MudChip T="string" Color="@(context.Status == "Published" ? Color.Success : Color.Error)" Size="Size.Small">
-                    @context.Status
-                </MudChip>
-            </MudTd>
-            <MudTd>@context.PublishedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
-            <MudTd>
-                @if (!string.IsNullOrEmpty(context.LinkedInPostUrl))
-                {
-                    <MudLink Href="@context.LinkedInPostUrl" Target="_blank">@L["LinkedIn.Composer.ViewOnLinkedIn"]</MudLink>
-                }
-                <AuthorizeView Policy="Permission:LinkedIn.Delete" Context="deleteCtx">
-                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                   Color="Color.Error"
-                                   Size="Size.Small"
-                                   OnClick="@(() => DeletePost(context))" />
-                </AuthorizeView>
-            </MudTd>
-        </RowTemplate>
-        <NoRecordsContent>
-            <MudText Class="pa-4">@L["LinkedIn.Composer.NoRecords"]</MudText>
-        </NoRecordsContent>
-        <PagerContent>
-            <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }" />
-        </PagerContent>
-    </MudTable>
 }
