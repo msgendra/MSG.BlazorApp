@@ -1,0 +1,68 @@
+@page "/admin/linkedin/posts"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Policy = "Permission:LinkedIn.View")]
+@using MSG.BlazorApp.Contracts.LinkedIn
+
+<AppPageTitle Title="@L["LinkedIn.Posts.Title"]" />
+
+@if (_featureDisabled)
+{
+    <MudAlert Severity="Severity.Info" Class="mt-4">@L["LinkedIn.FeatureDisabled"]</MudAlert>
+}
+else
+{
+    <MudGrid Class="mb-4" Spacing="2">
+        <MudItem xs="12" sm="6">
+            <MudText Typo="Typo.h4">@L["LinkedIn.Posts.Title"]</MudText>
+        </MudItem>
+        <MudItem xs="12" sm="6" Class="d-flex justify-end align-center">
+            <AuthorizeView Policy="Permission:LinkedIn.Add">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="@(() => Navigation.NavigateTo("/admin/linkedin/composer"))">
+                    @L["LinkedIn.Posts.NewPost"]
+                </MudButton>
+            </AuthorizeView>
+        </MudItem>
+    </MudGrid>
+
+    <MudText Typo="Typo.h5" Class="mb-2">@L["LinkedIn.Composer.HistoryTitle"]</MudText>
+    <MudTable @ref="_table" T="LinkedInPostDto" ServerData="ServerReload" Dense="true" Hover="true">
+        <HeaderContent>
+            <MudTh>@L["LinkedIn.Composer.ColumnConnection"]</MudTh>
+            <MudTh>@L["LinkedIn.Composer.ColumnCommentary"]</MudTh>
+            <MudTh>@L["LinkedIn.Composer.ColumnStatus"]</MudTh>
+            <MudTh>@L["LinkedIn.Composer.ColumnPublishedAt"]</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>@context.ConnectionDisplayName</MudTd>
+            <MudTd Style="max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@context.Commentary</MudTd>
+            <MudTd>
+                <MudChip T="string" Color="@(context.Status == "Published" ? Color.Success : Color.Error)" Size="Size.Small">
+                    @context.Status
+                </MudChip>
+            </MudTd>
+            <MudTd>@context.PublishedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+            <MudTd>
+                @if (!string.IsNullOrEmpty(context.LinkedInPostUrl))
+                {
+                    <MudLink Href="@context.LinkedInPostUrl" Target="_blank">@L["LinkedIn.Composer.ViewOnLinkedIn"]</MudLink>
+                }
+                <AuthorizeView Policy="Permission:LinkedIn.Delete" Context="deleteCtx">
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                   Color="Color.Error"
+                                   Size="Size.Small"
+                                   OnClick="@(() => DeletePost(context))" />
+                </AuthorizeView>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-4">@L["LinkedIn.Composer.NoRecords"]</MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }" />
+        </PagerContent>
+    </MudTable>
+}
