@@ -1,8 +1,6 @@
 using MSG.BlazorApp.Domain.Common;
-using MSG.BlazorApp.Domain.Enums;
-using MSG.BlazorApp.Domain.ValueObjects;
 
-namespace MSG.BlazorApp.Domain.Entities;
+namespace MSG.BlazorApp.Domain.Entities.Posts;
 
 public class Post : SoftDeletableEntity
 {

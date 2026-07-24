@@ -1,4 +1,4 @@
-namespace MSG.BlazorApp.Domain.ValueObjects;
+namespace MSG.BlazorApp.Domain.Entities.Posts;
 
 public class SeoMetadata
 {

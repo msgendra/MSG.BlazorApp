@@ -1,7 +1,7 @@
 using MSG.BlazorApp.Domain.Common;
 using MSG.BlazorApp.Domain.Enums;
 
-namespace MSG.BlazorApp.Domain.Entities;
+namespace MSG.BlazorApp.Domain.Entities.Posts;
 
 public class PostMultimedia : AuditableEntity
 {
