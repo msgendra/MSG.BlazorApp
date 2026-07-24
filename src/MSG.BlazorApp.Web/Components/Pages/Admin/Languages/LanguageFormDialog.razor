@@ -1,0 +1,47 @@
+@using Blazored.FluentValidation
+@using MSG.BlazorApp.Contracts.Languages
+
+<MudDialog>
+    <TitleContent>@(LanguageId is null ? L["Languages.CreateTitle"] : L["Languages.EditTitle"])</TitleContent>
+    <DialogContent>
+        @if (_loading)
+        {
+            <MudProgressCircular Indeterminate="true" />
+        }
+        else
+        {
+            <EditForm Model="_model" OnSubmit="HandleSubmit">
+                <FluentValidationValidator @ref="_fluentValidator" />
+                <MudGrid>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.Name"
+                                      Label="@L["Languages.FieldName"]"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _model.Name)" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_model.Code"
+                                      Label="@L["Languages.FieldCode"]"
+                                      Variant="Variant.Outlined"
+                                      For="@(() => _model.Code)" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudSwitch @bind-Value="_model.IsEnabled"
+                                   Label="@L["Languages.FieldEnabled"]"
+                                   Color="Color.Success" />
+                    </MudItem>
+                </MudGrid>
+                <MudButton ButtonType="ButtonType.Submit"
+                           Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Class="mt-3"
+                           Disabled="_saving">
+                    @(_saving ? L["Common.Saving"] : L["Common.Save"])
+                </MudButton>
+            </EditForm>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["Common.Cancel"]</MudButton>
+    </DialogActions>
+</MudDialog>
