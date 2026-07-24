@@ -1,0 +1,95 @@
+@page "/catalog/languages"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Policy = "Permission:Languages.View")]
+@using MSG.BlazorApp.Contracts.Languages
+
+<AppPageTitle Title="@L["Languages.Title"]" />
+
+<div class="d-flex flex-column" style="height: calc(100dvh - 96px);">
+    <MudText Typo="Typo.h4" Class="mb-4">@L["Languages.Title"]</MudText>
+
+    <MudPaper Elevation="2" Class="pa-4 d-flex flex-column" Style="flex: 1; min-height: 0; overflow: hidden;">
+        <MudGrid Class="mb-3" Spacing="2">
+            <MudItem xs="12" sm="6" md="4">
+                <MudTextField T="string"
+                              @bind-Value="_searchString"
+                              Immediate="true"
+                              DebounceInterval="400"
+                              OnDebounceIntervalElapsed="@(() => _table.ReloadServerData())"
+                              Placeholder="@L["Languages.SearchPlaceholder"]"
+                              Adornment="Adornment.Start"
+                              AdornmentIcon="@Icons.Material.Filled.Search"
+                              Variant="Variant.Outlined"
+                              Margin="Margin.Dense"
+                              FullWidth="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="8" Class="d-flex justify-end align-center">
+                <AuthorizeView Policy="Permission:Languages.Add">
+                    <MudButton Variant="Variant.Filled"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="@(() => OpenFormDialog(null))">
+                        @L["Languages.NewLanguage"]
+                    </MudButton>
+                </AuthorizeView>
+            </MudItem>
+        </MudGrid>
+
+        <div style="flex: 1; min-height: 0;">
+            <MudTable @ref="_table"
+                      T="LanguageDto"
+                      ServerData="ServerReload"
+                      Dense="true"
+                      Hover="true"
+                      FixedHeader="true"
+                      FixedFooter="true"
+                      Style="height: 100%;"
+                      Height="calc(100% - 52px)">
+                <HeaderContent>
+                    <MudTh><MudTableSortLabel T="LanguageDto" SortLabel="Name" InitialDirection="SortDirection.Ascending">@L["Languages.ColumnName"]</MudTableSortLabel></MudTh>
+                    <MudTh><MudTableSortLabel T="LanguageDto" SortLabel="Code">@L["Languages.ColumnCode"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Languages.ColumnEnabled"]</MudTh>
+                    <MudTh><MudTableSortLabel T="LanguageDto" SortLabel="CreatedAt">@L["Languages.ColumnCreatedAt"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Languages.ColumnActions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.Name</MudTd>
+                    <MudTd><strong>@context.Code</strong></MudTd>
+                    <MudTd>
+                        <AuthorizeView Policy="Permission:Languages.Edit" Context="toggleCtx">
+                            <Authorized>
+                                <MudSwitch T="bool" Value="context.IsEnabled"
+                                           ValueChanged="@(v => ToggleEnabled(context, v))"
+                                           Color="Color.Success" />
+                            </Authorized>
+                            <NotAuthorized>
+                                <MudIcon Icon="@(context.IsEnabled ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Cancel)"
+                                         Color="@(context.IsEnabled ? Color.Success : Color.Default)" />
+                            </NotAuthorized>
+                        </AuthorizeView>
+                    </MudTd>
+                    <MudTd>@context.CreatedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                    <MudTd>
+                        <AuthorizeView Policy="Permission:Languages.Edit" Context="editCtx">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                           Size="Size.Small"
+                                           OnClick="@(() => OpenFormDialog(context.Id))" />
+                        </AuthorizeView>
+                        <AuthorizeView Policy="Permission:Languages.Delete" Context="delCtx">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Size="Size.Small"
+                                           Color="Color.Error"
+                                           OnClick="@(() => DeleteLanguage(context))" />
+                        </AuthorizeView>
+                    </MudTd>
+                </RowTemplate>
+                <NoRecordsContent>
+                    <MudText Class="pa-4">@L["Languages.NoRecords"]</MudText>
+                </NoRecordsContent>
+                <PagerContent>
+                    <MudTablePager PageSizeOptions="new int[] { 25, 50, 100 }" />
+                </PagerContent>
+            </MudTable>
+        </div>
+    </MudPaper>
+</div>
