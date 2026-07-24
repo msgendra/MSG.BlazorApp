@@ -1476,4 +1476,13 @@
   <data name="LinkedIn.Posts.NewPost" xml:space="preserve">
     <value>Nueva Publicación</value>
   </data>
+  <data name="LinkedIn.Posts.ReadLimitationNotice" xml:space="preserve">
+    <value>La API de LinkedIn no permite leer publicaciones existentes. Usá estos enlaces para verlas directamente en LinkedIn.</value>
+  </data>
+  <data name="LinkedIn.Posts.ViewPersonalPostsLink" xml:space="preserve">
+    <value>Ver publicaciones personales en LinkedIn</value>
+  </data>
+  <data name="LinkedIn.Posts.ViewOrganizationPostsLink" xml:space="preserve">
+    <value>Ver publicaciones de la organización en LinkedIn</value>
+  </data>
 </root>

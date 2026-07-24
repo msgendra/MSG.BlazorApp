@@ -1476,4 +1476,13 @@
   <data name="LinkedIn.Posts.NewPost" xml:space="preserve">
     <value>New Post</value>
   </data>
+  <data name="LinkedIn.Posts.ReadLimitationNotice" xml:space="preserve">
+    <value>LinkedIn's API does not allow reading existing posts back. Use these links to view them directly on LinkedIn.</value>
+  </data>
+  <data name="LinkedIn.Posts.ViewPersonalPostsLink" xml:space="preserve">
+    <value>View Personal posts on LinkedIn</value>
+  </data>
+  <data name="LinkedIn.Posts.ViewOrganizationPostsLink" xml:space="preserve">
+    <value>View Organization posts on LinkedIn</value>
+  </data>
 </root>
