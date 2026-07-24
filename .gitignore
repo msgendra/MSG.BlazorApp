@@ -548,5 +548,7 @@ src/MSG.BlazorApp.Web/wwwroot/uploads/ItemCategories/*
 src/MSG.BlazorApp.Web/wwwroot/uploads/LinkedIn/*
 !src/MSG.BlazorApp.Web/wwwroot/uploads/LinkedIn/.gitkeep
 
+src/MSG.BlazorApp.Web/wwwroot/uploads/**
+
 # Data Protection key ring (cryptographic key material, must never be committed)
 src/MSG.BlazorApp.Web/App_Data/DataProtection-Keys/
