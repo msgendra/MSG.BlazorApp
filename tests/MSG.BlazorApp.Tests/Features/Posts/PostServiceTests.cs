@@ -18,6 +18,7 @@ public class PostServiceTests : IDisposable
     private readonly AppDbContext _db;
     private readonly PostService _sut;
     private readonly Mock<ICurrentUserService> _currentUser;
+    private readonly Mock<IPostTemplateRenderer> _renderer;
 
     public PostServiceTests()
     {
@@ -31,7 +32,11 @@ public class PostServiceTests : IDisposable
             .Options;
 
         _db = new AppDbContext(options, _currentUser.Object);
-        _sut = new PostService(new TestDbContextFactory(options, _currentUser.Object), _currentUser.Object, NullLogger<PostService>.Instance);
+        _renderer = new Mock<IPostTemplateRenderer>();
+        _renderer.Setup(r => r.RenderAsync(It.IsAny<string>(), It.IsAny<PostDetailDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string templateId, PostDetailDto post, CancellationToken _) => $"<rendered:{templateId}>{post.Title}</rendered>");
+
+        _sut = new PostService(new TestDbContextFactory(options, _currentUser.Object), _currentUser.Object, _renderer.Object, NullLogger<PostService>.Instance);
     }
 
     public void Dispose() => _db.Dispose();
@@ -206,5 +211,64 @@ public class PostServiceTests : IDisposable
         var exists = await _sut.SeoUrlExistsAsync("unique-slug", post.Id);
 
         exists.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithTemplateSelected_PersistsPreRenderedHtml()
+    {
+        var request = new CreatePostRequest
+        {
+            Title = "Templated Post",
+            SeoUrl = "templated-post",
+            Author = "Ana",
+            Language = "es",
+            SelectedTemplateId = "default"
+        };
+
+        var result = await _sut.CreateAsync(request);
+
+        result.Success.Should().BeTrue();
+        result.Data!.PreRenderedLiquidHtml.Should().Be("<rendered:default>Templated Post</rendered>");
+        _renderer.Verify(r => r.RenderAsync("default", It.IsAny<PostDetailDto>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithoutTemplate_LeavesPreRenderedHtmlNull()
+    {
+        var request = new CreatePostRequest
+        {
+            Title = "Plain Post",
+            SeoUrl = "plain-post",
+            Author = "Ana",
+            Language = "es"
+        };
+
+        var result = await _sut.CreateAsync(request);
+
+        result.Data!.PreRenderedLiquidHtml.Should().BeNull();
+        _renderer.Verify(r => r.RenderAsync(It.IsAny<string>(), It.IsAny<PostDetailDto>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ClearingTemplate_NullsPreRenderedHtml()
+    {
+        var post = MakePost("Was Templated", "was-templated");
+        post.SelectedTemplateId = "default";
+        post.PreRenderedLiquidHtml = "<rendered:default>Was Templated</rendered>";
+        await SeedPostAsync(post);
+
+        var result = await _sut.UpdateAsync(new UpdatePostRequest
+        {
+            Id = post.Id,
+            Title = "Was Templated",
+            SeoUrl = "was-templated",
+            Author = "Ana",
+            Language = "es",
+            SelectedTemplateId = null
+        });
+
+        result.Success.Should().BeTrue();
+        var updated = await _db.Posts.AsNoTracking().FirstAsync(x => x.Id == post.Id);
+        updated.PreRenderedLiquidHtml.Should().BeNull();
     }
 }

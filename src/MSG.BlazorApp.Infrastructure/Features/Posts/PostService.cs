@@ -15,12 +15,18 @@ public class PostService : IPostService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly ICurrentUserService _currentUser;
+    private readonly IPostTemplateRenderer _templateRenderer;
     private readonly ILogger<PostService> _logger;
 
-    public PostService(IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser, ILogger<PostService> logger)
+    public PostService(
+        IDbContextFactory<AppDbContext> dbFactory,
+        ICurrentUserService currentUser,
+        IPostTemplateRenderer templateRenderer,
+        ILogger<PostService> logger)
     {
         _dbFactory = dbFactory;
         _currentUser = currentUser;
+        _templateRenderer = templateRenderer;
         _logger = logger;
     }
 
@@ -158,6 +164,13 @@ public class PostService : IPostService
             db.Posts.Add(post);
             await db.SaveChangesAsync(ct);
 
+            if (!string.IsNullOrEmpty(post.SelectedTemplateId))
+            {
+                var draftDto = MapToDetailDto(post);
+                post.PreRenderedLiquidHtml = await _templateRenderer.RenderAsync(post.SelectedTemplateId, draftDto, ct);
+                await db.SaveChangesAsync(ct);
+            }
+
             var created = await db.Posts.AsNoTracking()
                 .Include(x => x.Multimedia)
                 .FirstAsync(x => x.Id == post.Id, ct);
@@ -195,6 +208,16 @@ public class PostService : IPostService
             post.Seo.MetaKeywords = request.MetaKeywords;
             post.Seo.CanonicalUrl = request.CanonicalUrl;
             post.Seo.OgImageUrl = request.OgImageUrl;
+
+            if (!string.IsNullOrEmpty(post.SelectedTemplateId))
+            {
+                var draftDto = MapToDetailDto(post);
+                post.PreRenderedLiquidHtml = await _templateRenderer.RenderAsync(post.SelectedTemplateId, draftDto, ct);
+            }
+            else
+            {
+                post.PreRenderedLiquidHtml = null;
+            }
 
             await db.SaveChangesAsync(ct);
             return ServiceResult.Ok();
