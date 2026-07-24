@@ -24,7 +24,6 @@ public partial class Composer
 
     private CreateLinkedInPostRequest _request = new();
     private IReadOnlyList<Contracts.LinkedIn.LinkedInConnectionDto> _connections = [];
-    private int _imageUploadKey;
 
     protected override async Task OnInitializedAsync()
     {
