@@ -144,7 +144,8 @@ public class LinkedInConnectionService : ILinkedInConnectionService
                     ConnectionType = c.ConnectionType.ToString(),
                     DisplayName = c.DisplayName,
                     IsActive = c.IsActive,
-                    AccessTokenExpiresAt = c.AccessTokenExpiresAt
+                    AccessTokenExpiresAt = c.AccessTokenExpiresAt,
+                    AuthorUrn = c.AuthorUrn
                 })
                 .ToListAsync(ct);
             return ServiceResult<IReadOnlyList<LinkedInConnectionDto>>.Ok(connections);
