@@ -786,6 +786,9 @@
   <data name="Nav.Currencies" xml:space="preserve">
     <value>Currencies</value>
   </data>
+  <data name="Nav.Languages" xml:space="preserve">
+    <value>Languages</value>
+  </data>
   <data name="Items.Title" xml:space="preserve">
     <value>Items</value>
   </data>
@@ -918,6 +921,57 @@
   <data name="Currencies.LoadError" xml:space="preserve">
     <value>Could not load currency.</value>
   </data>
+  <data name="Languages.Title" xml:space="preserve">
+    <value>Languages</value>
+  </data>
+  <data name="Languages.NewLanguage" xml:space="preserve">
+    <value>New Language</value>
+  </data>
+  <data name="Languages.CreateTitle" xml:space="preserve">
+    <value>New Language</value>
+  </data>
+  <data name="Languages.EditTitle" xml:space="preserve">
+    <value>Edit Language</value>
+  </data>
+  <data name="Languages.SearchPlaceholder" xml:space="preserve">
+    <value>Search by code or name...</value>
+  </data>
+  <data name="Languages.ColumnCode" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Languages.ColumnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Languages.ColumnEnabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="Languages.ColumnCreatedAt" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Languages.ColumnActions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Languages.NoRecords" xml:space="preserve">
+    <value>No languages found.</value>
+  </data>
+  <data name="Languages.DeleteConfirmTitle" xml:space="preserve">
+    <value>Delete Language</value>
+  </data>
+  <data name="Languages.DeleteConfirmMessage" xml:space="preserve">
+    <value>Delete "{0}"? This action cannot be undone.</value>
+  </data>
+  <data name="Languages.FieldName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Languages.FieldCode" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Languages.FieldEnabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="Languages.LoadError" xml:space="preserve">
+    <value>Could not load language.</value>
+  </data>
   <data name="Msg.ItemCreated" xml:space="preserve">
     <value>Item created successfully.</value>
   </data>
@@ -936,6 +990,15 @@
   <data name="Msg.CurrencyDeleted" xml:space="preserve">
     <value>Currency deleted successfully.</value>
   </data>
+  <data name="Msg.LanguageCreated" xml:space="preserve">
+    <value>Language created successfully.</value>
+  </data>
+  <data name="Msg.LanguageUpdated" xml:space="preserve">
+    <value>Language updated successfully.</value>
+  </data>
+  <data name="Msg.LanguageDeleted" xml:space="preserve">
+    <value>Language deleted successfully.</value>
+  </data>
   <data name="Validation.SelectionRequired" xml:space="preserve">
     <value>'{PropertyName}' is required.</value>
   </data>
@@ -945,11 +1008,20 @@
   <data name="Validation.CurrencyISOAlreadyExists" xml:space="preserve">
     <value>A currency with that ISO code already exists.</value>
   </data>
+  <data name="Validation.LanguageNameAlreadyExists" xml:space="preserve">
+    <value>A language with that name already exists.</value>
+  </data>
+  <data name="Validation.LanguageCodeAlreadyExists" xml:space="preserve">
+    <value>A language with that code already exists.</value>
+  </data>
   <data name="Permissions.Feature.Items" xml:space="preserve">
     <value>Items</value>
   </data>
   <data name="Permissions.Feature.Currencies" xml:space="preserve">
     <value>Currencies</value>
+  </data>
+  <data name="Permissions.Feature.Languages" xml:space="preserve">
+    <value>Languages</value>
   </data>
   <data name="Permissions.Georeferences" xml:space="preserve">
     <value>Georeferences</value>
