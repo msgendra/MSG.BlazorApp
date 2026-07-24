@@ -1,0 +1,68 @@
+@* src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostList.razor *@
+@page "/content/posts"
+@rendermode @(new InteractiveServerRenderMode())
+@attribute [Authorize(Policy = "Permission:Posts.View")]
+@using MSG.BlazorApp.Contracts.Posts
+
+<AppPageTitle Title="@L["Posts.ListTitle"]" />
+
+@if (_featureDisabled)
+{
+    <MudAlert Severity="Severity.Info" Class="mt-4">@L["Posts.FeatureDisabled"]</MudAlert>
+}
+else
+{
+    <div class="d-flex flex-column">
+        <div class="d-flex justify-space-between align-center mb-4">
+            <MudText Typo="Typo.h4">@L["Posts.ListTitle"]</MudText>
+            <AuthorizeView Policy="Permission:Posts.Add" Context="addCtx">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="@(() => Navigation.NavigateTo("/content/posts/new"))">
+                    @L["Posts.CreateButton"]
+                </MudButton>
+            </AuthorizeView>
+        </div>
+
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudTextField T="string" @bind-Value="_searchString" Label="@L["Common.Search"]"
+                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                          Immediate="true" DebounceInterval="300"
+                          OnDebounceIntervalElapsed="@(() => _table.ReloadServerData())"
+                          Class="mb-4" />
+
+            <MudTable @ref="_table" T="PostListItemDto" ServerData="ServerReload" Hover="true" Breakpoint="Breakpoint.Sm">
+                <HeaderContent>
+                    <MudTh><MudTableSortLabel SortLabel="Title" T="PostListItemDto">@L["Posts.ColumnTitle"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Posts.ColumnAuthor"]</MudTh>
+                    <MudTh>@L["Posts.ColumnStatus"]</MudTh>
+                    <MudTh>@L["Posts.ColumnActive"]</MudTh>
+                    <MudTh><MudTableSortLabel SortLabel="CreatedAt" T="PostListItemDto">@L["Posts.ColumnCreatedAt"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Common.Actions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="@L["Posts.ColumnTitle"]">@context.Title</MudTd>
+                    <MudTd DataLabel="@L["Posts.ColumnAuthor"]">@context.Author</MudTd>
+                    <MudTd DataLabel="@L["Posts.ColumnStatus"]">@context.Status</MudTd>
+                    <MudTd DataLabel="@L["Posts.ColumnActive"]">
+                        <MudChip T="string" Color="@(context.IsCurrentlyActive ? Color.Success : Color.Default)" Size="Size.Small">
+                            @(context.IsCurrentlyActive ? L["Common.Yes"] : L["Common.No"])
+                        </MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="@L["Posts.ColumnCreatedAt"]">@context.CreatedAt.ToLocalTime().ToString("g")</MudTd>
+                    <MudTd DataLabel="@L["Common.Actions"]">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       OnClick="@(() => Navigation.NavigateTo($"/content/posts/{context.Id}/edit"))" />
+                        <AuthorizeView Policy="Permission:Posts.Delete" Context="delCtx">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                           OnClick="@(() => DeletePost(context))" />
+                        </AuthorizeView>
+                    </MudTd>
+                </RowTemplate>
+                <PagerContent>
+                    <MudTablePager />
+                </PagerContent>
+            </MudTable>
+        </MudPaper>
+    </div>
+}
