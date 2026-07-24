@@ -119,6 +119,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IAuditLogService, AuditLogService>();
         services.AddScoped<IItemCategoryService, ItemCategoryService>();
         services.AddScoped<ICurrencyService, CurrencyService>();
+        services.AddScoped<ILanguageService, LanguageService>();
         services.AddScoped<IItemService, ItemService>();
         services.AddScoped<IItemMultimediaService, ItemMultimediaService>();
         services.AddScoped<ICountryService, CountryService>();
