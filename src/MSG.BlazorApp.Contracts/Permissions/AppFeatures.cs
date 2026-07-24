@@ -5,6 +5,7 @@ public static class AppFeatures
     public const string ItemCategories = "ItemCategories";
     public const string Items          = "Items";
     public const string Currencies     = "Currencies";
+    public const string Languages      = "Languages";
     public const string Users          = "Users";
     public const string Roles          = "Roles";
     public const string AuditLog       = "AuditLog";
@@ -28,7 +29,7 @@ public static class AppFeatures
     public static readonly IReadOnlyDictionary<string, string[]> Groups =
         new Dictionary<string, string[]>
         {
-            ["Catalog"] = [ItemCategories, Items, Currencies],
+            ["Catalog"] = [ItemCategories, Items, Currencies, Languages],
             ["Georeferences"] = [Countries, Provinces, Cities],
             ["Admin"]   = [Users, Roles, AuditLog, SystemLog, BackgroundJobs],
             ["Social"] = [LinkedIn]

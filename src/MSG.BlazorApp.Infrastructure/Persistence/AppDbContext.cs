@@ -26,6 +26,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<ItemCategory> ItemCategories => Set<ItemCategory>();
     public DbSet<Currency> Currencies => Set<Currency>();
+    public DbSet<Language> Languages => Set<Language>();
     public DbSet<Item> Items => Set<Item>();
     public DbSet<ItemMultimedia> ItemMultimedia => Set<ItemMultimedia>();
     public DbSet<FeaturePermission> FeaturePermissions => Set<FeaturePermission>();
@@ -135,6 +136,15 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             e.Property(c => c.Name).HasMaxLength(100).IsRequired();
             e.Property(c => c.ISO).HasMaxLength(3).IsRequired();
             e.HasIndex(c => c.ISO).IsUnique();
+        });
+
+        builder.Entity<Language>(e =>
+        {
+            e.ToTable("Languages");
+            e.Property(l => l.Name).HasMaxLength(100).IsRequired();
+            e.Property(l => l.Code).HasMaxLength(10).IsRequired();
+            e.HasIndex(l => l.Name).IsUnique();
+            e.HasIndex(l => l.Code).IsUnique();
         });
 
         builder.Entity<Item>(e =>
