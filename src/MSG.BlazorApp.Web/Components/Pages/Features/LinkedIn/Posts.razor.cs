@@ -5,6 +5,7 @@ using MudBlazor;
 using MSG.BlazorApp.Application.Features.LinkedIn;
 using MSG.BlazorApp.Contracts.LinkedIn;
 using MSG.BlazorApp.Contracts.Localization;
+using MSG.BlazorApp.Domain.Entities.LinkedIn;
 using MSG.BlazorApp.Web.Services;
 
 namespace MSG.BlazorApp.Web.Components.Pages.Features.LinkedIn;
@@ -18,16 +19,35 @@ public partial class Posts
     [Inject] private NavigationManager Navigation { get; set; } = default!;
 
     private ILinkedInPostService? _postService;
+    private ILinkedInConnectionService? _connectionService;
     private bool _featureDisabled;
 
     private MudTable<LinkedInPostDto> _table = default!;
+    private bool _personalConnectionActive;
+    private string? _organizationPostsUrl;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         _postService = ServiceProvider.GetService<ILinkedInPostService>();
-        if (_postService is null)
+        _connectionService = ServiceProvider.GetService<ILinkedInConnectionService>();
+        if (_postService is null || _connectionService is null)
         {
             _featureDisabled = true;
+            return;
+        }
+
+        var result = await _connectionService.GetConnectionsAsync();
+        if (!result.Success) return;
+
+        _personalConnectionActive = result.Data!.Any(c =>
+            c.ConnectionType == nameof(LinkedInConnectionType.Personal) && c.IsActive);
+
+        var organizationConnection = result.Data!.FirstOrDefault(c =>
+            c.ConnectionType == nameof(LinkedInConnectionType.Organization) && c.IsActive);
+        if (organizationConnection is not null)
+        {
+            var organizationId = organizationConnection.AuthorUrn[(organizationConnection.AuthorUrn.LastIndexOf(':') + 1)..];
+            _organizationPostsUrl = $"https://www.linkedin.com/company/{organizationId}/posts/";
         }
     }
 
