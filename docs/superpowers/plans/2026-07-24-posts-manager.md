@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build the Posts Manager feature — CRUD-managed content entries with SEO metadata, validity scheduling, multimedia galleries, Word/PDF text import, and Fluid/Liquid layout rendering pre-computed on save — end to end across Domain, Contracts, Application, Infrastructure, Web, and Api.
+**Goal:** Build the Posts Manager feature — CRUD-managed content entries with SEO metadata, validity scheduling, multimedia galleries, Word/PDF text import, and Fluid/Liquid layout rendering pre-computed on save — end to end across Domain, Contracts, Application, Infrastructure, Web, and Api, as an **isolated, removable feature module** matching the LinkedIn integration's convention.
 
-**Architecture:** Follows this codebase's existing Clean Architecture layering exactly (mirrors the Items Catalog and Email Service features). Reads are split structurally into `PostListItemDto` (feed/list, no heavy columns) and `PostDetailDto` (single-post, full payload) so list queries never select `ContentHtml`/`Seo`/`Multimedia`. Liquid rendering happens once, synchronously, inside `PostService.CreateAsync`/`UpdateAsync` — never on a read path.
+**Architecture:** Follows this codebase's existing Clean Architecture layering exactly (mirrors the Items Catalog feature for CRUD/multimedia patterns and the LinkedIn integration for feature-module isolation — see `.claude/memory/feature_module_removal_guide.md`). Reads are split structurally into `PostListItemDto` (feed/list, no heavy columns) and `PostDetailDto` (single-post, full payload) so list queries never select `ContentHtml`/`Seo`/`Multimedia`. Liquid rendering happens once, synchronously, inside `PostService.CreateAsync`/`UpdateAsync` — never on a read path.
 
 **Tech Stack:** .NET 10, EF Core 10 + Npgsql, MudBlazor 9.7, FluentValidation, Fluid.Core 2.31 (already referenced), MudExRichTextEditor (new), DocumentFormat.OpenXml (new), PdfPig (new).
 
@@ -12,56 +12,59 @@
 
 - Entity/feature naming is `Post` / `PostStatus` / `PostMultimedia` / `IPostTemplateRenderer` throughout — never `Article`.
 - `Post.Id` is `Guid`; `PostMultimedia.Id` is `int` (matches `ItemMultimedia.Id`).
+- **Feature-module folder convention** (mirrors the LinkedIn integration exactly — one isolated folder per layer, so the whole feature can be flag-disabled or fully deleted later):
+
+  | Layer | Folder | Namespace |
+  |---|---|---|
+  | Domain | `Domain/Entities/Posts/` | `MSG.BlazorApp.Domain.Entities.Posts` |
+  | Contracts | `Contracts/Posts/` (top level, no `Features/` segment) | `MSG.BlazorApp.Contracts.Posts` |
+  | Application | `Application/Features/Posts/` (interfaces **and** validators — not the shared `Interfaces/`/`Validators/` folders) | `MSG.BlazorApp.Application.Features.Posts` |
+  | Infrastructure | `Infrastructure/Features/Posts/` (services, renderer, extractor, settings — not `Services/`/`Settings/`) | `MSG.BlazorApp.Infrastructure.Features.Posts` |
+  | Web | `Web/Components/Pages/Features/Posts/` (pages, `PostViewer`, `SeoHead` — not `Components/Shared/`) | `MSG.BlazorApp.Web.Components.Pages.Features.Posts` |
+  | Api | `Api/Controllers/Features/Posts/` | `MSG.BlazorApp.Api.Controllers.Features.Posts` |
+  | Tests | `tests/.../Features/Posts/` | `MSG.BlazorApp.Tests.Features.Posts` |
+
+- **Feature flag:** `Features:PostsEnabled` in `appsettings.json`, gating one composition extension method `AddPostsFeature(configuration)` (mirrors `AddLinkedInFeature`) called from `InfrastructureServiceExtensions`, and one `PostsEnabled` bool property gating the nav entry in `NavMenu.razor.cs` (mirrors `LinkedInEnabled`).
+- **Compile-time route caveat (same as LinkedIn):** Blazor `@page` routes and MVC controller routes exist regardless of the flag — only DI registration is gated. `PostList.razor.cs`/`PostEditor.razor.cs` inject `IServiceProvider` and resolve `IPostService` via `ServiceProvider.GetService<IPostService>()`, falling back to a "feature disabled" `MudAlert` when null (exact pattern: `Composer.razor.cs`). `PostsController` takes `IConfiguration` in its constructor and every action returns `NotFound()` first if `Features:PostsEnabled` is `false`.
 - All service methods return `ServiceResult` / `ServiceResult<T>` — never throw to the UI layer.
-- List/feed reads use `PostListItemDto` (no `ContentHtml`, no `Seo`, no `Multimedia` body) — this is enforced by the EF projection itself, not just by convention.
-- `PreRenderedLiquidHtml` is recomputed synchronously inside `CreateAsync`/`UpdateAsync` whenever `SelectedTemplateId` is set; nulled when it is cleared. No Hangfire job is involved.
+- List/feed reads use `PostListItemDto` (no `ContentHtml`, no `Seo`, no `Multimedia` body) — enforced by the EF projection itself, not just convention.
+- `PreRenderedLiquidHtml` is recomputed synchronously inside `CreateAsync`/`UpdateAsync` whenever `SelectedTemplateId` is set; nulled when cleared. No Hangfire job is involved.
 - No automatic `PostStatus` transitions based on dates — `IsCurrentlyActive` is computed, not persisted, and is the only thing that gates visibility.
-- Every service/validator/renderer/extractor/controller change ships with xUnit tests in `tests/MSG.BlazorApp.Tests/`, using the existing `TestDbContextFactory`-in-`AppDbContext`-test pattern (see `ItemServiceTests.cs`) — never `Mock<IDbContextFactory<AppDbContext>>`.
+- `PostTemplateRenderer` mirrors `FluidEmailTemplateService`: parses the template fresh on every `RenderAsync` call, no manual cache layer — rendering only happens on save or an explicit preview click, never on a hot read path.
+- Every service/validator/renderer/extractor/controller change ships with xUnit tests in `tests/MSG.BlazorApp.Tests/Features/Posts/`, using the existing `TestDbContextFactory`-in-`AppDbContext`-test pattern (see `ItemServiceTests.cs`) — never `Mock<IDbContextFactory<AppDbContext>>`.
 - After all tasks: `dotnet build MSG.BlazorApp.slnx` and `dotnet test MSG.BlazorApp.slnx` must both pass before the feature is considered done (project rule in `CLAUDE.md`).
 - Spec reference: `docs/superpowers/specs/2026-07-24-posts-manager-design.md`.
 
 ---
 
-## Task 0: Create the feature branch
+## Task 0: Create the feature branch — COMPLETE
 
-**Files:** none (git operation only).
-
-- [ ] **Step 1: Create and switch to the feature branch**
-
-```bash
-git -C "G:\Development\Personal\Projects\MSG.BlazorApp" checkout -b feature/posts-manager
-```
-
-Expected: `Switched to a new branch 'feature/posts-manager'`. Per `CLAUDE.md`, all subsequent tasks in this plan happen on this branch, never on `master`.
+Already done: branch `feature/posts-manager` exists and is checked out.
 
 ---
 
-## Task 1: Domain entities
+## Task 1: Domain entities — COMPLETE (restructured)
 
-**Files:**
-- Create: `src/MSG.BlazorApp.Domain/Enums/PostStatus.cs`
-- Create: `src/MSG.BlazorApp.Domain/ValueObjects/SeoMetadata.cs`
-- Create: `src/MSG.BlazorApp.Domain/Entities/Post.cs`
-- Create: `src/MSG.BlazorApp.Domain/Entities/PostMultimedia.cs`
+**Status:** Implemented and committed (`3f528fb`, then restructured into the feature-module folder in `40eff84`). Recorded here for reference — no further action needed.
 
-**Interfaces:**
-- Consumes: `MSG.BlazorApp.Domain.Common.SoftDeletableEntity`, `MSG.BlazorApp.Domain.Common.AuditableEntity`, `MSG.BlazorApp.Domain.Enums.MediaType` (existing).
-- Produces: `Post`, `PostStatus`, `SeoMetadata`, `PostMultimedia` — consumed by every later task in this plan.
+**Files (final state):**
+- `src/MSG.BlazorApp.Domain/Entities/Posts/PostStatus.cs`
+- `src/MSG.BlazorApp.Domain/Entities/Posts/SeoMetadata.cs`
+- `src/MSG.BlazorApp.Domain/Entities/Posts/Post.cs`
+- `src/MSG.BlazorApp.Domain/Entities/Posts/PostMultimedia.cs`
 
-These are plain data classes with no behavior to unit test; the task's own verification is a successful build (Step 2).
-
-- [ ] **Step 1: Write the entity/enum/value-object files**
+All four types share namespace `MSG.BlazorApp.Domain.Entities.Posts` (matches how `LinkedInConnectionType`/`LinkedInPostStatus` sit beside their entities under `Domain/Entities/LinkedIn/`).
 
 ```csharp
-// src/MSG.BlazorApp.Domain/Enums/PostStatus.cs
-namespace MSG.BlazorApp.Domain.Enums;
+// src/MSG.BlazorApp.Domain/Entities/Posts/PostStatus.cs
+namespace MSG.BlazorApp.Domain.Entities.Posts;
 
 public enum PostStatus { Draft, Published, Archived, Scheduled }
 ```
 
 ```csharp
-// src/MSG.BlazorApp.Domain/ValueObjects/SeoMetadata.cs
-namespace MSG.BlazorApp.Domain.ValueObjects;
+// src/MSG.BlazorApp.Domain/Entities/Posts/SeoMetadata.cs
+namespace MSG.BlazorApp.Domain.Entities.Posts;
 
 public class SeoMetadata
 {
@@ -74,12 +77,10 @@ public class SeoMetadata
 ```
 
 ```csharp
-// src/MSG.BlazorApp.Domain/Entities/Post.cs
+// src/MSG.BlazorApp.Domain/Entities/Posts/Post.cs
 using MSG.BlazorApp.Domain.Common;
-using MSG.BlazorApp.Domain.Enums;
-using MSG.BlazorApp.Domain.ValueObjects;
 
-namespace MSG.BlazorApp.Domain.Entities;
+namespace MSG.BlazorApp.Domain.Entities.Posts;
 
 public class Post : SoftDeletableEntity
 {
@@ -105,11 +106,11 @@ public class Post : SoftDeletableEntity
 ```
 
 ```csharp
-// src/MSG.BlazorApp.Domain/Entities/PostMultimedia.cs
+// src/MSG.BlazorApp.Domain/Entities/Posts/PostMultimedia.cs
 using MSG.BlazorApp.Domain.Common;
 using MSG.BlazorApp.Domain.Enums;
 
-namespace MSG.BlazorApp.Domain.Entities;
+namespace MSG.BlazorApp.Domain.Entities.Posts;
 
 public class PostMultimedia : AuditableEntity
 {
@@ -126,20 +127,7 @@ public class PostMultimedia : AuditableEntity
 }
 ```
 
-- [ ] **Step 2: Build to verify**
-
-```bash
-dotnet build MSG.BlazorApp.slnx
-```
-
-Expected: `Build succeeded.`
-
-- [ ] **Step 3: Commit**
-
-```bash
-git add src/MSG.BlazorApp.Domain/Enums/PostStatus.cs src/MSG.BlazorApp.Domain/ValueObjects/SeoMetadata.cs src/MSG.BlazorApp.Domain/Entities/Post.cs src/MSG.BlazorApp.Domain/Entities/PostMultimedia.cs
-git commit -m "feat: add Post domain entities"
-```
+Note: `MediaType` stays in the shared `MSG.BlazorApp.Domain.Enums` namespace (`using MSG.BlazorApp.Domain.Enums;`) — it's cross-feature, also used by `ItemMultimedia`, so it does not move into the Posts feature folder.
 
 ---
 
@@ -158,8 +146,8 @@ git commit -m "feat: add Post domain entities"
 - Modify: `src/MSG.BlazorApp.Contracts/Permissions/AppFeatures.cs`
 
 **Interfaces:**
-- Consumes: `MSG.BlazorApp.Contracts.Common.IMultimediaItem`, `ServiceResult<T>`, `PagedResult<T>`, `MSG.BlazorApp.Domain.Enums.MediaType`, `MSG.BlazorApp.Domain.Enums.PostStatus` (Task 1).
-- Produces: all types below — consumed by every later task.
+- Consumes: `MSG.BlazorApp.Contracts.Common.IMultimediaItem`, `ServiceResult<T>`, `PagedResult<T>`, `MSG.BlazorApp.Domain.Enums.MediaType` (existing), `MSG.BlazorApp.Domain.Entities.Posts.PostStatus` (Task 1).
+- Produces: all types below — consumed by every later task. `Contracts/Posts/` sits at the top level of the Contracts project (no `Features/` segment), matching `Contracts/LinkedIn/` — Contracts is the one layer that doesn't nest under `Features/`.
 
 - [ ] **Step 1: Write the DTOs**
 
@@ -199,7 +187,7 @@ public class PostMultimediaDto : IMultimediaItem
 
 ```csharp
 // src/MSG.BlazorApp.Contracts/Posts/PostListItemDto.cs
-using MSG.BlazorApp.Domain.Enums;
+using MSG.BlazorApp.Domain.Entities.Posts;
 
 namespace MSG.BlazorApp.Contracts.Posts;
 
@@ -223,7 +211,7 @@ public class PostListItemDto
 
 ```csharp
 // src/MSG.BlazorApp.Contracts/Posts/PostDetailDto.cs
-using MSG.BlazorApp.Domain.Enums;
+using MSG.BlazorApp.Domain.Entities.Posts;
 
 namespace MSG.BlazorApp.Contracts.Posts;
 
@@ -266,7 +254,7 @@ public class PagedPostRequest
 ```csharp
 // src/MSG.BlazorApp.Contracts/Posts/CreatePostRequest.cs
 using System.ComponentModel.DataAnnotations;
-using MSG.BlazorApp.Domain.Enums;
+using MSG.BlazorApp.Domain.Entities.Posts;
 
 namespace MSG.BlazorApp.Contracts.Posts;
 
@@ -306,7 +294,7 @@ public class CreatePostRequest
 ```csharp
 // src/MSG.BlazorApp.Contracts/Posts/UpdatePostRequest.cs
 using System.ComponentModel.DataAnnotations;
-using MSG.BlazorApp.Domain.Enums;
+using MSG.BlazorApp.Domain.Entities.Posts;
 
 namespace MSG.BlazorApp.Contracts.Posts;
 
@@ -396,7 +384,7 @@ public class UpdatePostMultimediaRequest
 
 - [ ] **Step 2: Add the `Posts` feature and `Content` group to `AppFeatures`**
 
-Modify `src/MSG.BlazorApp.Contracts/Permissions/AppFeatures.cs`:
+Modify `src/MSG.BlazorApp.Contracts/Permissions/AppFeatures.cs` — add `public const string Posts = "Posts";` alongside the other feature constants, and add `["Content"] = [Posts]` to the `Groups` dictionary:
 
 ```csharp
 namespace MSG.BlazorApp.Contracts.Permissions;
@@ -468,21 +456,27 @@ git commit -m "feat: add Post DTOs, requests, and Content permission group"
 - Modify: `src/MSG.BlazorApp.Infrastructure/Persistence/AppDbContext.cs`
 
 **Interfaces:**
-- Consumes: `Post`, `PostMultimedia` (Task 1).
+- Consumes: `Post`, `PostMultimedia` (Task 1, namespace `MSG.BlazorApp.Domain.Entities.Posts`).
 - Produces: `AppDbContext.Posts`, `AppDbContext.PostMultimedia` `DbSet`s — consumed by every service task below.
 
-- [ ] **Step 1: Add `using`, `DbSet`s, and `OnModelCreating` configuration**
+- [ ] **Step 1: Add the new `using`, `DbSet`s, and `OnModelCreating` configuration**
 
-Add to the `using` block at the top of `AppDbContext.cs` (no new using needed — `MSG.BlazorApp.Domain.Entities` is already imported).
+Add this `using` near the top of `AppDbContext.cs`, alongside the other `using MSG.BlazorApp.Domain.Entities.*;` lines (e.g. next to `using MSG.BlazorApp.Domain.Entities.LinkedIn;`):
 
-Add these two lines after line 31 (`public DbSet<ItemMultimedia> ItemMultimedia => Set<ItemMultimedia>();`):
+```csharp
+using MSG.BlazorApp.Domain.Entities.Posts;
+```
+
+This is required because `Post`/`PostMultimedia` live in the `.Posts` sub-namespace, not the shared `MSG.BlazorApp.Domain.Entities` namespace the existing `using MSG.BlazorApp.Domain.Entities;` already covers.
+
+Add these two lines after the `LinkedInCredentials` `DbSet` (or any convenient spot among the other `DbSet`s):
 
 ```csharp
     public DbSet<Post> Posts => Set<Post>();
     public DbSet<PostMultimedia> PostMultimedia => Set<PostMultimedia>();
 ```
 
-Add this block inside `OnModelCreating`, immediately after the `ItemMultimedia` configuration block (after the closing `});` that follows `e.HasQueryFilter(m => !m.Item.IsDeleted);` around line 175):
+Add this block inside `OnModelCreating`, after the `LinkedInCredential` configuration block (or any convenient spot before the `foreach (var entityType in builder.Model.GetEntityTypes())` loop at the end):
 
 ```csharp
         builder.Entity<Post>(e =>
@@ -555,23 +549,23 @@ git commit -m "feat: add Posts EF configuration and migration"
 ## Task 4: Application interfaces
 
 **Files:**
-- Create: `src/MSG.BlazorApp.Application/Interfaces/IPostService.cs`
-- Create: `src/MSG.BlazorApp.Application/Interfaces/IPostMultimediaService.cs`
-- Create: `src/MSG.BlazorApp.Application/Interfaces/IPostTemplateRenderer.cs`
-- Create: `src/MSG.BlazorApp.Application/Interfaces/IDocumentTextExtractor.cs`
+- Create: `src/MSG.BlazorApp.Application/Features/Posts/IPostService.cs`
+- Create: `src/MSG.BlazorApp.Application/Features/Posts/IPostMultimediaService.cs`
+- Create: `src/MSG.BlazorApp.Application/Features/Posts/IPostTemplateRenderer.cs`
+- Create: `src/MSG.BlazorApp.Application/Features/Posts/IDocumentTextExtractor.cs`
 
 **Interfaces:**
 - Consumes: `PostListItemDto`, `PostDetailDto`, `PagedPostRequest`, `CreatePostRequest`, `UpdatePostRequest`, `PostMultimediaDto`, `AddPostMultimediaRequest`, `UpdatePostMultimediaRequest` (Task 2); `ServiceResult`, `ServiceResult<T>`, `PagedResult<T>` (existing).
-- Produces: the four interfaces below — implemented by Tasks 6, 7, 9, 8 respectively, and consumed by the Web/Api layers.
+- Produces: the four interfaces below, namespace `MSG.BlazorApp.Application.Features.Posts` (matches `ILinkedInPostService`'s namespace `MSG.BlazorApp.Application.Features.LinkedIn`) — implemented by Tasks 6, 7, 9, 8 respectively, and consumed by the Web/Api layers.
 
 - [ ] **Step 1: Write the interfaces**
 
 ```csharp
-// src/MSG.BlazorApp.Application/Interfaces/IPostService.cs
+// src/MSG.BlazorApp.Application/Features/Posts/IPostService.cs
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Posts;
 
-namespace MSG.BlazorApp.Application.Interfaces;
+namespace MSG.BlazorApp.Application.Features.Posts;
 
 public interface IPostService
 {
@@ -586,11 +580,11 @@ public interface IPostService
 ```
 
 ```csharp
-// src/MSG.BlazorApp.Application/Interfaces/IPostMultimediaService.cs
+// src/MSG.BlazorApp.Application/Features/Posts/IPostMultimediaService.cs
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Posts;
 
-namespace MSG.BlazorApp.Application.Interfaces;
+namespace MSG.BlazorApp.Application.Features.Posts;
 
 public interface IPostMultimediaService
 {
@@ -603,10 +597,10 @@ public interface IPostMultimediaService
 ```
 
 ```csharp
-// src/MSG.BlazorApp.Application/Interfaces/IPostTemplateRenderer.cs
+// src/MSG.BlazorApp.Application/Features/Posts/IPostTemplateRenderer.cs
 using MSG.BlazorApp.Contracts.Posts;
 
-namespace MSG.BlazorApp.Application.Interfaces;
+namespace MSG.BlazorApp.Application.Features.Posts;
 
 public interface IPostTemplateRenderer
 {
@@ -616,8 +610,8 @@ public interface IPostTemplateRenderer
 ```
 
 ```csharp
-// src/MSG.BlazorApp.Application/Interfaces/IDocumentTextExtractor.cs
-namespace MSG.BlazorApp.Application.Interfaces;
+// src/MSG.BlazorApp.Application/Features/Posts/IDocumentTextExtractor.cs
+namespace MSG.BlazorApp.Application.Features.Posts;
 
 public interface IDocumentTextExtractor
 {
@@ -636,7 +630,7 @@ Expected: `Build succeeded.`
 - [ ] **Step 3: Commit**
 
 ```bash
-git add src/MSG.BlazorApp.Application/Interfaces/IPostService.cs src/MSG.BlazorApp.Application/Interfaces/IPostMultimediaService.cs src/MSG.BlazorApp.Application/Interfaces/IPostTemplateRenderer.cs src/MSG.BlazorApp.Application/Interfaces/IDocumentTextExtractor.cs
+git add src/MSG.BlazorApp.Application/Features/Posts
 git commit -m "feat: add Post application service interfaces"
 ```
 
@@ -645,28 +639,26 @@ git commit -m "feat: add Post application service interfaces"
 ## Task 5: Post validators
 
 **Files:**
-- Create: `src/MSG.BlazorApp.Application/Validators/CreatePostRequestValidator.cs`
-- Create: `src/MSG.BlazorApp.Application/Validators/UpdatePostRequestValidator.cs`
-- Test: `tests/MSG.BlazorApp.Tests/Validators/PostRequestValidatorTests.cs`
+- Create: `src/MSG.BlazorApp.Application/Features/Posts/CreatePostRequestValidator.cs`
+- Create: `src/MSG.BlazorApp.Application/Features/Posts/UpdatePostRequestValidator.cs`
+- Test: `tests/MSG.BlazorApp.Tests/Features/Posts/PostRequestValidatorTests.cs`
 
 **Interfaces:**
-- Consumes: `IPostService.SeoUrlExistsAsync` (Task 4 interface — mocked in tests, real implementation lands in Task 6, but FluentValidation resolves the validator from DI so the two tasks are independently testable).
-- Produces: `CreatePostRequestValidator`, `UpdatePostRequestValidator` — consumed by the Blazored FluentValidation binding in `PostEditor.razor` (Task 14) and by `SharpGrip.FluentValidation.AutoValidation.Mvc` in the Api project (Task 12).
+- Consumes: `IPostService.SeoUrlExistsAsync` (Task 4 interface — mocked in tests, real implementation lands in Task 6).
+- Produces: `CreatePostRequestValidator`, `UpdatePostRequestValidator` — consumed by the Blazored FluentValidation binding in `PostEditor.razor` (Task 14) and by `SharpGrip.FluentValidation.AutoValidation.Mvc` in the Api project (Task 12). These live in `Application/Features/Posts/` (not the shared `Validators/` folder) — LinkedIn's own retrospective in `.claude/memory/feature_module_removal_guide.md` flags validators-in-a-shared-folder as the one mistake that made its removal harder; Posts avoids repeating it.
 
 - [ ] **Step 1: Write the failing tests**
 
 ```csharp
-// tests/MSG.BlazorApp.Tests/Validators/PostRequestValidatorTests.cs
+// tests/MSG.BlazorApp.Tests/Features/Posts/PostRequestValidatorTests.cs
 using FluentAssertions;
 using Microsoft.Extensions.Localization;
 using Moq;
-using MSG.BlazorApp.Application.Interfaces;
-using MSG.BlazorApp.Application.Validators;
+using MSG.BlazorApp.Application.Features.Posts;
 using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Posts;
-using MSG.BlazorApp.Domain.Enums;
 
-namespace MSG.BlazorApp.Tests.Validators;
+namespace MSG.BlazorApp.Tests.Features.Posts;
 
 public class PostRequestValidatorTests
 {
@@ -780,14 +772,13 @@ Expected: FAIL — `CreatePostRequestValidator`/`UpdatePostRequestValidator` do 
 - [ ] **Step 3: Write the validators**
 
 ```csharp
-// src/MSG.BlazorApp.Application/Validators/CreatePostRequestValidator.cs
+// src/MSG.BlazorApp.Application/Features/Posts/CreatePostRequestValidator.cs
 using FluentValidation;
 using Microsoft.Extensions.Localization;
-using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Posts;
 
-namespace MSG.BlazorApp.Application.Validators;
+namespace MSG.BlazorApp.Application.Features.Posts;
 
 public class CreatePostRequestValidator : AbstractValidator<CreatePostRequest>
 {
@@ -829,14 +820,13 @@ public class CreatePostRequestValidator : AbstractValidator<CreatePostRequest>
 ```
 
 ```csharp
-// src/MSG.BlazorApp.Application/Validators/UpdatePostRequestValidator.cs
+// src/MSG.BlazorApp.Application/Features/Posts/UpdatePostRequestValidator.cs
 using FluentValidation;
 using Microsoft.Extensions.Localization;
-using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Posts;
 
-namespace MSG.BlazorApp.Application.Validators;
+namespace MSG.BlazorApp.Application.Features.Posts;
 
 public class UpdatePostRequestValidator : AbstractValidator<UpdatePostRequest>
 {
@@ -889,43 +879,44 @@ Expected: PASS, all 7 tests.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/MSG.BlazorApp.Application/Validators/CreatePostRequestValidator.cs src/MSG.BlazorApp.Application/Validators/UpdatePostRequestValidator.cs tests/MSG.BlazorApp.Tests/Validators/PostRequestValidatorTests.cs
+git add src/MSG.BlazorApp.Application/Features/Posts/CreatePostRequestValidator.cs src/MSG.BlazorApp.Application/Features/Posts/UpdatePostRequestValidator.cs tests/MSG.BlazorApp.Tests/Features/Posts/PostRequestValidatorTests.cs
 git commit -m "feat: add Post request validators"
 ```
 
-**Note:** two new resx keys are introduced here (`Validation.SeoUrlInvalidFormat`, `Validation.PostSeoUrlAlreadyExists`, `Validation.ValidToBeforeValidFrom`) — added in Task 17 along with the rest of the `Posts.*` keys. The validator compiles and tests pass before then because `IStringLocalizer` indexer falls back to the key itself when a resx entry is missing (same as any other localized string in this codebase during development).
+**Note:** three new resx keys are introduced here (`Validation.SeoUrlInvalidFormat`, `Validation.PostSeoUrlAlreadyExists`, `Validation.ValidToBeforeValidFrom`) — added in Task 17 along with the rest of the `Posts.*` keys. The validator compiles and tests pass before then because `IStringLocalizer`'s indexer falls back to the key itself when a resx entry is missing.
 
 ---
 
 ## Task 6: PostService (CRUD + list/detail projection)
 
 **Files:**
-- Create: `src/MSG.BlazorApp.Infrastructure/Services/PostService.cs`
-- Test: `tests/MSG.BlazorApp.Tests/Services/PostServiceTests.cs`
+- Create: `src/MSG.BlazorApp.Infrastructure/Features/Posts/PostService.cs`
+- Test: `tests/MSG.BlazorApp.Tests/Features/Posts/PostServiceTests.cs`
 
 **Interfaces:**
-- Consumes: `IPostService` (Task 4), `Post`/`PostMultimedia` (Task 1), `AppDbContext.Posts`/`PostMultimedia` (Task 3), `ICurrentUserService`, `AppFeatures.Permission`/`AppFeatures.Posts` (Task 2), `ServiceExecution.LogAndFail`.
-- Produces: `PostService` — registered in Task 11, wrapped by `PostsController` in Task 12, and given a template-rendering hook in Task 10.
+- Consumes: `IPostService` (Task 4), `Post`/`PostMultimedia` (Task 1, namespace `MSG.BlazorApp.Domain.Entities.Posts`), `AppDbContext.Posts`/`PostMultimedia` (Task 3), `ICurrentUserService`, `AppFeatures.Permission`/`AppFeatures.Posts` (Task 2), `ServiceExecution.LogAndFail`.
+- Produces: `PostService` — registered in Task 11's `AddPostsFeature`, wrapped by `PostsController` in Task 12, and given a template-rendering hook in Task 10.
 
 This task implements plain CRUD without template pre-rendering (that wiring is Task 10, kept separate so this task's tests aren't coupled to `IPostTemplateRenderer`).
 
 - [ ] **Step 1: Write the failing tests**
 
 ```csharp
-// tests/MSG.BlazorApp.Tests/Services/PostServiceTests.cs
+// tests/MSG.BlazorApp.Tests/Features/Posts/PostServiceTests.cs
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using MSG.BlazorApp.Application.Features.Posts;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Posts;
-using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Domain.Entities.Posts;
 using MSG.BlazorApp.Domain.Enums;
+using MSG.BlazorApp.Infrastructure.Features.Posts;
 using MSG.BlazorApp.Infrastructure.Persistence;
-using MSG.BlazorApp.Infrastructure.Services;
 
-namespace MSG.BlazorApp.Tests.Services;
+namespace MSG.BlazorApp.Tests.Features.Posts;
 
 public class PostServiceTests : IDisposable
 {
@@ -1135,18 +1126,19 @@ Expected: FAIL — `PostService` does not exist yet.
 - [ ] **Step 3: Write `PostService`**
 
 ```csharp
-// src/MSG.BlazorApp.Infrastructure/Services/PostService.cs
+// src/MSG.BlazorApp.Infrastructure/Features/Posts/PostService.cs
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using MSG.BlazorApp.Application.Features.Posts;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Permissions;
 using MSG.BlazorApp.Contracts.Posts;
-using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Domain.Entities.Posts;
 using MSG.BlazorApp.Infrastructure.Common;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
-namespace MSG.BlazorApp.Infrastructure.Services;
+namespace MSG.BlazorApp.Infrastructure.Features.Posts;
 
 public class PostService : IPostService
 {
@@ -1207,7 +1199,7 @@ public class PostService : IPostService
                     Status = x.Status,
                     ValidFrom = x.ValidFrom,
                     ValidTo = x.ValidTo,
-                    IsCurrentlyActive = x.Status == Domain.Enums.PostStatus.Published
+                    IsCurrentlyActive = x.Status == PostStatus.Published
                         && (x.ValidFrom == null || x.ValidFrom <= now)
                         && (x.ValidTo == null || x.ValidTo >= now),
                     CreatedAt = x.CreatedAt,
@@ -1384,7 +1376,7 @@ public class PostService : IPostService
             Status = x.Status,
             ValidFrom = x.ValidFrom,
             ValidTo = x.ValidTo,
-            IsCurrentlyActive = x.Status == Domain.Enums.PostStatus.Published
+            IsCurrentlyActive = x.Status == PostStatus.Published
                 && (x.ValidFrom == null || x.ValidFrom <= now)
                 && (x.ValidTo == null || x.ValidTo >= now),
             Author = x.Author,
@@ -1429,7 +1421,7 @@ Expected: PASS, all 11 tests.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/MSG.BlazorApp.Infrastructure/Services/PostService.cs tests/MSG.BlazorApp.Tests/Services/PostServiceTests.cs
+git add src/MSG.BlazorApp.Infrastructure/Features/Posts/PostService.cs tests/MSG.BlazorApp.Tests/Features/Posts/PostServiceTests.cs
 git commit -m "feat: add PostService CRUD and list/detail projection"
 ```
 
@@ -1438,17 +1430,17 @@ git commit -m "feat: add PostService CRUD and list/detail projection"
 ## Task 7: PostMultimediaService
 
 **Files:**
-- Create: `src/MSG.BlazorApp.Infrastructure/Services/PostMultimediaService.cs`
-- Test: `tests/MSG.BlazorApp.Tests/Services/PostMultimediaServiceTests.cs`
+- Create: `src/MSG.BlazorApp.Infrastructure/Features/Posts/PostMultimediaService.cs`
+- Test: `tests/MSG.BlazorApp.Tests/Features/Posts/PostMultimediaServiceTests.cs`
 
 **Interfaces:**
 - Consumes: `IPostMultimediaService` (Task 4), `PostMultimedia` (Task 1).
-- Produces: `PostMultimediaService` — registered in Task 11, used by `PostEditor.razor` (Task 15).
+- Produces: `PostMultimediaService` — registered in Task 11's `AddPostsFeature`, used by `PostEditor.razor` (Task 15).
 
 - [ ] **Step 1: Write the failing tests**
 
 ```csharp
-// tests/MSG.BlazorApp.Tests/Services/PostMultimediaServiceTests.cs
+// tests/MSG.BlazorApp.Tests/Features/Posts/PostMultimediaServiceTests.cs
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
@@ -1457,12 +1449,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Posts;
-using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Domain.Entities.Posts;
 using MSG.BlazorApp.Domain.Enums;
+using MSG.BlazorApp.Infrastructure.Features.Posts;
 using MSG.BlazorApp.Infrastructure.Persistence;
-using MSG.BlazorApp.Infrastructure.Services;
 
-namespace MSG.BlazorApp.Tests.Services;
+namespace MSG.BlazorApp.Tests.Features.Posts;
 
 public class PostMultimediaServiceTests : IDisposable
 {
@@ -1583,18 +1575,18 @@ Expected: FAIL — `PostMultimediaService` does not exist yet.
 - [ ] **Step 3: Write `PostMultimediaService`**
 
 ```csharp
-// src/MSG.BlazorApp.Infrastructure/Services/PostMultimediaService.cs
+// src/MSG.BlazorApp.Infrastructure/Features/Posts/PostMultimediaService.cs
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Application.Features.Posts;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Posts;
-using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Domain.Entities.Posts;
 using MSG.BlazorApp.Infrastructure.Common;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
-namespace MSG.BlazorApp.Infrastructure.Services;
+namespace MSG.BlazorApp.Infrastructure.Features.Posts;
 
 public class PostMultimediaService : IPostMultimediaService
 {
@@ -1749,7 +1741,7 @@ Expected: PASS, all 4 tests.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/MSG.BlazorApp.Infrastructure/Services/PostMultimediaService.cs tests/MSG.BlazorApp.Tests/Services/PostMultimediaServiceTests.cs
+git add src/MSG.BlazorApp.Infrastructure/Features/Posts/PostMultimediaService.cs tests/MSG.BlazorApp.Tests/Features/Posts/PostMultimediaServiceTests.cs
 git commit -m "feat: add PostMultimediaService"
 ```
 
@@ -1759,12 +1751,12 @@ git commit -m "feat: add PostMultimediaService"
 
 **Files:**
 - Modify: `src/MSG.BlazorApp.Infrastructure/MSG.BlazorApp.Infrastructure.csproj`
-- Create: `src/MSG.BlazorApp.Infrastructure/Documents/DocumentTextExtractor.cs`
-- Test: `tests/MSG.BlazorApp.Tests/Documents/DocumentTextExtractorTests.cs`
+- Create: `src/MSG.BlazorApp.Infrastructure/Features/Posts/DocumentTextExtractor.cs`
+- Test: `tests/MSG.BlazorApp.Tests/Features/Posts/DocumentTextExtractorTests.cs`
 
 **Interfaces:**
 - Consumes: `IDocumentTextExtractor` (Task 4).
-- Produces: `DocumentTextExtractor` — registered in Task 11, used by `PostEditor.razor`'s "Import Document" action (Task 15).
+- Produces: `DocumentTextExtractor` — registered in Task 11's `AddPostsFeature`, used by `PostEditor.razor`'s "Import Document" action (Task 15).
 
 Test fixtures are built in-memory in the test's `[Fact]` methods (via `DocumentFormat.OpenXml`'s writer API for `.docx`, and `PdfPig`'s `PdfDocumentBuilder` for `.pdf`) rather than checked-in binary files — this avoids committing opaque binary fixtures and keeps the fixture content visible in the test itself.
 
@@ -1793,16 +1785,16 @@ Expected: restore succeeds (adjust version numbers to whatever `dotnet restore` 
 - [ ] **Step 2: Write the failing tests**
 
 ```csharp
-// tests/MSG.BlazorApp.Tests/Documents/DocumentTextExtractorTests.cs
+// tests/MSG.BlazorApp.Tests/Features/Posts/DocumentTextExtractorTests.cs
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using FluentAssertions;
-using MSG.BlazorApp.Infrastructure.Documents;
+using MSG.BlazorApp.Infrastructure.Features.Posts;
 using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.Writer;
 
-namespace MSG.BlazorApp.Tests.Documents;
+namespace MSG.BlazorApp.Tests.Features.Posts;
 
 public class DocumentTextExtractorTests
 {
@@ -1878,14 +1870,14 @@ Expected: FAIL — `DocumentTextExtractor` does not exist yet.
 - [ ] **Step 4: Write `DocumentTextExtractor`**
 
 ```csharp
-// src/MSG.BlazorApp.Infrastructure/Documents/DocumentTextExtractor.cs
+// src/MSG.BlazorApp.Infrastructure/Features/Posts/DocumentTextExtractor.cs
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
-using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Application.Features.Posts;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 
-namespace MSG.BlazorApp.Infrastructure.Documents;
+namespace MSG.BlazorApp.Infrastructure.Features.Posts;
 
 public class DocumentTextExtractor : IDocumentTextExtractor
 {
@@ -1936,7 +1928,7 @@ Expected: PASS, all 3 tests.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/MSG.BlazorApp.Infrastructure/MSG.BlazorApp.Infrastructure.csproj src/MSG.BlazorApp.Infrastructure/Documents/DocumentTextExtractor.cs tests/MSG.BlazorApp.Tests/Documents/DocumentTextExtractorTests.cs
+git add src/MSG.BlazorApp.Infrastructure/MSG.BlazorApp.Infrastructure.csproj src/MSG.BlazorApp.Infrastructure/Features/Posts/DocumentTextExtractor.cs tests/MSG.BlazorApp.Tests/Features/Posts/DocumentTextExtractorTests.cs
 git commit -m "feat: add Word/PDF document text extraction"
 ```
 
@@ -1945,28 +1937,27 @@ git commit -m "feat: add Word/PDF document text extraction"
 ## Task 9: PostTemplateRenderer (Fluid) + sample templates
 
 **Files:**
-- Create: `src/MSG.BlazorApp.Infrastructure/Posts/PostTemplateSettings.cs`
-- Create: `src/MSG.BlazorApp.Infrastructure/Posts/PostTemplateRenderer.cs`
+- Create: `src/MSG.BlazorApp.Infrastructure/Features/Posts/PostTemplateSettings.cs`
+- Create: `src/MSG.BlazorApp.Infrastructure/Features/Posts/PostTemplateRenderer.cs`
 - Create: `src/MSG.BlazorApp.Infrastructure/Templates/Posts/default.liquid`
-- Modify: `src/MSG.BlazorApp.Infrastructure/MSG.BlazorApp.Infrastructure.csproj` (copy the new template folder to output)
-- Test: `tests/MSG.BlazorApp.Tests/Posts/PostTemplateRendererTests.cs`
+- Test: `tests/MSG.BlazorApp.Tests/Features/Posts/PostTemplateRendererTests.cs`
 
 **Interfaces:**
 - Consumes: `IPostTemplateRenderer` (Task 4), `PostDetailDto` (Task 2), `Fluid.Core` (existing package).
-- Produces: `PostTemplateRenderer` — registered in Task 11, called from `PostService` in Task 10 and from `PostEditor.razor`'s live preview pane in Task 14.
+- Produces: `PostTemplateRenderer` — registered in Task 11's `AddPostsFeature`, called from `PostService` in Task 10 and from `PostEditor.razor`'s live preview pane in Task 14.
 
 Mirrors `FluidEmailTemplateService` exactly: parses the template fresh on every `RenderAsync` call (no manual cache layer) — this keeps the implementation consistent with the one Fluid-based renderer already in this codebase, and is safe because rendering here only ever happens on save (Task 10) or on an explicit preview click (Task 14), never on a hot read path.
 
 - [ ] **Step 1: Write the failing tests**
 
 ```csharp
-// tests/MSG.BlazorApp.Tests/Posts/PostTemplateRendererTests.cs
+// tests/MSG.BlazorApp.Tests/Features/Posts/PostTemplateRendererTests.cs
 using FluentAssertions;
 using Microsoft.Extensions.Options;
 using MSG.BlazorApp.Contracts.Posts;
-using MSG.BlazorApp.Infrastructure.Posts;
+using MSG.BlazorApp.Infrastructure.Features.Posts;
 
-namespace MSG.BlazorApp.Tests.Posts;
+namespace MSG.BlazorApp.Tests.Features.Posts;
 
 public class PostTemplateRendererTests : IDisposable
 {
@@ -2049,8 +2040,8 @@ Expected: FAIL — `PostTemplateSettings`/`PostTemplateRenderer` do not exist ye
 - [ ] **Step 3: Write the settings class, the renderer, and the sample template**
 
 ```csharp
-// src/MSG.BlazorApp.Infrastructure/Posts/PostTemplateSettings.cs
-namespace MSG.BlazorApp.Infrastructure.Posts;
+// src/MSG.BlazorApp.Infrastructure/Features/Posts/PostTemplateSettings.cs
+namespace MSG.BlazorApp.Infrastructure.Features.Posts;
 
 public class PostTemplateSettings
 {
@@ -2061,15 +2052,15 @@ public class PostTemplateSettings
 The `post.multimedia` loop needs a plain view-model shape (`url`, `title`, `type`) distinct from `PostMultimediaDto`, per the original template example (`{% if item.type == 'Image' %}`). Register that projection inline in the renderer:
 
 ```csharp
-// src/MSG.BlazorApp.Infrastructure/Posts/PostTemplateRenderer.cs
+// src/MSG.BlazorApp.Infrastructure/Features/Posts/PostTemplateRenderer.cs
 using System.Text.Encodings.Web;
 using Fluid;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
-using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Application.Features.Posts;
 using MSG.BlazorApp.Contracts.Posts;
 
-namespace MSG.BlazorApp.Infrastructure.Posts;
+namespace MSG.BlazorApp.Infrastructure.Features.Posts;
 
 public class PostTemplateRenderer : IPostTemplateRenderer
 {
@@ -2150,9 +2141,9 @@ public class PostTemplateRenderer : IPostTemplateRenderer
 </article>
 ```
 
-- [ ] **Step 4: Copy the new templates folder to output**
+- [ ] **Step 4: Verify the templates folder is copied to output**
 
-Add to `src/MSG.BlazorApp.Infrastructure/MSG.BlazorApp.Infrastructure.csproj`, inside the existing `<ItemGroup>` that has `<Content Include="Templates\**\*.liquid">` — that glob already covers `Templates/Posts/*.liquid` since `**` is recursive, so **no csproj change is needed here**; verify by checking the existing entry:
+The existing entry in `src/MSG.BlazorApp.Infrastructure/MSG.BlazorApp.Infrastructure.csproj`:
 
 ```xml
   <ItemGroup>
@@ -2161,6 +2152,8 @@ Add to `src/MSG.BlazorApp.Infrastructure/MSG.BlazorApp.Infrastructure.csproj`, i
     </Content>
   </ItemGroup>
 ```
+
+already covers `Templates/Posts/*.liquid` since `**` is recursive — **no csproj change is needed**, just confirm this entry still exists as-is.
 
 - [ ] **Step 5: Run the tests to verify they pass**
 
@@ -2173,7 +2166,7 @@ Expected: PASS, all 4 tests.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/MSG.BlazorApp.Infrastructure/Posts src/MSG.BlazorApp.Infrastructure/Templates/Posts/default.liquid tests/MSG.BlazorApp.Tests/Posts/PostTemplateRendererTests.cs
+git add src/MSG.BlazorApp.Infrastructure/Features/Posts/PostTemplateSettings.cs src/MSG.BlazorApp.Infrastructure/Features/Posts/PostTemplateRenderer.cs src/MSG.BlazorApp.Infrastructure/Templates/Posts/default.liquid tests/MSG.BlazorApp.Tests/Features/Posts/PostTemplateRendererTests.cs
 git commit -m "feat: add Fluid-based Post template renderer"
 ```
 
@@ -2182,8 +2175,8 @@ git commit -m "feat: add Fluid-based Post template renderer"
 ## Task 10: Wire pre-render-on-save into PostService
 
 **Files:**
-- Modify: `src/MSG.BlazorApp.Infrastructure/Services/PostService.cs`
-- Modify: `tests/MSG.BlazorApp.Tests/Services/PostServiceTests.cs`
+- Modify: `src/MSG.BlazorApp.Infrastructure/Features/Posts/PostService.cs`
+- Modify: `tests/MSG.BlazorApp.Tests/Features/Posts/PostServiceTests.cs`
 
 **Interfaces:**
 - Consumes: `IPostTemplateRenderer` (Task 9's interface from Task 4).
@@ -2191,7 +2184,13 @@ git commit -m "feat: add Fluid-based Post template renderer"
 
 - [ ] **Step 1: Add the failing tests**
 
-Append to `tests/MSG.BlazorApp.Tests/Services/PostServiceTests.cs`, inside the `PostServiceTests` class. First add the renderer mock to the constructor:
+Add this `using` to `tests/MSG.BlazorApp.Tests/Features/Posts/PostServiceTests.cs` (it's not yet imported):
+
+```csharp
+using MSG.BlazorApp.Application.Features.Posts;
+```
+
+Append to the `PostServiceTests` class. First add the renderer mock field:
 
 ```csharp
     private readonly Mock<IPostTemplateRenderer> _renderer;
@@ -2280,9 +2279,7 @@ Expected: FAIL — `PostService` constructor doesn't accept `IPostTemplateRender
 
 - [ ] **Step 3: Wire the renderer into `PostService`**
 
-In `src/MSG.BlazorApp.Infrastructure/Services/PostService.cs`:
-
-Add the field and update the constructor:
+In `src/MSG.BlazorApp.Infrastructure/Features/Posts/PostService.cs`, add the `using MSG.BlazorApp.Application.Features.Posts;` line, then add the field and update the constructor:
 
 ```csharp
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
@@ -2350,68 +2347,149 @@ Expected: PASS, all 14 tests.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/MSG.BlazorApp.Infrastructure/Services/PostService.cs tests/MSG.BlazorApp.Tests/Services/PostServiceTests.cs
+git add src/MSG.BlazorApp.Infrastructure/Features/Posts/PostService.cs tests/MSG.BlazorApp.Tests/Features/Posts/PostServiceTests.cs
 git commit -m "feat: pre-render Liquid template on Post save"
 ```
 
 ---
 
-## Task 11: DI registration
+## Task 11: Feature registration (`AddPostsFeature`) and the `Features:PostsEnabled` flag
 
 **Files:**
+- Create: `src/MSG.BlazorApp.Infrastructure/Features/Posts/InfrastructurePostsFeatureExtensions.cs`
 - Modify: `src/MSG.BlazorApp.Infrastructure/Extensions/InfrastructureServiceExtensions.cs`
+- Modify: `src/MSG.BlazorApp.Web/appsettings.json`
+- Test: `tests/MSG.BlazorApp.Tests/Features/Posts/InfrastructurePostsFeatureExtensionsTests.cs`
 
 **Interfaces:**
 - Consumes: `PostService`, `PostMultimediaService`, `PostTemplateRenderer`, `PostTemplateSettings`, `DocumentTextExtractor` (Tasks 6–9).
-- Produces: all four services resolvable from DI — required by Task 12 (Api controller) and Tasks 13–16 (Web pages).
+- Produces: one composition entry point, `AddPostsFeature(configuration)` — mirrors `AddLinkedInFeature` exactly, including being gated by a single flag check in `InfrastructureServiceExtensions`. This is the one piece a derived project needs to touch to disable or remove Posts later (see `.claude/memory/feature_module_removal_guide.md`).
 
-- [ ] **Step 1: Register the services**
-
-Add these `using` statements to `InfrastructureServiceExtensions.cs`:
+- [ ] **Step 1: Write the failing test**
 
 ```csharp
-using MSG.BlazorApp.Infrastructure.Documents;
-using MSG.BlazorApp.Infrastructure.Posts;
+// tests/MSG.BlazorApp.Tests/Features/Posts/InfrastructurePostsFeatureExtensionsTests.cs
+using FluentAssertions;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using MSG.BlazorApp.Application.Features.Posts;
+using MSG.BlazorApp.Infrastructure.Features.Posts;
+
+namespace MSG.BlazorApp.Tests.Features.Posts;
+
+public class InfrastructurePostsFeatureExtensionsTests
+{
+    [Fact]
+    public void AddPostsFeature_RegistersAllPostsServices()
+    {
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder().Build();
+
+        services.AddPostsFeature(configuration);
+        var provider = services.BuildServiceProvider();
+
+        provider.GetService<IPostService>().Should().BeNull(); // PostService needs AppDbContext/ICurrentUserService, not registered here
+        services.Should().Contain(d => d.ServiceType == typeof(IPostService));
+        services.Should().Contain(d => d.ServiceType == typeof(IPostMultimediaService));
+        services.Should().Contain(d => d.ServiceType == typeof(IPostTemplateRenderer));
+        services.Should().Contain(d => d.ServiceType == typeof(IDocumentTextExtractor));
+    }
+}
 ```
 
-Add this line near the other `services.Configure<...Settings>(...)` call (after `services.Configure<EmailSettings>(configuration.GetSection("Email"));`):
+Note: the test asserts against the `ServiceCollection`'s registrations (`services.Should().Contain(...)`) rather than resolving `IPostService` from a built `ServiceProvider`, because `PostService` also needs `IDbContextFactory<AppDbContext>` and `ICurrentUserService` — dependencies this isolated unit test deliberately doesn't wire up. This matches the existing `InfrastructureLinkedInFeatureExtensionsTests` convention in this codebase.
 
-```csharp
-        services.Configure<PostTemplateSettings>(configuration.GetSection("PostTemplates"));
+- [ ] **Step 2: Run the test to verify it fails**
+
+```bash
+dotnet test MSG.BlazorApp.slnx --filter FullyQualifiedName~InfrastructurePostsFeatureExtensionsTests
 ```
 
-Add these lines in the same block as the other `AddScoped`/`AddSingleton` service registrations (near `services.AddScoped<IItemMultimediaService, ItemMultimediaService>();`):
+Expected: FAIL — `AddPostsFeature` does not exist yet.
+
+- [ ] **Step 3: Write `InfrastructurePostsFeatureExtensions`**
 
 ```csharp
+// src/MSG.BlazorApp.Infrastructure/Features/Posts/InfrastructurePostsFeatureExtensions.cs
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using MSG.BlazorApp.Application.Features.Posts;
+
+namespace MSG.BlazorApp.Infrastructure.Features.Posts;
+
+public static class InfrastructurePostsFeatureExtensions
+{
+    public static IServiceCollection AddPostsFeature(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<PostTemplateSettings>(configuration.GetSection("Posts"));
+
         services.AddScoped<IPostService, PostService>();
         services.AddScoped<IPostMultimediaService, PostMultimediaService>();
         services.AddSingleton<IPostTemplateRenderer, PostTemplateRenderer>();
         services.AddScoped<IDocumentTextExtractor, DocumentTextExtractor>();
+
+        return services;
+    }
+}
 ```
 
 (`IPostTemplateRenderer` is singleton, matching `IEmailTemplateService`'s lifetime — it holds no per-request state, only a `FluidParser`/`TemplateOptions`/`IFileProvider` that are safe to share.)
 
-- [ ] **Step 2: Build to verify**
+- [ ] **Step 4: Gate the call from `InfrastructureServiceExtensions`**
+
+Add this `using` to `src/MSG.BlazorApp.Infrastructure/Extensions/InfrastructureServiceExtensions.cs`, alongside the other `using MSG.BlazorApp.Infrastructure.Features.*;` line (e.g. next to `using MSG.BlazorApp.Infrastructure.Features.LinkedIn;`):
+
+```csharp
+using MSG.BlazorApp.Infrastructure.Features.Posts;
+```
+
+Add this block near the existing LinkedIn flag check (`if (configuration.GetValue<bool>("Features:LinkedInEnabled")) { services.AddLinkedInFeature(configuration); }`):
+
+```csharp
+        if (configuration.GetValue<bool>("Features:PostsEnabled"))
+        {
+            services.AddPostsFeature(configuration);
+        }
+```
+
+- [ ] **Step 5: Add the config section to `appsettings.json`**
+
+Modify `src/MSG.BlazorApp.Web/appsettings.json` — add `PostsEnabled` next to `LinkedInEnabled` under `Features`, and a new top-level `Posts` section:
+
+```json
+"Features": {
+  "LinkedInEnabled": true,
+  "PostsEnabled": true
+},
+"Posts": {
+  "TemplatesPath": "Templates/Posts"
+}
+```
+
+(Merge these into the existing `Features` object and add `Posts` as a sibling of `LinkedIn` at the root — do not duplicate the `Features` key if one already exists.)
+
+- [ ] **Step 6: Run the test to verify it passes**
+
+```bash
+dotnet test MSG.BlazorApp.slnx --filter FullyQualifiedName~InfrastructurePostsFeatureExtensionsTests
+```
+
+Expected: PASS.
+
+- [ ] **Step 7: Build and run the full test suite to verify nothing regressed**
 
 ```bash
 dotnet build MSG.BlazorApp.slnx
-```
-
-Expected: `Build succeeded.`
-
-- [ ] **Step 3: Run the full test suite to verify nothing regressed**
-
-```bash
 dotnet test MSG.BlazorApp.slnx
 ```
 
-Expected: all tests pass (existing + the ones added in Tasks 5–10).
+Expected: `Build succeeded.` and all tests pass (existing + everything added in Tasks 5–11).
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 8: Commit**
 
 ```bash
-git add src/MSG.BlazorApp.Infrastructure/Extensions/InfrastructureServiceExtensions.cs
-git commit -m "feat: register Post services in DI"
+git add src/MSG.BlazorApp.Infrastructure/Features/Posts/InfrastructurePostsFeatureExtensions.cs src/MSG.BlazorApp.Infrastructure/Extensions/InfrastructureServiceExtensions.cs src/MSG.BlazorApp.Web/appsettings.json tests/MSG.BlazorApp.Tests/Features/Posts/InfrastructurePostsFeatureExtensionsTests.cs
+git commit -m "feat: register Posts feature behind Features:PostsEnabled flag"
 ```
 
 ---
@@ -2419,36 +2497,41 @@ git commit -m "feat: register Post services in DI"
 ## Task 12: PostsController (Api)
 
 **Files:**
-- Create: `src/MSG.BlazorApp.Api/Controllers/PostsController.cs`
-- Test: `tests/MSG.BlazorApp.Tests/Api/PostsControllerTests.cs`
+- Create: `src/MSG.BlazorApp.Api/Controllers/Features/Posts/PostsController.cs`
+- Test: `tests/MSG.BlazorApp.Tests/Features/Posts/PostsControllerTests.cs`
 
 **Interfaces:**
-- Consumes: `IPostService` (Task 4/6).
-- Produces: `PostsController` — the mobile/admin-facing HTTP surface, JWT-authenticated per the approved design.
+- Consumes: `IPostService` (Task 4/6), `IConfiguration` (existing).
+- Produces: `PostsController` — the mobile/admin-facing HTTP surface, JWT-authenticated per the approved design, namespace `MSG.BlazorApp.Api.Controllers.Features.Posts` (this is the one layer LinkedIn never needed a controller for, so this task extends the established per-layer isolation convention one level further, applying the same principle).
+
+**Feature-flag behavior (per user decision):** the constructor takes `IConfiguration`. Every action checks `Features:PostsEnabled` first and returns `NotFound()` immediately if it's `false` — this avoids the alternative failure mode where `IPostService` isn't registered (feature disabled) and the controller throws a raw DI-resolution 500 instead. `[ApiController]`/`[Route]`/`[HttpGet]` attributes still exist at compile time regardless of the flag (ASP.NET Core discovers controllers via assembly scanning) — this per-action check is what actually makes the route behave as "not there" when disabled.
 
 - [ ] **Step 1: Write the failing tests**
 
 ```csharp
-// tests/MSG.BlazorApp.Tests/Api/PostsControllerTests.cs
+// tests/MSG.BlazorApp.Tests/Features/Posts/PostsControllerTests.cs
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Moq;
-using MSG.BlazorApp.Api.Controllers;
-using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Api.Controllers.Features.Posts;
+using MSG.BlazorApp.Application.Features.Posts;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Posts;
 
-namespace MSG.BlazorApp.Tests.Api;
+namespace MSG.BlazorApp.Tests.Features.Posts;
 
 public class PostsControllerTests
 {
     private readonly Mock<IPostService> _serviceMock = new();
-    private readonly PostsController _sut;
 
-    public PostsControllerTests()
-    {
-        _sut = new PostsController(_serviceMock.Object);
-    }
+    private static IConfiguration ConfigWithFlag(bool enabled) =>
+        new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Features:PostsEnabled"] = enabled.ToString() })
+            .Build();
+
+    private PostsController CreateSut(bool enabled = true) =>
+        new(_serviceMock.Object, ConfigWithFlag(enabled));
 
     [Fact]
     public async Task GetPaged_ReturnsOk_WhenSuccessful()
@@ -2457,10 +2540,19 @@ public class PostsControllerTests
         _serviceMock.Setup(s => s.GetPagedAsync(It.IsAny<PagedPostRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<PagedResult<PostListItemDto>>.Ok(paged));
 
-        var result = await _sut.GetPaged(new PagedPostRequest(), CancellationToken.None);
+        var result = await CreateSut().GetPaged(new PagedPostRequest(), CancellationToken.None);
 
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
         okResult.Value.Should().Be(paged);
+    }
+
+    [Fact]
+    public async Task GetPaged_ReturnsNotFound_WhenFeatureDisabled()
+    {
+        var result = await CreateSut(enabled: false).GetPaged(new PagedPostRequest(), CancellationToken.None);
+
+        result.Should().BeOfType<NotFoundResult>();
+        _serviceMock.Verify(s => s.GetPagedAsync(It.IsAny<PagedPostRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -2470,7 +2562,7 @@ public class PostsControllerTests
         _serviceMock.Setup(s => s.GetBySeoUrlAsync("post", It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<PostDetailDto>.Ok(dto));
 
-        var result = await _sut.GetBySeoUrl("post", CancellationToken.None);
+        var result = await CreateSut().GetBySeoUrl("post", CancellationToken.None);
 
         var okResult = result.Should().BeOfType<OkObjectResult>().Subject;
         okResult.Value.Should().Be(dto);
@@ -2482,7 +2574,7 @@ public class PostsControllerTests
         _serviceMock.Setup(s => s.GetBySeoUrlAsync("missing", It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<PostDetailDto>.Fail("Post not found."));
 
-        var result = await _sut.GetBySeoUrl("missing", CancellationToken.None);
+        var result = await CreateSut().GetBySeoUrl("missing", CancellationToken.None);
 
         result.Should().BeOfType<NotFoundObjectResult>();
     }
@@ -2495,7 +2587,7 @@ public class PostsControllerTests
         _serviceMock.Setup(s => s.CreateAsync(It.IsAny<CreatePostRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult<PostDetailDto>.Ok(dto));
 
-        var result = await _sut.Create(new CreatePostRequest { Title = "Post", SeoUrl = "post" }, CancellationToken.None);
+        var result = await CreateSut().Create(new CreatePostRequest { Title = "Post", SeoUrl = "post" }, CancellationToken.None);
 
         var created = result.Should().BeOfType<CreatedAtActionResult>().Subject;
         created.ActionName.Should().Be(nameof(PostsController.GetById));
@@ -2506,7 +2598,7 @@ public class PostsControllerTests
     public async Task Update_ReturnsBadRequest_WhenRouteAndBodyIdMismatch()
     {
         var id = Guid.NewGuid();
-        var result = await _sut.Update(id, new UpdatePostRequest { Id = Guid.NewGuid() }, CancellationToken.None);
+        var result = await CreateSut().Update(id, new UpdatePostRequest { Id = Guid.NewGuid() }, CancellationToken.None);
 
         result.Should().BeOfType<BadRequestObjectResult>();
         _serviceMock.Verify(s => s.UpdateAsync(It.IsAny<UpdatePostRequest>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -2519,7 +2611,7 @@ public class PostsControllerTests
         _serviceMock.Setup(s => s.UpdateAsync(It.IsAny<UpdatePostRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult.Ok());
 
-        var result = await _sut.Update(id, new UpdatePostRequest { Id = id }, CancellationToken.None);
+        var result = await CreateSut().Update(id, new UpdatePostRequest { Id = id }, CancellationToken.None);
 
         result.Should().BeOfType<NoContentResult>();
     }
@@ -2531,7 +2623,7 @@ public class PostsControllerTests
         _serviceMock.Setup(s => s.DeleteAsync(id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult.Ok());
 
-        var result = await _sut.Delete(id, CancellationToken.None);
+        var result = await CreateSut().Delete(id, CancellationToken.None);
 
         result.Should().BeOfType<NoContentResult>();
     }
@@ -2543,7 +2635,7 @@ public class PostsControllerTests
         _serviceMock.Setup(s => s.DeleteAsync(id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResult.Fail("Post not found."));
 
-        var result = await _sut.Delete(id, CancellationToken.None);
+        var result = await CreateSut().Delete(id, CancellationToken.None);
 
         result.Should().BeOfType<NotFoundObjectResult>();
     }
@@ -2561,29 +2653,36 @@ Expected: FAIL — `PostsController` does not exist yet.
 - [ ] **Step 3: Write `PostsController`**
 
 ```csharp
-// src/MSG.BlazorApp.Api/Controllers/PostsController.cs
+// src/MSG.BlazorApp.Api/Controllers/Features/Posts/PostsController.cs
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MSG.BlazorApp.Application.Interfaces;
+using Microsoft.Extensions.Configuration;
+using MSG.BlazorApp.Application.Features.Posts;
 using MSG.BlazorApp.Contracts.Posts;
 
-namespace MSG.BlazorApp.Api.Controllers;
+namespace MSG.BlazorApp.Api.Controllers.Features.Posts;
 
 [ApiController]
 [Route("api/posts")]
 public class PostsController : ControllerBase
 {
     private readonly IPostService _postService;
+    private readonly IConfiguration _configuration;
 
-    public PostsController(IPostService postService)
+    public PostsController(IPostService postService, IConfiguration configuration)
     {
         _postService = postService;
+        _configuration = configuration;
     }
+
+    private bool FeatureDisabled => !_configuration.GetValue<bool>("Features:PostsEnabled");
 
     [HttpGet]
     [Authorize(Policy = "Permission:Posts.View")]
     public async Task<IActionResult> GetPaged([FromQuery] PagedPostRequest request, CancellationToken ct)
     {
+        if (FeatureDisabled) return NotFound();
+
         var result = await _postService.GetPagedAsync(request, ct);
         return result.Success ? Ok(result.Data) : BadRequest(new { message = result.Message });
     }
@@ -2592,6 +2691,8 @@ public class PostsController : ControllerBase
     [Authorize(Policy = "Permission:Posts.View")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
+        if (FeatureDisabled) return NotFound();
+
         var result = await _postService.GetByIdAsync(id, ct);
         return result.Success ? Ok(result.Data) : NotFound(new { message = result.Message });
     }
@@ -2600,6 +2701,8 @@ public class PostsController : ControllerBase
     [Authorize(Policy = "Permission:Posts.View")]
     public async Task<IActionResult> GetBySeoUrl(string seoUrl, CancellationToken ct)
     {
+        if (FeatureDisabled) return NotFound();
+
         var result = await _postService.GetBySeoUrlAsync(seoUrl, ct);
         return result.Success ? Ok(result.Data) : NotFound(new { message = result.Message });
     }
@@ -2608,6 +2711,8 @@ public class PostsController : ControllerBase
     [Authorize(Policy = "Permission:Posts.Add")]
     public async Task<IActionResult> Create([FromBody] CreatePostRequest request, CancellationToken ct)
     {
+        if (FeatureDisabled) return NotFound();
+
         var result = await _postService.CreateAsync(request, ct);
         if (!result.Success || result.Data is null)
             return MapFailure(result.Message);
@@ -2619,6 +2724,8 @@ public class PostsController : ControllerBase
     [Authorize(Policy = "Permission:Posts.Edit")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdatePostRequest request, CancellationToken ct)
     {
+        if (FeatureDisabled) return NotFound();
+
         if (id != request.Id)
             return BadRequest(new { message = "Route id and request Id must match." });
 
@@ -2630,6 +2737,8 @@ public class PostsController : ControllerBase
     [Authorize(Policy = "Permission:Posts.Delete")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
+        if (FeatureDisabled) return NotFound();
+
         var result = await _postService.DeleteAsync(id, ct);
         return result.Success ? NoContent() : MapFailure(result.Message);
     }
@@ -2651,13 +2760,13 @@ Note: `GetBySeoUrl` uses route `by-slug/{seoUrl}` rather than `{seoUrl}` directl
 dotnet test MSG.BlazorApp.slnx --filter FullyQualifiedName~PostsControllerTests
 ```
 
-Expected: PASS, all 8 tests.
+Expected: PASS, all 9 tests.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/MSG.BlazorApp.Api/Controllers/PostsController.cs tests/MSG.BlazorApp.Tests/Api/PostsControllerTests.cs
-git commit -m "feat: add Posts API controller"
+git add src/MSG.BlazorApp.Api/Controllers/Features/Posts/PostsController.cs tests/MSG.BlazorApp.Tests/Features/Posts/PostsControllerTests.cs
+git commit -m "feat: add Posts API controller with feature-flag guard"
 ```
 
 ---
@@ -2666,15 +2775,17 @@ git commit -m "feat: add Posts API controller"
 
 **Files:**
 - Modify: `src/MSG.BlazorApp.Web/MSG.BlazorApp.Web.csproj`
+- Modify: `src/MSG.BlazorApp.Web/_Imports.razor`
 - Create: `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostList.razor`
 - Create: `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostList.razor.cs`
-- Modify: `src/MSG.BlazorApp.Web/_Imports.razor`
 
 **Interfaces:**
 - Consumes: `IPostService.GetPagedAsync`/`DeleteAsync` (Task 6), `PostListItemDto` (Task 2).
 - Produces: `/content/posts` admin list page — the entry point Task 14/15's editor navigates from/to.
 
 No unit test for this task — it's a Razor page with no extractable logic beyond what `PostServiceTests` (Task 6) already covers; verification is a successful build plus the manual smoke check called out in Task 18.
+
+**Feature-flag fallback:** per the Global Constraints' compile-time route caveat, this page injects `IServiceProvider` and resolves `IPostService` via `ServiceProvider.GetService<IPostService>()` rather than `[Inject] IPostService` directly — exact pattern as `Composer.razor.cs` in the LinkedIn feature. If the flag is off, `IPostService` was never registered, `GetService<T>()` returns `null`, and the page shows a "feature disabled" `MudAlert` instead of crashing.
 
 - [ ] **Step 1: Add the `MudExRichTextEditor` package reference**
 
@@ -2703,8 +2814,9 @@ Add to `src/MSG.BlazorApp.Web/_Imports.razor`:
 ```csharp
 // src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostList.razor.cs
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Application.Features.Posts;
 using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Posts;
 using MSG.BlazorApp.Web.Services;
@@ -2714,14 +2826,22 @@ namespace MSG.BlazorApp.Web.Components.Pages.Features.Posts;
 
 public partial class PostList
 {
-    [Inject] private IPostService PostService { get; set; } = default!;
+    [Inject] private IServiceProvider ServiceProvider { get; set; } = default!;
     [Inject] private IDialogService DialogService { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
 
+    private IPostService? _postService;
+    private bool _featureDisabled;
     private MudTable<PostListItemDto> _table = default!;
     private string _searchString = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _postService = ServiceProvider.GetService<IPostService>();
+        _featureDisabled = _postService is null;
+    }
 
     private async Task<TableData<PostListItemDto>> ServerReload(TableState state, CancellationToken ct)
     {
@@ -2736,7 +2856,7 @@ public partial class PostList
                 Search = _searchString
             };
 
-            var result = await PostService.GetPagedAsync(request, ct);
+            var result = await _postService!.GetPagedAsync(request, ct);
             if (!result.Success)
                 return new TableData<PostListItemDto> { Items = [], TotalItems = 0 };
 
@@ -2762,7 +2882,7 @@ public partial class PostList
 
         if (confirmed == true)
         {
-            var result = await PostService.DeleteAsync(post.Id);
+            var result = await _postService!.DeleteAsync(post.Id);
             if (result.Success)
             {
                 Notification.ShowSuccess(L["Msg.PostDeleted"]);
@@ -2788,59 +2908,66 @@ public partial class PostList
 
 <AppPageTitle Title="@L["Posts.ListTitle"]" />
 
-<div class="d-flex flex-column">
-    <div class="d-flex justify-space-between align-center mb-4">
-        <MudText Typo="Typo.h4">@L["Posts.ListTitle"]</MudText>
-        <AuthorizeView Policy="Permission:Posts.Add" Context="addCtx">
-            <MudButton Variant="Variant.Filled" Color="Color.Primary"
-                       StartIcon="@Icons.Material.Filled.Add"
-                       OnClick="@(() => Navigation.NavigateTo("/content/posts/new"))">
-                @L["Posts.CreateButton"]
-            </MudButton>
-        </AuthorizeView>
+@if (_featureDisabled)
+{
+    <MudAlert Severity="Severity.Info" Class="mt-4">@L["Posts.FeatureDisabled"]</MudAlert>
+}
+else
+{
+    <div class="d-flex flex-column">
+        <div class="d-flex justify-space-between align-center mb-4">
+            <MudText Typo="Typo.h4">@L["Posts.ListTitle"]</MudText>
+            <AuthorizeView Policy="Permission:Posts.Add" Context="addCtx">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="@(() => Navigation.NavigateTo("/content/posts/new"))">
+                    @L["Posts.CreateButton"]
+                </MudButton>
+            </AuthorizeView>
+        </div>
+
+        <MudPaper Elevation="2" Class="pa-4">
+            <MudTextField @bind-Value="_searchString" Label="@L["Common.Search"]"
+                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                          Immediate="true" DebounceInterval="300"
+                          ValueChanged="@(async (string _) => await _table.ReloadServerData())"
+                          Class="mb-4" />
+
+            <MudTable @ref="_table" T="PostListItemDto" ServerData="ServerReload" Hover="true" Breakpoint="Breakpoint.Sm">
+                <HeaderContent>
+                    <MudTh><MudTableSortLabel SortLabel="Title" T="PostListItemDto">@L["Posts.ColumnTitle"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Posts.ColumnAuthor"]</MudTh>
+                    <MudTh>@L["Posts.ColumnStatus"]</MudTh>
+                    <MudTh>@L["Posts.ColumnActive"]</MudTh>
+                    <MudTh><MudTableSortLabel SortLabel="CreatedAt" T="PostListItemDto">@L["Posts.ColumnCreatedAt"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Common.Actions"]</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="@L["Posts.ColumnTitle"]">@context.Title</MudTd>
+                    <MudTd DataLabel="@L["Posts.ColumnAuthor"]">@context.Author</MudTd>
+                    <MudTd DataLabel="@L["Posts.ColumnStatus"]">@context.Status</MudTd>
+                    <MudTd DataLabel="@L["Posts.ColumnActive"]">
+                        <MudChip T="string" Color="@(context.IsCurrentlyActive ? Color.Success : Color.Default)" Size="Size.Small">
+                            @(context.IsCurrentlyActive ? L["Common.Yes"] : L["Common.No"])
+                        </MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="@L["Posts.ColumnCreatedAt"]">@context.CreatedAt.ToLocalTime().ToString("g")</MudTd>
+                    <MudTd DataLabel="@L["Common.Actions"]">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                       OnClick="@(() => Navigation.NavigateTo($"/content/posts/{context.Id}/edit"))" />
+                        <AuthorizeView Policy="Permission:Posts.Delete" Context="delCtx">
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                           OnClick="@(() => DeletePost(context))" />
+                        </AuthorizeView>
+                    </MudTd>
+                </RowTemplate>
+                <PagerContent>
+                    <MudTablePager />
+                </PagerContent>
+            </MudTable>
+        </MudPaper>
     </div>
-
-    <MudPaper Elevation="2" Class="pa-4">
-        <MudTextField @bind-Value="_searchString" Label="@L["Common.Search"]"
-                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
-                      Immediate="true" DebounceInterval="300"
-                      ValueChanged="@(async (string _) => await _table.ReloadServerData())"
-                      Class="mb-4" />
-
-        <MudTable @ref="_table" T="PostListItemDto" ServerData="ServerReload" Hover="true" Breakpoint="Breakpoint.Sm">
-            <HeaderContent>
-                <MudTh><MudTableSortLabel SortLabel="Title" T="PostListItemDto">@L["Posts.ColumnTitle"]</MudTableSortLabel></MudTh>
-                <MudTh>@L["Posts.ColumnAuthor"]</MudTh>
-                <MudTh>@L["Posts.ColumnStatus"]</MudTh>
-                <MudTh>@L["Posts.ColumnActive"]</MudTh>
-                <MudTh><MudTableSortLabel SortLabel="CreatedAt" T="PostListItemDto">@L["Posts.ColumnCreatedAt"]</MudTableSortLabel></MudTh>
-                <MudTh>@L["Common.Actions"]</MudTh>
-            </HeaderContent>
-            <RowTemplate>
-                <MudTd DataLabel="@L["Posts.ColumnTitle"]">@context.Title</MudTd>
-                <MudTd DataLabel="@L["Posts.ColumnAuthor"]">@context.Author</MudTd>
-                <MudTd DataLabel="@L["Posts.ColumnStatus"]">@context.Status</MudTd>
-                <MudTd DataLabel="@L["Posts.ColumnActive"]">
-                    <MudChip T="string" Color="@(context.IsCurrentlyActive ? Color.Success : Color.Default)" Size="Size.Small">
-                        @(context.IsCurrentlyActive ? L["Common.Yes"] : L["Common.No"])
-                    </MudChip>
-                </MudTd>
-                <MudTd DataLabel="@L["Posts.ColumnCreatedAt"]">@context.CreatedAt.ToLocalTime().ToString("g")</MudTd>
-                <MudTd DataLabel="@L["Common.Actions"]">
-                    <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                   OnClick="@(() => Navigation.NavigateTo($"/content/posts/{context.Id}/edit"))" />
-                    <AuthorizeView Policy="Permission:Posts.Delete" Context="delCtx">
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
-                                       OnClick="@(() => DeletePost(context))" />
-                    </AuthorizeView>
-                </MudTd>
-            </RowTemplate>
-            <PagerContent>
-                <MudTablePager />
-            </PagerContent>
-        </MudTable>
-    </MudPaper>
-</div>
+}
 ```
 
 - [ ] **Step 5: Build to verify**
@@ -2867,10 +2994,12 @@ git commit -m "feat: add MudExRichTextEditor dependency and Post admin list page
 - Create: `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostEditor.razor.cs`
 
 **Interfaces:**
-- Consumes: `IPostService` (Task 6), `IPostTemplateRenderer.GetAvailableTemplateIds`/`RenderAsync` (Task 9), `UpdatePostRequest` (Task 2), `DatePickerHelper.Format` (existing), `<MudExRichTextEdit>` (Task 13).
+- Consumes: `IPostService` (Task 6), `IPostMultimediaService` (Task 7), `IPostTemplateRenderer.GetAvailableTemplateIds`/`RenderAsync` (Task 9), `IDocumentTextExtractor` (Task 8), `UpdatePostRequest` (Task 2), `DatePickerHelper.Format` (existing), `<MudExRichTextEdit>` (Task 13).
 - Produces: `PostEditor` page skeleton and its first 3 tabs — Task 15 adds the remaining 2 tabs and the save/submit wiring onto this same partial class and markup file.
 
 This task builds the page shell and the first three tabs' markup/state; the actual `HandleCreate`/`HandleSave` submission logic (which needs the multimedia list from Tab 4) is added in Task 15. `OnInitializedAsync` here is complete and independently useful (loads an existing post for edit) even before Task 15 lands.
+
+**Feature-flag fallback:** same pattern as `PostList` (Task 13) — inject `IServiceProvider`, resolve all four Posts services via `GetService<T>()`, and show a "feature disabled" panel if any come back null (they're all registered together by `AddPostsFeature`, so in practice either all four resolve or none do).
 
 - [ ] **Step 1: Write `PostEditor.razor.cs`**
 
@@ -2878,11 +3007,12 @@ This task builds the page shell and the first three tabs' markup/state; the actu
 // src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostEditor.razor.cs
 using Blazored.FluentValidation;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using MSG.BlazorApp.Application.Interfaces;
+using MSG.BlazorApp.Application.Features.Posts;
 using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Posts;
-using MSG.BlazorApp.Domain.Enums;
+using MSG.BlazorApp.Domain.Entities.Posts;
 using MSG.BlazorApp.Web.Components.Shared;
 using MSG.BlazorApp.Web.Services;
 using MudBlazor;
@@ -2893,13 +3023,16 @@ public partial class PostEditor
 {
     [Parameter] public Guid? Id { get; set; }
 
-    [Inject] private IPostService PostService { get; set; } = default!;
-    [Inject] private IPostMultimediaService MultimediaService { get; set; } = default!;
-    [Inject] private IPostTemplateRenderer TemplateRenderer { get; set; } = default!;
-    [Inject] private IDocumentTextExtractor DocumentTextExtractor { get; set; } = default!;
+    [Inject] private IServiceProvider ServiceProvider { get; set; } = default!;
     [Inject] private INotificationService Notification { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
+
+    private IPostService? _postService;
+    private IPostMultimediaService? _multimediaService;
+    private IPostTemplateRenderer? _templateRenderer;
+    private IDocumentTextExtractor? _documentTextExtractor;
+    private bool _featureDisabled;
 
     private FluentValidationValidator _fluentValidator = default!;
 
@@ -2915,12 +3048,24 @@ public partial class PostEditor
 
     protected override async Task OnInitializedAsync()
     {
-        _templateIds = TemplateRenderer.GetAvailableTemplateIds();
+        _postService = ServiceProvider.GetService<IPostService>();
+        _multimediaService = ServiceProvider.GetService<IPostMultimediaService>();
+        _templateRenderer = ServiceProvider.GetService<IPostTemplateRenderer>();
+        _documentTextExtractor = ServiceProvider.GetService<IDocumentTextExtractor>();
+
+        if (_postService is null || _multimediaService is null || _templateRenderer is null || _documentTextExtractor is null)
+        {
+            _featureDisabled = true;
+            _initializing = false;
+            return;
+        }
+
+        _templateIds = _templateRenderer.GetAvailableTemplateIds();
 
         if (Id.HasValue)
         {
             _title = L["Posts.EditTitle"];
-            var result = await PostService.GetByIdAsync(Id.Value);
+            var result = await _postService.GetByIdAsync(Id.Value);
             if (!result.Success || result.Data is null)
             {
                 Notification.ShowError(L["Posts.LoadError"]);
@@ -3013,7 +3158,7 @@ public partial class PostEditor
                         MediaType = m.MediaType
                     }).ToList()
             };
-            _templatePreviewHtml = await TemplateRenderer.RenderAsync(_model.SelectedTemplateId, previewDto);
+            _templatePreviewHtml = await _templateRenderer!.RenderAsync(_model.SelectedTemplateId, previewDto);
         }
         catch (FileNotFoundException)
         {
@@ -3036,112 +3181,119 @@ public partial class PostEditor
 @rendermode @(new InteractiveServerRenderMode())
 @attribute [Authorize(Policy = "Permission:Posts.View")]
 @using MSG.BlazorApp.Contracts.Posts
-@using MSG.BlazorApp.Domain.Enums
+@using MSG.BlazorApp.Domain.Entities.Posts
 @using MSG.BlazorApp.Web.Components.Shared
 @using MSG.BlazorApp.Web.Helpers
 
 <AppPageTitle Title="@_title" />
 
-<div class="d-flex flex-column">
-    <div class="d-flex align-center mb-4 gap-2">
-        <MudIconButton Icon="@Icons.Material.Filled.ArrowBack"
-                       OnClick="@(() => Navigation.NavigateTo("/content/posts"))" />
-        <MudText Typo="Typo.h4">@_title</MudText>
+@if (_featureDisabled)
+{
+    <MudAlert Severity="Severity.Info" Class="mt-4">@L["Posts.FeatureDisabled"]</MudAlert>
+}
+else
+{
+    <div class="d-flex flex-column">
+        <div class="d-flex align-center mb-4 gap-2">
+            <MudIconButton Icon="@Icons.Material.Filled.ArrowBack"
+                           OnClick="@(() => Navigation.NavigateTo("/content/posts"))" />
+            <MudText Typo="Typo.h4">@_title</MudText>
+        </div>
+
+        @if (_initializing)
+        {
+            <MudProgressCircular Indeterminate="true" />
+        }
+        else
+        {
+            <EditForm Model="_model" OnSubmit="HandleSave">
+                <FluentValidationValidator @ref="_fluentValidator" />
+                <MudTabs Elevation="2" Rounded="true" ApplyEffectsToContainer="true">
+                    <MudTabPanel Text="@L["Posts.TabCoreContent"]">
+                        <MudGrid Class="pa-4">
+                            <MudItem xs="12">
+                                <MudTextField Value="_model.Title" ValueChanged="OnTitleChanged"
+                                              Label="@L["Posts.FieldTitle"]" Variant="Variant.Outlined"
+                                              For="@(() => _model.Title)" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_model.SeoUrl" Label="@L["Posts.FieldSeoUrl"]"
+                                              Variant="Variant.Outlined" For="@(() => _model.SeoUrl)" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_model.Language" Label="@L["Posts.FieldLanguage"]"
+                                              Variant="Variant.Outlined" For="@(() => _model.Language)" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_model.Author" Label="@L["Posts.FieldAuthor"]"
+                                              Variant="Variant.Outlined" For="@(() => _model.Author)" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudTextField @bind-Value="_model.ShortDescription" Label="@L["Posts.FieldShortDescription"]"
+                                              Variant="Variant.Outlined" Lines="3" For="@(() => _model.ShortDescription)" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudText Typo="Typo.subtitle2" Class="mb-1">@L["Posts.FieldContent"]</MudText>
+                                <MudExRichTextEdit @bind-Value="_model.ContentHtml" Height="400" />
+                            </MudItem>
+                        </MudGrid>
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="@L["Posts.TabTemplateLayout"]">
+                        <MudGrid Class="pa-4">
+                            <MudItem xs="12" sm="6">
+                                <MudSelect T="string" Value="_model.SelectedTemplateId"
+                                           ValueChanged="@(async (string? v) => { _model.SelectedTemplateId = v; await RefreshTemplatePreview(); })"
+                                           Label="@L["Posts.FieldTemplate"]" Variant="Variant.Outlined"
+                                           Clearable="true">
+                                    @foreach (var templateId in _templateIds)
+                                    {
+                                        <MudSelectItem Value="@templateId">@templateId</MudSelectItem>
+                                    }
+                                </MudSelect>
+                                <MudButton Class="mt-2" Variant="Variant.Outlined"
+                                           OnClick="RefreshTemplatePreview" Disabled="_previewLoading">
+                                    @L["Posts.RefreshPreview"]
+                                </MudButton>
+                            </MudItem>
+                            <MudItem xs="12">
+                                @if (_previewLoading)
+                                {
+                                    <MudProgressCircular Indeterminate="true" />
+                                }
+                                else if (!string.IsNullOrEmpty(_templatePreviewHtml))
+                                {
+                                    <MudPaper Outlined="true" Class="pa-4">
+                                        @((MarkupString)_templatePreviewHtml)
+                                    </MudPaper>
+                                }
+                            </MudItem>
+                        </MudGrid>
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="@L["Posts.TabScheduling"]">
+                        <MudGrid Class="pa-4">
+                            <MudItem xs="12" sm="6">
+                                <MudDateRangePicker DateRange="_validRange" DateRangeChanged="OnValidRangeChanged"
+                                                     Label="@L["Posts.FieldValidRange"]" Variant="Variant.Outlined"
+                                                     DateFormat="@DatePickerHelper.Format" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudSelect T="PostStatus" @bind-Value="_model.Status"
+                                           Label="@L["Posts.FieldStatus"]" Variant="Variant.Outlined">
+                                    @foreach (var status in Enum.GetValues<PostStatus>())
+                                    {
+                                        <MudSelectItem Value="status">@status</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </MudItem>
+                        </MudGrid>
+                    </MudTabPanel>
+                </MudTabs>
+            </EditForm>
+        }
     </div>
-
-    @if (_initializing)
-    {
-        <MudProgressCircular Indeterminate="true" />
-    }
-    else
-    {
-        <EditForm Model="_model" OnSubmit="HandleSave">
-            <FluentValidationValidator @ref="_fluentValidator" />
-            <MudTabs Elevation="2" Rounded="true" ApplyEffectsToContainer="true">
-                <MudTabPanel Text="@L["Posts.TabCoreContent"]">
-                    <MudGrid Class="pa-4">
-                        <MudItem xs="12">
-                            <MudTextField Value="_model.Title" ValueChanged="OnTitleChanged"
-                                          Label="@L["Posts.FieldTitle"]" Variant="Variant.Outlined"
-                                          For="@(() => _model.Title)" />
-                        </MudItem>
-                        <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_model.SeoUrl" Label="@L["Posts.FieldSeoUrl"]"
-                                          Variant="Variant.Outlined" For="@(() => _model.SeoUrl)" />
-                        </MudItem>
-                        <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_model.Language" Label="@L["Posts.FieldLanguage"]"
-                                          Variant="Variant.Outlined" For="@(() => _model.Language)" />
-                        </MudItem>
-                        <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_model.Author" Label="@L["Posts.FieldAuthor"]"
-                                          Variant="Variant.Outlined" For="@(() => _model.Author)" />
-                        </MudItem>
-                        <MudItem xs="12">
-                            <MudTextField @bind-Value="_model.ShortDescription" Label="@L["Posts.FieldShortDescription"]"
-                                          Variant="Variant.Outlined" Lines="3" For="@(() => _model.ShortDescription)" />
-                        </MudItem>
-                        <MudItem xs="12">
-                            <MudText Typo="Typo.subtitle2" Class="mb-1">@L["Posts.FieldContent"]</MudText>
-                            <MudExRichTextEdit @bind-Value="_model.ContentHtml" Height="400" />
-                        </MudItem>
-                    </MudGrid>
-                </MudTabPanel>
-
-                <MudTabPanel Text="@L["Posts.TabTemplateLayout"]">
-                    <MudGrid Class="pa-4">
-                        <MudItem xs="12" sm="6">
-                            <MudSelect T="string" Value="_model.SelectedTemplateId"
-                                       ValueChanged="@(async (string? v) => { _model.SelectedTemplateId = v; await RefreshTemplatePreview(); })"
-                                       Label="@L["Posts.FieldTemplate"]" Variant="Variant.Outlined"
-                                       Clearable="true">
-                                @foreach (var templateId in _templateIds)
-                                {
-                                    <MudSelectItem Value="@templateId">@templateId</MudSelectItem>
-                                }
-                            </MudSelect>
-                            <MudButton Class="mt-2" Variant="Variant.Outlined"
-                                       OnClick="RefreshTemplatePreview" Disabled="_previewLoading">
-                                @L["Posts.RefreshPreview"]
-                            </MudButton>
-                        </MudItem>
-                        <MudItem xs="12">
-                            @if (_previewLoading)
-                            {
-                                <MudProgressCircular Indeterminate="true" />
-                            }
-                            else if (!string.IsNullOrEmpty(_templatePreviewHtml))
-                            {
-                                <MudPaper Outlined="true" Class="pa-4">
-                                    @((MarkupString)_templatePreviewHtml)
-                                </MudPaper>
-                            }
-                        </MudItem>
-                    </MudGrid>
-                </MudTabPanel>
-
-                <MudTabPanel Text="@L["Posts.TabScheduling"]">
-                    <MudGrid Class="pa-4">
-                        <MudItem xs="12" sm="6">
-                            <MudDateRangePicker DateRange="_validRange" DateRangeChanged="OnValidRangeChanged"
-                                                 Label="@L["Posts.FieldValidRange"]" Variant="Variant.Outlined"
-                                                 DateFormat="@DatePickerHelper.Format" />
-                        </MudItem>
-                        <MudItem xs="12" sm="6">
-                            <MudSelect T="PostStatus" @bind-Value="_model.Status"
-                                       Label="@L["Posts.FieldStatus"]" Variant="Variant.Outlined">
-                                @foreach (var status in Enum.GetValues<PostStatus>())
-                                {
-                                    <MudSelectItem Value="status">@status</MudSelectItem>
-                                }
-                            </MudSelect>
-                        </MudItem>
-                    </MudGrid>
-                </MudTabPanel>
-            </MudTabs>
-        </EditForm>
-    }
-</div>
+}
 ```
 
 - [ ] **Step 3: Build to verify**
@@ -3181,7 +3333,7 @@ Add these fields near the top of the class (with the other private fields):
 
 Add `using Microsoft.AspNetCore.Components.Forms;` to the top of the file.
 
-Add these methods to the class:
+Add these methods to the class. All calls to the four Posts services use the null-forgiving operator (`_postService!`, `_multimediaService!`, `_documentTextExtractor!`) because these methods are only ever reachable when `_featureDisabled` is `false` — the `else` branch in the markup (Step 2) never renders the form, and therefore never wires up `OnClick`/`OnSubmit`, when the feature is disabled:
 
 ```csharp
     private async Task HandleSave()
@@ -3208,7 +3360,7 @@ Add these methods to the class:
         var uploadedMedia = new List<(MediaUploadItem item, string fileUrl)>();
         foreach (var media in _mediaItems.Where(m => m.PendingFileStream is not null))
         {
-            var uploadResult = await MultimediaService.SaveFileAsync(media.PendingFileStream!, media.PendingFile!.Name);
+            var uploadResult = await _multimediaService!.SaveFileAsync(media.PendingFileStream!, media.PendingFile!.Name);
             if (!uploadResult.Success)
             {
                 Notification.ShowError(uploadResult.Message ?? L["Errors.GenericError"]);
@@ -3236,7 +3388,7 @@ Add these methods to the class:
             OgImageUrl = _model.OgImageUrl
         };
 
-        var postResult = await PostService.CreateAsync(createRequest);
+        var postResult = await _postService!.CreateAsync(createRequest);
         if (!postResult.Success || postResult.Data is null)
         {
             Notification.ShowError(postResult.Message ?? L["Errors.GenericError"]);
@@ -3246,7 +3398,7 @@ Add these methods to the class:
         var postId = postResult.Data.Id;
         foreach (var (media, fileUrl) in uploadedMedia)
         {
-            await MultimediaService.AddAsync(new AddPostMultimediaRequest
+            await _multimediaService!.AddAsync(new AddPostMultimediaRequest
             {
                 PostId = postId,
                 Name = media.Name,
@@ -3266,19 +3418,19 @@ Add these methods to the class:
     {
         foreach (var media in _mediaItems.Where(m => m.IsMarkedForDeletion && m.ExistingId.HasValue))
         {
-            await MultimediaService.DeleteAsync(media.ExistingId!.Value);
+            await _multimediaService!.DeleteAsync(media.ExistingId!.Value);
         }
 
         foreach (var media in _mediaItems.Where(m => !m.IsMarkedForDeletion && m.PendingFileStream is not null))
         {
-            var uploadResult = await MultimediaService.SaveFileAsync(media.PendingFileStream!, media.PendingFile!.Name);
+            var uploadResult = await _multimediaService!.SaveFileAsync(media.PendingFileStream!, media.PendingFile!.Name);
             if (!uploadResult.Success)
             {
                 Notification.ShowError(uploadResult.Message ?? L["Errors.GenericError"]);
                 return;
             }
 
-            await MultimediaService.AddAsync(new AddPostMultimediaRequest
+            await _multimediaService!.AddAsync(new AddPostMultimediaRequest
             {
                 PostId = Id!.Value,
                 Name = media.Name,
@@ -3292,7 +3444,7 @@ Add these methods to the class:
 
         foreach (var media in _mediaItems.Where(m => !m.IsMarkedForDeletion && m.ExistingId.HasValue))
         {
-            await MultimediaService.UpdateAsync(new UpdatePostMultimediaRequest
+            await _multimediaService!.UpdateAsync(new UpdatePostMultimediaRequest
             {
                 Id = media.ExistingId!.Value,
                 Name = media.Name,
@@ -3303,7 +3455,7 @@ Add these methods to the class:
             });
         }
 
-        var postResult = await PostService.UpdateAsync(_model);
+        var postResult = await _postService!.UpdateAsync(_model);
         if (postResult.Success)
         {
             Notification.ShowSuccess(L["Msg.PostUpdated"]);
@@ -3324,7 +3476,7 @@ Add these methods to the class:
         try
         {
             await using var stream = _pendingDocument.OpenReadStream(maxAllowedSize: 20 * 1024 * 1024);
-            var text = await DocumentTextExtractor.ExtractPlainTextAsync(stream, _pendingDocument.Name);
+            var text = await _documentTextExtractor!.ExtractPlainTextAsync(stream, _pendingDocument.Name);
 
             var paragraphs = text.Split(
                 [Environment.NewLine + Environment.NewLine], StringSplitOptions.RemoveEmptyEntries);
@@ -3349,68 +3501,71 @@ Add these methods to the class:
 Insert this new tab panel immediately after the `Posts.TabScheduling` `MudTabPanel` closes (before the closing `</MudTabs>` tag):
 
 ```razor
-                <MudTabPanel Text="@L["Posts.TabMultimedia"]">
-                    <MudPaper Elevation="0" Class="pa-4">
-                        <MultimediaUpload EnableReorder="true"
-                                          Mode="UploadMode.DropZone"
-                                          Multiple="true"
-                                          Accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mp3,.wav"
-                                          @bind-MediaItems="_mediaItems" />
-                    </MudPaper>
-                </MudTabPanel>
+                    <MudTabPanel Text="@L["Posts.TabMultimedia"]">
+                        <MudPaper Elevation="0" Class="pa-4">
+                            <MultimediaUpload EnableReorder="true"
+                                              Mode="UploadMode.DropZone"
+                                              Multiple="true"
+                                              Accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mp3,.wav"
+                                              @bind-MediaItems="_mediaItems" />
+                        </MudPaper>
+                    </MudTabPanel>
 
-                <MudTabPanel Text="@L["Posts.TabSeo"]">
-                    <MudGrid Class="pa-4">
-                        <MudItem xs="12">
-                            <MudTextField @bind-Value="_model.MetaTitle" Label="@L["Posts.FieldMetaTitle"]" Variant="Variant.Outlined" />
-                        </MudItem>
-                        <MudItem xs="12">
-                            <MudTextField @bind-Value="_model.MetaDescription" Label="@L["Posts.FieldMetaDescription"]" Variant="Variant.Outlined" Lines="2" />
-                        </MudItem>
-                        <MudItem xs="12">
-                            <MudTextField @bind-Value="_model.MetaKeywords" Label="@L["Posts.FieldMetaKeywords"]" Variant="Variant.Outlined" />
-                        </MudItem>
-                        <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_model.CanonicalUrl" Label="@L["Posts.FieldCanonicalUrl"]" Variant="Variant.Outlined" />
-                        </MudItem>
-                        <MudItem xs="12" sm="6">
-                            <MudTextField @bind-Value="_model.OgImageUrl" Label="@L["Posts.FieldOgImageUrl"]" Variant="Variant.Outlined" />
-                        </MudItem>
-                    </MudGrid>
-                </MudTabPanel>
+                    <MudTabPanel Text="@L["Posts.TabSeo"]">
+                        <MudGrid Class="pa-4">
+                            <MudItem xs="12">
+                                <MudTextField @bind-Value="_model.MetaTitle" Label="@L["Posts.FieldMetaTitle"]" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudTextField @bind-Value="_model.MetaDescription" Label="@L["Posts.FieldMetaDescription"]" Variant="Variant.Outlined" Lines="2" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudTextField @bind-Value="_model.MetaKeywords" Label="@L["Posts.FieldMetaKeywords"]" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_model.CanonicalUrl" Label="@L["Posts.FieldCanonicalUrl"]" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_model.OgImageUrl" Label="@L["Posts.FieldOgImageUrl"]" Variant="Variant.Outlined" />
+                            </MudItem>
+                        </MudGrid>
+                    </MudTabPanel>
 ```
 
 Replace the closing `</MudTabs>` + `</EditForm>` at the end of the form with the action bar in between:
 
 ```razor
-            </MudTabs>
+                </MudTabs>
 
-            <MudPaper Elevation="0" Class="pa-4 d-flex align-center justify-space-between gap-2">
-                <div class="d-flex align-center gap-2">
-                    <InputFile OnChange="@(e => OnDocumentSelected(e.File))" style="display:none" id="post-doc-import" accept=".docx,.pdf" />
-                    <MudButton HtmlTag="label" for="post-doc-import" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.UploadFile">
-                        @L["Posts.ImportDocumentButton"]
-                    </MudButton>
-                    @if (_pendingDocument is not null)
-                    {
-                        <MudText Typo="Typo.body2">@_pendingDocument.Name</MudText>
-                        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="ImportDocument">
-                            @L["Posts.ImportApplyButton"]
+                <MudPaper Elevation="0" Class="pa-4 d-flex align-center justify-space-between gap-2">
+                    <div class="d-flex align-center gap-2">
+                        <InputFile OnChange="@(e => OnDocumentSelected(e.File))" style="display:none" id="post-doc-import" accept=".docx,.pdf" />
+                        <MudButton HtmlTag="label" for="post-doc-import" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.UploadFile">
+                            @L["Posts.ImportDocumentButton"]
                         </MudButton>
-                    }
-                </div>
-                <div class="d-flex gap-2">
-                    <MudButton Variant="Variant.Outlined" OnClick="@(() => Navigation.NavigateTo("/content/posts"))">
-                        @L["Common.Cancel"]
-                    </MudButton>
-                    <AuthorizeView Policy="@(Id.HasValue ? "Permission:Posts.Edit" : "Permission:Posts.Add")" Context="saveCtx">
-                        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving">
-                            @(_saving ? L["Common.Saving"] : L["Common.Save"])
+                        @if (_pendingDocument is not null)
+                        {
+                            <MudText Typo="Typo.body2">@_pendingDocument.Name</MudText>
+                            <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="ImportDocument">
+                                @L["Posts.ImportApplyButton"]
+                            </MudButton>
+                        }
+                    </div>
+                    <div class="d-flex gap-2">
+                        <MudButton Variant="Variant.Outlined" OnClick="@(() => Navigation.NavigateTo("/content/posts"))">
+                            @L["Common.Cancel"]
                         </MudButton>
-                    </AuthorizeView>
-                </div>
-            </MudPaper>
-        </EditForm>
+                        <AuthorizeView Policy="@(Id.HasValue ? "Permission:Posts.Edit" : "Permission:Posts.Add")" Context="saveCtx">
+                            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving">
+                                @(_saving ? L["Common.Saving"] : L["Common.Save"])
+                            </MudButton>
+                        </AuthorizeView>
+                    </div>
+                </MudPaper>
+            </EditForm>
+        }
+    </div>
+}
 ```
 
 - [ ] **Step 3: Build to verify**
@@ -3433,23 +3588,23 @@ git commit -m "feat: add Multimedia/SEO tabs, document import, and save wiring t
 ## Task 16: PostViewer + SeoHead shared components
 
 **Files:**
-- Create: `src/MSG.BlazorApp.Web/Components/Shared/SeoHead.razor`
-- Create: `src/MSG.BlazorApp.Web/Components/Shared/SeoHead.razor.cs`
-- Create: `src/MSG.BlazorApp.Web/Components/Shared/PostViewer.razor`
-- Create: `src/MSG.BlazorApp.Web/Components/Shared/PostViewer.razor.cs`
+- Create: `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/SeoHead.razor`
+- Create: `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/SeoHead.razor.cs`
+- Create: `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostViewer.razor`
+- Create: `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostViewer.razor.cs`
 
 **Interfaces:**
 - Consumes: `PostListItemDto`, `PostDetailDto`, `SeoMetadataDto` (Task 2), `<MudExRichTextEdit ReadOnly>` (Task 13).
-- Produces: `ArticleViewMode` enum + `PostViewer` component — the reusable display surface any future public-facing post page (out of scope for this plan, per the design spec) would consume.
+- Produces: `ArticleViewMode` enum + `PostViewer` component — the reusable display surface any future public-facing post page would consume. These live under `Components/Pages/Features/Posts/` rather than the generic `Components/Shared/` bucket, since they're Posts-specific — `Components/Shared/` is reserved for components genuinely reused across features (like `MultimediaUpload`, which Items also uses).
 
 - [ ] **Step 1: Write `SeoHead.razor.cs` and `SeoHead.razor`**
 
 ```csharp
-// src/MSG.BlazorApp.Web/Components/Shared/SeoHead.razor.cs
+// src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/SeoHead.razor.cs
 using Microsoft.AspNetCore.Components;
 using MSG.BlazorApp.Contracts.Posts;
 
-namespace MSG.BlazorApp.Web.Components.Shared;
+namespace MSG.BlazorApp.Web.Components.Pages.Features.Posts;
 
 public partial class SeoHead
 {
@@ -3459,7 +3614,7 @@ public partial class SeoHead
 ```
 
 ```razor
-@* src/MSG.BlazorApp.Web/Components/Shared/SeoHead.razor *@
+@* src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/SeoHead.razor *@
 <PageTitle>@(string.IsNullOrEmpty(Seo.MetaTitle) ? Title : Seo.MetaTitle)</PageTitle>
 <HeadContent>
     @if (!string.IsNullOrEmpty(Seo.MetaDescription))
@@ -3489,12 +3644,12 @@ public partial class SeoHead
 - [ ] **Step 2: Write `PostViewer.razor.cs`**
 
 ```csharp
-// src/MSG.BlazorApp.Web/Components/Shared/PostViewer.razor.cs
+// src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostViewer.razor.cs
 using Microsoft.AspNetCore.Components;
 using MSG.BlazorApp.Contracts.Posts;
 using MSG.BlazorApp.Domain.Enums;
 
-namespace MSG.BlazorApp.Web.Components.Shared;
+namespace MSG.BlazorApp.Web.Components.Pages.Features.Posts;
 
 public enum ArticleViewMode { Card, ListItem, Detail }
 
@@ -3516,7 +3671,7 @@ public partial class PostViewer
 - [ ] **Step 3: Write `PostViewer.razor`**
 
 ```razor
-@* src/MSG.BlazorApp.Web/Components/Shared/PostViewer.razor *@
+@* src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostViewer.razor *@
 @using MSG.BlazorApp.Domain.Enums
 
 @switch (Mode)
@@ -3602,8 +3757,8 @@ Expected: `Build succeeded.`
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/MSG.BlazorApp.Web/Components/Shared/SeoHead.razor src/MSG.BlazorApp.Web/Components/Shared/SeoHead.razor.cs src/MSG.BlazorApp.Web/Components/Shared/PostViewer.razor src/MSG.BlazorApp.Web/Components/Shared/PostViewer.razor.cs
-git commit -m "feat: add PostViewer and SeoHead shared components"
+git add src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/SeoHead.razor src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/SeoHead.razor.cs src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostViewer.razor src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostViewer.razor.cs
+git commit -m "feat: add PostViewer and SeoHead components"
 ```
 
 ---
@@ -3611,29 +3766,42 @@ git commit -m "feat: add PostViewer and SeoHead shared components"
 ## Task 17: Navigation entry + resx keys
 
 **Files:**
+- Modify: `src/MSG.BlazorApp.Web/Components/Layout/NavMenu.razor.cs`
 - Modify: `src/MSG.BlazorApp.Web/Components/Layout/NavMenu.razor`
 - Modify: `src/MSG.BlazorApp.Contracts/Localization/SharedResource.resx`
 - Modify: `src/MSG.BlazorApp.Contracts/Localization/SharedResource.en-US.resx`
 
 **Interfaces:**
-- Consumes: nothing new.
-- Produces: all `Posts.*`, `PostMultimedia.*`, `Nav.Content`, `Nav.Posts`, `Msg.Post*`, and the three `Validation.*` keys referenced by Tasks 5 and 13–16.
+- Consumes: `Features:PostsEnabled` config key (Task 11).
+- Produces: all `Posts.*`, `PostMultimedia.*`, `Nav.Content`, `Nav.Posts`, `Msg.Post*`, and the three `Validation.*` keys referenced by Tasks 5 and 13–16, plus the nav gate.
 
-- [ ] **Step 1: Add the nav entry**
+- [ ] **Step 1: Add the `PostsEnabled` property**
 
-In `src/MSG.BlazorApp.Web/Components/Layout/NavMenu.razor`, add this new `AuthorizeView` block right after the `Catalog` group's closing `</AuthorizeView>` (after line 17):
+`NavMenu.razor.cs` already injects `IConfiguration Configuration` and exposes `LinkedInEnabled` the same way — add a sibling property:
 
-```razor
-    <AuthorizeView Policy="Permission:Posts.View">
-        <MudNavGroup Title="@L["Nav.Content"]" Icon="@Icons.Material.Filled.Article" Expanded="false">
-            <MudNavLink Href="/content/posts" Icon="@Icons.Material.Filled.PostAdd" Match="NavLinkMatch.Prefix">
-                @L["Nav.Posts"]
-            </MudNavLink>
-        </MudNavGroup>
-    </AuthorizeView>
+```csharp
+    private bool LinkedInEnabled => Configuration.GetValue<bool>("Features:LinkedInEnabled");
+    private bool PostsEnabled => Configuration.GetValue<bool>("Features:PostsEnabled");
 ```
 
-- [ ] **Step 2: Add the resx keys (Spanish, default culture)**
+- [ ] **Step 2: Add the nav entry**
+
+In `src/MSG.BlazorApp.Web/Components/Layout/NavMenu.razor`, add this new block right after the `Catalog` group's closing `</AuthorizeView>` (after line 17):
+
+```razor
+    @if (PostsEnabled)
+    {
+        <AuthorizeView Policy="Permission:Posts.View">
+            <MudNavGroup Title="@L["Nav.Content"]" Icon="@Icons.Material.Filled.Article" Expanded="false">
+                <MudNavLink Href="/content/posts" Icon="@Icons.Material.Filled.PostAdd" Match="NavLinkMatch.Prefix">
+                    @L["Nav.Posts"]
+                </MudNavLink>
+            </MudNavGroup>
+        </AuthorizeView>
+    }
+```
+
+- [ ] **Step 3: Add the resx keys (Spanish, default culture)**
 
 Add these `<data>` entries to `src/MSG.BlazorApp.Contracts/Localization/SharedResource.resx`, following the file's existing `<data name="..." xml:space="preserve"><value>...</value></data>` format:
 
@@ -3641,6 +3809,7 @@ Add these `<data>` entries to `src/MSG.BlazorApp.Contracts/Localization/SharedRe
 |---|---|
 | `Nav.Content` | Contenido |
 | `Nav.Posts` | Publicaciones |
+| `Posts.FeatureDisabled` | Esta función está deshabilitada. |
 | `Posts.ListTitle` | Publicaciones |
 | `Posts.CreateTitle` | Nueva publicación |
 | `Posts.EditTitle` | Editar publicación |
@@ -3695,12 +3864,13 @@ Example of the exact XML shape to add (repeat for each row above):
   </data>
 ```
 
-- [ ] **Step 3: Add the same keys (English) to `SharedResource.en-US.resx`**
+- [ ] **Step 4: Add the same keys (English) to `SharedResource.en-US.resx`**
 
 | Key | Value (en-US) |
 |---|---|
 | `Nav.Content` | Content |
 | `Nav.Posts` | Posts |
+| `Posts.FeatureDisabled` | This feature is disabled. |
 | `Posts.ListTitle` | Posts |
 | `Posts.CreateTitle` | New Post |
 | `Posts.EditTitle` | Edit Post |
@@ -3747,7 +3917,7 @@ Example of the exact XML shape to add (repeat for each row above):
 | `Validation.PostSeoUrlAlreadyExists` | A post with that URL already exists. |
 | `Validation.ValidToBeforeValidFrom` | The end date cannot be before the start date. |
 
-- [ ] **Step 4: Build and run the full test suite**
+- [ ] **Step 5: Build and run the full test suite**
 
 ```bash
 dotnet build MSG.BlazorApp.slnx
@@ -3756,11 +3926,11 @@ dotnet test MSG.BlazorApp.slnx
 
 Expected: `Build succeeded.` and all tests pass, including `AppFeaturesTests` (verify it doesn't hardcode the feature/group count in a way that breaks when `Posts`/`Content` are added — if it does, update that test's expected count).
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add src/MSG.BlazorApp.Web/Components/Layout/NavMenu.razor src/MSG.BlazorApp.Contracts/Localization/SharedResource.resx src/MSG.BlazorApp.Contracts/Localization/SharedResource.en-US.resx
-git commit -m "feat: add Posts navigation entry and localization keys"
+git add src/MSG.BlazorApp.Web/Components/Layout/NavMenu.razor src/MSG.BlazorApp.Web/Components/Layout/NavMenu.razor.cs src/MSG.BlazorApp.Contracts/Localization/SharedResource.resx src/MSG.BlazorApp.Contracts/Localization/SharedResource.en-US.resx
+git commit -m "feat: add Posts navigation entry (flag-gated) and localization keys"
 ```
 
 ---
@@ -3783,25 +3953,34 @@ Expected: `Build succeeded.` with zero warnings about the new `Post`/`PostMultim
 dotnet test MSG.BlazorApp.slnx
 ```
 
-Expected: all tests pass — existing suite plus every test added in Tasks 5, 6, 7, 8, 9, 10, 12, and 17's `AppFeaturesTests` check.
+Expected: all tests pass — existing suite plus every test added in Tasks 5, 6, 7, 8, 9, 10, 11, 12, and 17's `AppFeaturesTests` check.
 
-- [ ] **Step 3: Manual smoke test**
+- [ ] **Step 3: Manual smoke test — feature enabled**
 
 ```bash
 dotnet run --project src/MSG.BlazorApp.Web
 ```
 
-Log in as `admin@msgapp.com` / `Admin@123456`, confirm:
+With `Features:PostsEnabled: true` (the default set in Task 11), log in as `admin@msgapp.com` / `Admin@123456`, confirm:
 - "Content" → "Posts" appears in the nav.
 - Create a post with the `default` template selected, some multimedia, and SEO fields; confirm it saves and the list shows it.
 - Edit the post, clear the template, save, and confirm `PreRenderedLiquidHtml` is cleared (check via the "Template & Layout" tab preview going blank).
 - Use "Import Document" with a small `.docx` and a `.pdf` file, confirm text lands in the content editor.
 
-- [ ] **Step 4: Report results**
+- [ ] **Step 4: Manual smoke test — feature disabled (removability check)**
+
+Stop the app, set `Features:PostsEnabled` to `false` in `appsettings.json` (or `appsettings.Development.json`/user secrets, whichever this project actually reads at runtime), restart, and confirm:
+- "Content" → "Posts" no longer appears in the nav.
+- Navigating directly to `/content/posts` shows the "feature disabled" alert instead of crashing.
+- A direct `GET /api/posts` call (e.g. via the Scalar UI at whatever path this project's Api project exposes it) returns `404`, not a `500`.
+
+Restore `Features:PostsEnabled` to `true` afterward so the feature stays on by default for this project.
+
+- [ ] **Step 5: Report results**
 
 Summarize build output and test pass/fail counts per the project rule in `CLAUDE.md` ("Report build and test results before considering the task done").
 
-- [ ] **Step 5: Final commit (if any smoke-test fixes were needed)**
+- [ ] **Step 6: Final commit (if any smoke-test fixes were needed)**
 
 ```bash
 git add -A
