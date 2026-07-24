@@ -17,13 +17,13 @@
     }
     else
     {
-        <MudPaper Elevation="2" Class="pa-4 d-flex flex-column" Style="flex: 1; min-height: 0;">
+        <MudPaper Elevation="2" Class="pa-4 d-flex flex-column" Style="flex: 1;">
             <MudTabs ActivePanelIndex="_activeIndex"
                      ActivePanelIndexChanged="OnTabChangedAsync"
                      Elevation="0"
                      Rounded="true"
                      ApplyEffectsToContainer="true"
-                     PanelClass="pt-4">
+                     TabPanelsClass="pt-4 overflow-y-auto">
                 @foreach (var role in _roles)
                 {
                     <MudTabPanel Text="@role.Name" ID="@role.Id">

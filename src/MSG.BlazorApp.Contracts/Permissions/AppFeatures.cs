@@ -29,9 +29,9 @@ public static class AppFeatures
     public static readonly IReadOnlyDictionary<string, string[]> Groups =
         new Dictionary<string, string[]>
         {
-            ["Catalog"] = [ItemCategories, Items, Currencies, Languages],
+            ["Catalog"] = [ItemCategories, Items],
             ["Georeferences"] = [Countries, Provinces, Cities],
-            ["Admin"]   = [Users, Roles, AuditLog, SystemLog, BackgroundJobs],
+            ["Admin"]   = [Users, Roles, Currencies, Languages, AuditLog, SystemLog, BackgroundJobs],
             ["Social"] = [LinkedIn]
         };
 
