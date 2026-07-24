@@ -37,6 +37,11 @@
                     @L["Nav.Currencies"]
                 </MudNavLink>
             </AuthorizeView>
+            <AuthorizeView Policy="Permission:Languages.View" Context="languagesCtx">
+                <MudNavLink Href="/catalog/languages" Icon="@Icons.Material.Filled.Language" Match="NavLinkMatch.Prefix">
+                    @L["Nav.Languages"]
+                </MudNavLink>
+            </AuthorizeView>
             <AuthorizeView Policy="Permission:Countries.View" Context="geoCtx">
                 <MudNavLink Href="/georeferences/countries" Icon="@Icons.Material.Filled.Flag" Match="NavLinkMatch.Prefix">
                         @L["Nav.Countries"]
