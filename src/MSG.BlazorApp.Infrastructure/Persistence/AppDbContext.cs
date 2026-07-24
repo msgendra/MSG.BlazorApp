@@ -7,6 +7,7 @@ using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Domain.Attributes;
 using MSG.BlazorApp.Domain.Entities;
 using MSG.BlazorApp.Domain.Entities.LinkedIn;
+using MSG.BlazorApp.Domain.Entities.Posts;
 using MSG.BlazorApp.Domain.Interfaces;
 
 namespace MSG.BlazorApp.Infrastructure.Persistence;
@@ -37,6 +38,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<LinkedInConnection> LinkedInConnections => Set<LinkedInConnection>();
     public DbSet<LinkedInPost> LinkedInPosts => Set<LinkedInPost>();
     public DbSet<LinkedInCredential> LinkedInCredentials => Set<LinkedInCredential>();
+    public DbSet<Post> Posts => Set<Post>();
+    public DbSet<PostMultimedia> PostMultimedia => Set<PostMultimedia>();
 
     private static readonly HashSet<Type> _skippedEntityTypes =
     [
@@ -263,6 +266,39 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             e.Property(c => c.ClientId).HasMaxLength(200).IsRequired();
             e.Property(c => c.ClientSecretProtected).HasMaxLength(4000);
             e.HasIndex(c => c.ConnectionType).IsUnique();
+        });
+
+        builder.Entity<Post>(e =>
+        {
+            e.ToTable("Posts");
+            e.Property(p => p.Title).HasMaxLength(300).IsRequired();
+            e.Property(p => p.SeoUrl).HasMaxLength(300).IsRequired();
+            e.Property(p => p.ShortDescription).HasMaxLength(1000);
+            e.Property(p => p.Author).HasMaxLength(200);
+            e.Property(p => p.Language).HasMaxLength(10).IsRequired();
+            e.Property(p => p.Status).HasConversion<string>();
+            e.HasIndex(p => p.SeoUrl).IsUnique();
+            e.OwnsOne(p => p.Seo, seo =>
+            {
+                seo.Property(s => s.MetaTitle).HasMaxLength(300);
+                seo.Property(s => s.MetaDescription).HasMaxLength(500);
+                seo.Property(s => s.MetaKeywords).HasMaxLength(500);
+                seo.Property(s => s.CanonicalUrl).HasMaxLength(500);
+                seo.Property(s => s.OgImageUrl).HasMaxLength(500);
+            });
+        });
+
+        builder.Entity<PostMultimedia>(e =>
+        {
+            e.ToTable("PostMultimedia");
+            e.Property(m => m.Name).HasMaxLength(200).IsRequired();
+            e.Property(m => m.FileUrl).HasMaxLength(500).IsRequired();
+            e.Property(m => m.MediaType).HasConversion<string>();
+            e.HasOne(m => m.Post)
+                .WithMany(p => p.Multimedia)
+                .HasForeignKey(m => m.PostId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(m => !m.Post.IsDeleted);
         });
 
         foreach (var entityType in builder.Model.GetEntityTypes())
