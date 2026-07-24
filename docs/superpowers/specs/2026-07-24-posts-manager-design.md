@@ -23,13 +23,42 @@ The feature is user-facing "Posts Manager"; the domain model uses `Post` (not
 table `Posts` / `PostMultimedia`, admin routes under `/content/posts/...`,
 resx key namespace `Posts.*`, API routes `/api/posts`.
 
+## Feature Module Structure
+
+Posts Manager is built as an optional, removable feature module — the same
+isolation convention already established by the LinkedIn integration (see
+`.claude/memory/feature_module_removal_guide.md` and
+`.claude/memory/project_linkedin_integration.md`), so a derived project that
+doesn't need Posts can flag-disable or fully delete it later without hunting
+for scattered references.
+
+**Per-layer folder convention** (mirrors LinkedIn exactly):
+
+| Layer | Folder |
+|---|---|
+| Domain | `Entities/Posts/` (entities, enum, and value object together — matches how `LinkedInConnectionType`/`LinkedInPostStatus` sit beside their entities) |
+| Contracts | `Posts/` at the top level (matches `Contracts/LinkedIn/`) |
+| Application | `Features/Posts/` — service interfaces **and** validators live here, not in the shared `Interfaces/`/`Validators/` folders. LinkedIn's own retrospective flags validators-in-a-shared-folder as the one mistake that made its removal harder — Posts avoids repeating it. |
+| Infrastructure | `Features/Posts/` — service implementations, the Fluid template renderer, the document extractor, and `PostTemplateSettings` all live here, not in `Services/`/`Settings/` |
+| Web | `Components/Pages/Features/Posts/` — admin pages, plus `PostViewer`/`SeoHead` (Posts-specific, so they move out of the generic `Components/Shared/` bucket LinkedIn never needed to use for this) |
+| Api | `Controllers/Features/Posts/` — extends the same convention one layer LinkedIn never needed (LinkedIn has no Api-project controller) |
+| Tests | `Features/Posts/` under the test project root |
+
+**Feature flag:** `Features:PostsEnabled` in `appsettings.json`, read in exactly the same two composition spots LinkedIn uses:
+- `InfrastructureServiceExtensions.AddInfrastructureServices` — `if (configuration.GetValue<bool>("Features:PostsEnabled")) { services.AddPostsFeature(configuration); }`, where `AddPostsFeature` is the one new extension method (mirrors `AddLinkedInFeature`) that registers every Posts service.
+- `NavMenu.razor.cs` — a `PostsEnabled` bool property gates the nav entry, exactly like `LinkedInEnabled`.
+
+**Compile-time route caveat (same as LinkedIn):** Blazor `@page` routes and MVC controller routes are both discovered at compile time / via assembly scanning, regardless of whether the flag is on. Disabling the flag only stops DI registration — it doesn't remove the route. Two consequences, handled the same way LinkedIn's `Composer.razor.cs` handles it:
+- **Blazor pages** (`PostList`, `PostEditor`): inject `IServiceProvider` instead of the service directly, resolve via `ServiceProvider.GetService<IPostService>()` in `OnInitializedAsync`, and show a "feature disabled" `MudAlert` instead of the normal UI when it comes back null.
+- **`PostsController`** (Api project, new territory LinkedIn didn't need): the constructor takes `IConfiguration`, and every action returns `NotFound()` immediately if `Features:PostsEnabled` is `false` — otherwise a disabled feature would surface as a raw DI-resolution 500 instead of a clean 404.
+
 ## Domain Model
 
 ```csharp
-// MSG.BlazorApp.Domain/Enums/PostStatus.cs
+// MSG.BlazorApp.Domain/Entities/Posts/PostStatus.cs
 public enum PostStatus { Draft, Published, Archived, Scheduled }
 
-// MSG.BlazorApp.Domain/ValueObjects/SeoMetadata.cs — EF owned type
+// MSG.BlazorApp.Domain/Entities/Posts/SeoMetadata.cs — EF owned type
 public class SeoMetadata
 {
     public string MetaTitle { get; set; } = string.Empty;
@@ -39,7 +68,7 @@ public class SeoMetadata
     public string OgImageUrl { get; set; } = string.Empty;
 }
 
-// MSG.BlazorApp.Domain/Entities/Post.cs
+// MSG.BlazorApp.Domain/Entities/Posts/Post.cs
 public class Post : SoftDeletableEntity
 {
     public Guid Id { get; set; }
@@ -72,7 +101,7 @@ public class Post : SoftDeletableEntity
     public List<PostMultimedia> Multimedia { get; set; } = new();
 }
 
-// MSG.BlazorApp.Domain/Entities/PostMultimedia.cs — same shape as ItemMultimedia
+// MSG.BlazorApp.Domain/Entities/Posts/PostMultimedia.cs — same shape as ItemMultimedia
 public class PostMultimedia : AuditableEntity
 {
     public int Id { get; set; }
@@ -126,7 +155,7 @@ One EF migration adds `Posts` + `PostMultimedia` + the `SeoUrl` unique index.
 
 ## Services
 
-### `IPostTemplateRenderer` (Infrastructure)
+### `IPostTemplateRenderer` (`Application/Features/Posts/`, implemented in `Infrastructure/Features/Posts/`)
 
 ```csharp
 public interface IPostTemplateRenderer
@@ -142,11 +171,13 @@ public interface IPostTemplateRenderer
 - Uses `TemplateOptions.MemberAccessStrategy.IgnoreCasing = true`, exposing
   `post.title`, `post.author`, `post.content_html`, `post.multimedia`
   (`{url, title, type}` per item) — same casing convention as email templates.
-- Per Fluid's own performance guidance, the parsed `IFluidTemplate` is cached in
-  a `ConcurrentDictionary<string, (IFluidTemplate Template, DateTime Mtime)>`
-  keyed by `templateId`; cache entry invalidates when the file's last-write-time
-  changes, so edited templates take effect without an app restart. `TemplateOptions`
-  and `FluidParser` are created once (singleton) and reused, per Fluid's docs.
+- Mirrors `FluidEmailTemplateService` exactly: parses the template fresh on every
+  `RenderAsync` call rather than adding a manual cache layer. Safe because
+  rendering only ever happens on save or on an explicit preview click in the
+  editor — never on a hot read path — so the extra parse cost is immaterial,
+  and it keeps this codebase's two Fluid-based renderers consistent with each
+  other. `TemplateOptions` and `FluidParser` are still created once (singleton)
+  and reused, per Fluid's own performance guidance.
 - **Pre-render on save** (write-heavy): after `PostService.CreateAsync` /
   `UpdateAsync` persists the row, if `SelectedTemplateId` is set, call
   `RenderAsync` and store the result back into `PreRenderedLiquidHtml` in the
@@ -155,7 +186,7 @@ public interface IPostTemplateRenderer
   (synchronous, not a Hangfire job) — Liquid rendering is microseconds—milliseconds
   and the caller is already waiting on the save round-trip.
 
-### `IDocumentTextExtractor` (Infrastructure)
+### `IDocumentTextExtractor` (`Application/Features/Posts/`, implemented in `Infrastructure/Features/Posts/`)
 
 ```csharp
 public interface IDocumentTextExtractor
@@ -178,7 +209,7 @@ public interface IDocumentTextExtractor
 - New package references: `DocumentFormat.OpenXml`, `PdfPig` — both added to
   `MSG.BlazorApp.Infrastructure.csproj`.
 
-### `PostMultimediaService`
+### `PostMultimediaService` (`Infrastructure/Features/Posts/`)
 
 Mirrors `ItemMultimediaService` exactly:
 - `SaveFileAsync` writes to `{WebRootPath}/uploads/Posts/{Guid:N}{ext}`, returns
@@ -248,7 +279,7 @@ Action bar: **"Import Document (.docx/.pdf)"** — file picker, calls
 `IDocumentTextExtractor.ExtractPlainTextAsync`, wraps result into `<p>` blocks,
 appends/inserts into `ContentHtml`.
 
-### `PostViewer.razor`
+### `PostViewer.razor` (`Web/Components/Pages/Features/Posts/`)
 
 Single component, `ArticleViewMode` enum: `Card`, `ListItem`, `Detail`.
 
@@ -269,10 +300,12 @@ Single component, `ArticleViewMode` enum: `Card`, `ListItem`, `Detail`.
   - Injects `Seo` into `<PageTitle>` / Open Graph `<HeadContent>` meta tags via
     a small shared `SeoHead.razor` component.
 
-### API (`MSG.BlazorApp.Api`)
+### API (`MSG.BlazorApp.Api/Controllers/Features/Posts/PostsController.cs`)
 
 JWT-authenticated, same convention as `ItemCategoriesController` (per decision:
-consistent auth over an anonymous public feed).
+consistent auth over an anonymous public feed). Every action additionally
+short-circuits to `NotFound()` when `Features:PostsEnabled` is `false` — see
+"Feature Module Structure" above.
 
 ```
 GET    /api/posts?page=&pageSize=&status=&language=   -> PagedResult<PostListItemDto>
@@ -293,7 +326,9 @@ and detail endpoints; the same JWT auth pipeline as the rest of the API
 - `AppFeatures.Groups["Content"] = [Posts]` — new group (separate from
   `Catalog`), features `Posts.View` / `Posts.Add` / `Posts.Edit` / `Posts.Delete`.
   Picked up automatically by `SeedDataService` via `AppFeatures.All`.
-- New admin nav section "Content" → "Posts".
+- New admin nav section "Content" → "Posts", additionally gated by
+  `@if (PostsEnabled)` reading `Features:PostsEnabled` — see "Feature Module
+  Structure" above.
 - Resx key namespace: `Posts.*`.
 
 ## Rich Text Editor
@@ -327,9 +362,8 @@ fallback render path.
 - `PostMultimediaServiceTests`: save/delete file, `SetPrimaryAsync` clears
   siblings — mirrors `ItemMultimediaServiceTests`.
 - `PostTemplateRendererTests`: renders a fixture `.liquid` template against a
-  `PostDetailDto`; asserts the same `IFluidTemplate` instance is reused across
-  two calls (cache hit); asserts cache invalidates when the file's mtime
-  changes.
+  `PostDetailDto`; asserts template-not-found throws; asserts available-template
+  discovery lists `.liquid` files by id.
 - `DocumentTextExtractorTests`: fixture `.docx`/`.pdf` files; asserts extracted
   text strips styling; asserts the PDF path uses `ContentOrderTextExtractor`
   (reading-order correctness).
