@@ -63,12 +63,60 @@ nav, user profile menu) that doesn't apply to anonymous readers.
 
 ## Output Caching
 
-`AddOutputCache()` registered in `Program.cs` (or the existing Posts feature
-composition extension, if flag-gated registration is preferred) with one named
-policy, e.g. `"PostsPublic"`, applied via `@attribute
-[OutputCache(PolicyName = "PostsPublic")]` on both new page components. Every
-cached response is tagged (e.g. tag `"posts"`, plus a per-post tag like
-`$"post-{seoUrl}"` on the detail page) so it can be evicted precisely.
+**Correction from the originally-approved design, found during Context7
+validation:** `[OutputCache]` as a per-component `@attribute` is only
+documented for Minimal APIs, MVC actions, and Razor Pages — not Blazor Razor
+Components. `MapRazorComponents<App>()` registers a single ASP.NET Core
+endpoint for the entire component tree; routing between `/posts`, `/dashboard`,
+etc. happens inside the Blazor router, not through distinct endpoint metadata
+ASP.NET Core's routing layer can see. A `@attribute [OutputCache]` on
+`PostList`/`PostDetail` would silently do nothing.
+
+The correct mechanism: register `AddOutputCache()` with one named policy that
+matches by **request path**, and apply it once, to the single
+`MapRazorComponents<App>()` endpoint builder returned in
+`WebEndpointExtensions.MapWebEndpoints`:
+
+```csharp
+builder.Services.AddOutputCache(options =>
+{
+    options.AddPolicy("PostsPublic", policy => policy
+        .With(ctx => ctx.HttpContext.Request.Path.StartsWithSegments("/posts"))
+        .Tag("posts")
+        .Expire(TimeSpan.FromMinutes(10))
+        .VaryByValue(ctx => new ValueTask<string>(
+            ctx.Request.Cookies[".AspNetCore.Culture"] ?? "default")));
+});
+```
+
+The `VaryByValue` on the culture cookie is required, not optional: without it,
+the first visitor's language (es or en-US, per this app's culture-cookie
+convention — see `.claude/memory/localization.md`) would be baked into the
+cached response and served to every subsequent visitor regardless of their own
+cookie, since the request path alone (`/posts` or `/posts/{seoUrl}`) doesn't
+encode culture.
+
+```csharp
+app.MapRazorComponents<MSG.BlazorApp.Web.Components.App>()
+    .AddInteractiveServerRenderMode()
+    .CacheOutput("PostsPublic");
+```
+
+`app.UseOutputCache()` must be added to the middleware pipeline (after
+`UseAuthorization`, before endpoint execution) in `Program.cs`. Because the
+policy's `With` predicate only matches `/posts*` paths, every other Blazor
+route (admin pages, login, etc.) passes through uncached — the single endpoint
+mapping is shared, but caching behavior is scoped correctly by path.
+
+Per-post tags require either a custom `IOutputCachePolicy` class or mutating
+`HttpContext.Features` at runtime, neither of which Context7 could confirm as
+a documented, reliable pattern for Blazor Static SSR responses — so this design
+uses a single `"posts"` tag covering both the list and every detail page.
+Every `PostService.CreateAsync`/`UpdateAsync`/`DeleteAsync` call evicts that
+one tag, invalidating the list and all detail pages together. Given Posts is
+an admin-authored, low-write-frequency feature, this trades a small amount of
+eviction precision (the whole tag clears instead of just one slug) for a
+mechanism built entirely from documented, supported APIs.
 
 **Invalidation:** tag-based eviction, not a time-based TTL as the primary
 mechanism (a short TTL as a safety net is fine, but the write side should
