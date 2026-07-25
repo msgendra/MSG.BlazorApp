@@ -378,11 +378,11 @@ In `src/MSG.BlazorApp.Web/Extensions/WebServiceExtensions.cs`, add the registrat
                 .Tag("posts")
                 .Expire(TimeSpan.FromMinutes(10))
                 .VaryByValue(ctx => new KeyValuePair<string, string>(
-                    "culture", ctx.HttpContext.Request.Cookies[".AspNetCore.Culture"] ?? "default")));
+                    "culture", ctx.Request.Cookies[".AspNetCore.Culture"] ?? "default")));
         });
 ```
 
-Note: `.With(...)` and this `VaryByValue(...)` overload both receive an `OutputCacheContext` (which exposes `.HttpContext`), not an `HttpContext` directly — confirmed via the official `.With(c => c.HttpContext.Request.Path.StartsWithSegments("/blog")).Tag("tag-blog")` example in the ASP.NET Core output caching docs.
+Note: `.With(...)`'s predicate receives an `OutputCacheContext` (which exposes `.HttpContext`), but `.VaryByValue(...)`'s single-value overload receives `HttpContext` directly — confirmed against the installed .NET 10 SDK reference assembly (`Microsoft.AspNetCore.OutputCaching.xml`) during Task 3's implementation. Don't add `.HttpContext` inside the `VaryByValue` lambda.
 
 - [ ] **Step 2: Add the output cache middleware**
 
@@ -888,3 +888,142 @@ Start the app (`dotnet run --project src/MSG.BlazorApp.Web`) and, in a browser w
 - [ ] **Step 4: Report results**
 
 Report the build result, test result (pass/fail counts), and the outcome of each manual checklist item to the user before considering the feature complete.
+
+---
+
+## Post-verification amendment (added after live Task 9 verification found a plan defect)
+
+Task 9's live curl-based verification found that the plan's "Static SSR, no `@rendermode`" premise for Tasks 7-8 does not actually hold in this app: `src/MSG.BlazorApp.Web/Components/App.razor:10,13` sets a **global** `@rendermode="new InteractiveServerRenderMode(prerender: false)"` on `<HeadOutlet>` and `<Routes>` — contradicting this repo's own CLAUDE.md rule ("No global render mode — per-page `@rendermode`"). Every existing page masks this by declaring its own per-page `@rendermode` (confirmed via `grep -rl '^@page' --include="*.razor"` cross-checked against `@rendermode` presence — only the pre-existing `Error.razor` and the two new Posts pages lack one). Because the two new Posts pages intentionally have no `@rendermode` of their own, they inherit the root's `prerender: false` instead of genuine static rendering, which means:
+1. `/posts/{bad-slug}` returns HTTP 200, not 404 — the 404-setting code in `PublicPostList.razor.cs`/`PublicPostDetail.razor.cs` runs later, over the SignalR circuit, after the real HTTP response has already shipped.
+2. `SeoHead`'s meta tags likely never reach real crawlers for the same reason.
+3. Output caching never engages — every Razor Components response carries a fresh antiforgery `Set-Cookie` header (from this app's global `app.UseAntiforgery()`), and ASP.NET Core's output cache refuses to store any response containing `Set-Cookie`.
+
+User decision: remove the global `@rendermode` from `App.razor` (confirmed safe — every other page already overrides it with its own), then re-verify. If the antiforgery cookie still blocks caching after that fix, suppress antiforgery cookie issuance for just the two `/posts` routes (they are pure anonymous GET content with no forms, so antiforgery protection serves no purpose on them).
+
+### Task 10: Remove the global render mode from `App.razor`
+
+**Files:**
+- Modify: `src/MSG.BlazorApp.Web/Components/App.razor`
+
+**Interfaces:**
+- Consumes: nothing new.
+- Produces: `PublicPostList`/`PublicPostDetail` (Tasks 7-8) become genuinely Static SSR, since they no longer inherit an ancestor-imposed interactive render mode. Every other existing page is unaffected because each already declares its own `@rendermode`.
+
+No automated test — this is a global rendering-pipeline change verified by (a) a full build + full test suite pass (regression safety net across the whole app), and (b) a live re-run of Task 9's curl checks against `/posts` and `/posts/{bad-slug}`, plus a curl sanity check against one unrelated existing page (e.g. `/login`) to confirm it still returns 200 and still behaves as an interactive page (since it declares its own `@rendermode`).
+
+- [ ] **Step 1: Remove the global `@rendermode` attributes**
+
+In `src/MSG.BlazorApp.Web/Components/App.razor`, remove the `@rendermode` attribute from both `<HeadOutlet>` and `<Routes>`:
+
+```razor
+    <HeadOutlet />
+</head>
+<body>
+    <Routes />
+```
+
+(Everything else in the file — the `<head>` links, scripts, `blazor-error-ui` div — stays exactly as-is.)
+
+- [ ] **Step 2: Build and run the full test suite**
+
+Run: `dotnet build MSG.BlazorApp.slnx`
+Expected: Build succeeds, 0 errors.
+
+Run: `dotnet test MSG.BlazorApp.slnx`
+Expected: All 426 existing tests still pass (this change touches no C# logic, only a root-level Razor directive, so no test should be affected — a failure here would indicate some page unexpectedly depended on the global default).
+
+- [ ] **Step 3: Live re-verification via curl**
+
+Start the app (`dotnet run --project src/MSG.BlazorApp.Web --launch-profile http`), then:
+
+1. `curl -s -D - -o /dev/null -w "HTTP_STATUS:%{http_code}\n" http://localhost:5138/posts/this-slug-does-not-exist-12345` — expect `HTTP_STATUS:404` (this was the broken case; confirm it's fixed).
+2. `curl -s -o body.html http://localhost:5138/posts` then search `body.html` case-insensitively for the string "post" — expect at least one match now (the actual list markup, not just the empty bootstrap shell).
+3. `curl -s -D - -o /dev/null http://localhost:5138/login` — expect `HTTP/1.1 200` still, confirming an existing interactive page is unaffected.
+4. Re-run the three-consecutive-`GET /posts`-requests antiforgery-cookie check from Task 9: `curl -s -o /dev/null -D - http://localhost:5138/posts` three times in a row, and check whether a `Set-Cookie: .AspNetCore.Antiforgery...` header is still present on each response, and whether its value still differs every time. Record the outcome — this determines whether Task 11 (antiforgery suppression) is still needed.
+
+Stop the dev server by its own PID only (never a broad "kill all dotnet" command) when done.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/MSG.BlazorApp.Web/Components/App.razor
+git commit -m "fix: remove global interactive rendermode so static-SSR pages work"
+```
+
+- [ ] **Step 5: Report the curl re-verification outcome**
+
+In the task report, explicitly state: (a) does `/posts/{bad-slug}` now return 404, (b) does `/posts` body now contain real Posts markup, (c) is `/login` still unaffected, (d) is the antiforgery `Set-Cookie` header still present on `/posts` responses (this determines whether Task 11 below is still necessary).
+
+---
+
+### Task 11: Suppress the antiforgery cookie on the two public Posts routes (only if Task 10's re-verification shows it's still needed)
+
+**Do not start this task until Task 10's report explicitly confirms the antiforgery `Set-Cookie` header is still present on `/posts` responses after the render-mode fix.** If Task 10's re-verification shows the cookie is already gone (a plausible side effect of these pages no longer running an interactive circuit at all), skip this task entirely and go straight to a final re-run of Task 9's full manual checklist.
+
+**Files:**
+- Modify: `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostList.razor`
+- Modify: `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostDetail.razor`
+
+**Interfaces:**
+- Consumes: `Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken` attribute (confirmed via ASP.NET Core docs — `@attribute [RequireAntiforgeryToken(required: false)]`).
+- Produces: these two routes no longer require/issue antiforgery protection, since they are pure anonymous GET content pages with no forms — unblocking the `PostsPublic` output cache policy from Task 3, which cannot store any response carrying a `Set-Cookie` header.
+
+No automated test — verified by a live curl re-check (Step 3 below).
+
+- [ ] **Step 1: Add the attribute to both pages**
+
+In `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostList.razor`, add right after the existing `@page`/`@layout` directives:
+
+```razor
+@page "/posts"
+@layout PublicLayout
+@attribute [Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken(required: false)]
+@using MSG.BlazorApp.Contracts.Posts
+@inject IStringLocalizer<SharedResource> L
+```
+
+In `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostDetail.razor`, add the same attribute right after its `@page`/`@layout` directives:
+
+```razor
+@page "/posts/{SeoUrl}"
+@layout PublicLayout
+@attribute [Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken(required: false)]
+@inject IStringLocalizer<SharedResource> L
+```
+
+- [ ] **Step 2: Build to verify it compiles**
+
+Run: `dotnet build MSG.BlazorApp.slnx`
+Expected: Build succeeds, 0 errors.
+
+- [ ] **Step 3: Live re-verification via curl**
+
+Start the app, then run the same three-consecutive-`GET /posts` antiforgery-cookie check from Task 10 Step 3.4. Expected this time: no `Set-Cookie: .AspNetCore.Antiforgery...` header on any of the three responses (or, if still present, it must be identical across all three — either outcome unblocks output caching; if the cookie value still differs across requests, this fix did not work and must be investigated further rather than declared done).
+
+Stop the dev server by its own PID only when done.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostList.razor src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostDetail.razor
+git commit -m "fix: disable antiforgery token requirement on public Posts routes to unblock output caching"
+```
+
+---
+
+### Task 12: Final re-verification of the full Task 9 manual checklist
+
+**Files:** none (verification only)
+
+- [ ] **Step 1: Full build + full test run**
+
+Run: `dotnet build MSG.BlazorApp.slnx` then `dotnet test MSG.BlazorApp.slnx`.
+Expected: 0 errors, all tests passing.
+
+- [ ] **Step 2: Re-run every item in Task 9's manual verification checklist**
+
+All eight checklist items from Task 9, Step 3 — including the two that require a real browser (culture-switch, and the `Features:PostsEnabled=false` toggle, which Task 9's live-verification pass flagged as a likely-separate gap since `InfrastructurePostsFeatureExtensions.AddPostsFeature` registers `IPostService` unconditionally rather than behind the flag — verify this specifically and report whether it's a real gap needing its own fix, or whether some other mechanism already covers it).
+
+- [ ] **Step 3: Report final results**
+
+Report the full outcome of every checklist item, plus explicit confirmation of the three original findings from Task 9 (404 status, SEO tags, output caching) — state clearly whether each is now fixed, to the user before considering the feature complete.
