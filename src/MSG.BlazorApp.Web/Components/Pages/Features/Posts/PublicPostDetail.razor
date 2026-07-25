@@ -1,0 +1,15 @@
+@* src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostDetail.razor *@
+@page "/posts/{SeoUrl}"
+@layout PublicLayout
+@inject IStringLocalizer<SharedResource> L
+
+@if (_notFound)
+{
+    <AppPageTitle Title="@L["Posts.PublicNotFoundTitle"]" />
+    <MudText Typo="Typo.h4" Class="mb-2">@L["Posts.PublicNotFoundTitle"]</MudText>
+    <MudText Typo="Typo.body1">@L["Posts.PublicNotFoundMessage"]</MudText>
+}
+else if (_post is not null)
+{
+    <PostViewer Mode="ArticleViewMode.Detail" Detail="_post" />
+}
