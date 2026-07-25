@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.DataProtection;
 using MudBlazor;
+using MudBlazor.Extensions;
 using MudBlazor.Services;
 using MSG.BlazorApp.Web.Configuration;
 using MSG.BlazorApp.Web.Services;
@@ -45,6 +46,7 @@ public static class WebServiceExtensions
             config.SnackbarConfiguration.ShowCloseIcon        = snackbar.GetValue<bool>("ShowCloseIcon",        true);
             config.SnackbarConfiguration.VisibleStateDuration = snackbar.GetValue<int>("VisibleStateDuration",  4000);
         });
+        builder.Services.AddMudExtensions();
 
         builder.Services.Configure<AppSettings>(builder.Configuration.GetSection(AppSettings.SectionName));
 

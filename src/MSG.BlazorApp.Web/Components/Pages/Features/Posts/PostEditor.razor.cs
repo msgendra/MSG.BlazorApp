@@ -109,8 +109,15 @@ public partial class PostEditor
     private void OnValidRangeChanged(DateRange? range)
     {
         _validRange = range ?? new DateRange(null, null);
-        _model.ValidFrom = _validRange.Start;
-        _model.ValidTo = _validRange.End;
+        // MudDateRangePicker yields DateTime.Kind=Unspecified; Npgsql rejects that for
+        // timestamptz columns ("only UTC is supported"). Tag as UTC without shifting the
+        // clock value, matching the AuditLogList.razor.cs convention for the same picker.
+        _model.ValidFrom = _validRange.Start.HasValue
+            ? DateTime.SpecifyKind(_validRange.Start.Value, DateTimeKind.Utc)
+            : null;
+        _model.ValidTo = _validRange.End.HasValue
+            ? DateTime.SpecifyKind(_validRange.End.Value, DateTimeKind.Utc)
+            : null;
     }
 
     private void OnTitleChanged(string title)
