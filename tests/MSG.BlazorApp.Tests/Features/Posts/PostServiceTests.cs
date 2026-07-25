@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -19,6 +20,7 @@ public class PostServiceTests : IDisposable
     private readonly PostService _sut;
     private readonly Mock<ICurrentUserService> _currentUser;
     private readonly Mock<IPostTemplateRenderer> _renderer;
+    private readonly Mock<IOutputCacheStore> _cacheStore;
 
     public PostServiceTests()
     {
@@ -35,8 +37,9 @@ public class PostServiceTests : IDisposable
         _renderer = new Mock<IPostTemplateRenderer>();
         _renderer.Setup(r => r.RenderAsync(It.IsAny<string>(), It.IsAny<PostDetailDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((string templateId, PostDetailDto post, CancellationToken _) => $"<rendered:{templateId}>{post.Title}</rendered>");
+        _cacheStore = new Mock<IOutputCacheStore>();
 
-        _sut = new PostService(new TestDbContextFactory(options, _currentUser.Object), _currentUser.Object, _renderer.Object, NullLogger<PostService>.Instance);
+        _sut = new PostService(new TestDbContextFactory(options, _currentUser.Object), _currentUser.Object, _renderer.Object, _cacheStore.Object, NullLogger<PostService>.Instance);
     }
 
     public void Dispose() => _db.Dispose();
@@ -346,5 +349,50 @@ public class PostServiceTests : IDisposable
         result.Success.Should().BeTrue();
         var updated = await _db.Posts.AsNoTracking().FirstAsync(x => x.Id == post.Id);
         updated.PreRenderedLiquidHtml.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task CreateAsync_EvictsPostsCacheTag()
+    {
+        var request = new CreatePostRequest
+        {
+            Title = "Cache Evict Post",
+            SeoUrl = "cache-evict-post",
+            Author = "Ana",
+            Language = "es"
+        };
+
+        await _sut.CreateAsync(request);
+
+        _cacheStore.Verify(c => c.EvictByTagAsync("posts", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_EvictsPostsCacheTag()
+    {
+        var post = MakePost("To Update", "to-update-cache");
+        await SeedPostAsync(post);
+
+        await _sut.UpdateAsync(new UpdatePostRequest
+        {
+            Id = post.Id,
+            Title = "Updated",
+            SeoUrl = "to-update-cache",
+            Author = "Ana",
+            Language = "es"
+        });
+
+        _cacheStore.Verify(c => c.EvictByTagAsync("posts", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_EvictsPostsCacheTag()
+    {
+        var post = MakePost("To Delete", "to-delete-cache");
+        await SeedPostAsync(post);
+
+        await _sut.DeleteAsync(post.Id);
+
+        _cacheStore.Verify(c => c.EvictByTagAsync("posts", It.IsAny<CancellationToken>()), Times.Once);
     }
 }

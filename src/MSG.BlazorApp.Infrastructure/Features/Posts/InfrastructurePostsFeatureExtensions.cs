@@ -10,6 +10,7 @@ public static class InfrastructurePostsFeatureExtensions
     {
         services.Configure<PostTemplateSettings>(configuration.GetSection("Posts"));
 
+        services.AddOutputCache();
         services.AddScoped<IPostService, PostService>();
         services.AddScoped<IPostMultimediaService, PostMultimediaService>();
         services.AddSingleton<IPostTemplateRenderer, PostTemplateRenderer>();

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Features.Posts;
@@ -16,17 +17,20 @@ public class PostService : IPostService
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly ICurrentUserService _currentUser;
     private readonly IPostTemplateRenderer _templateRenderer;
+    private readonly IOutputCacheStore _cacheStore;
     private readonly ILogger<PostService> _logger;
 
     public PostService(
         IDbContextFactory<AppDbContext> dbFactory,
         ICurrentUserService currentUser,
         IPostTemplateRenderer templateRenderer,
+        IOutputCacheStore cacheStore,
         ILogger<PostService> logger)
     {
         _dbFactory = dbFactory;
         _currentUser = currentUser;
         _templateRenderer = templateRenderer;
+        _cacheStore = cacheStore;
         _logger = logger;
     }
 
@@ -183,6 +187,7 @@ public class PostService : IPostService
                 .Include(x => x.Multimedia)
                 .FirstAsync(x => x.Id == post.Id, ct);
 
+            await _cacheStore.EvictByTagAsync("posts", ct);
             return ServiceResult<PostDetailDto>.Ok(MapToDetailDto(created));
         }
         catch (OperationCanceledException) { throw; }
@@ -230,6 +235,7 @@ public class PostService : IPostService
             }
 
             await db.SaveChangesAsync(ct);
+            await _cacheStore.EvictByTagAsync("posts", ct);
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
@@ -250,6 +256,7 @@ public class PostService : IPostService
 
             db.Posts.Remove(post);
             await db.SaveChangesAsync(ct);
+            await _cacheStore.EvictByTagAsync("posts", ct);
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
