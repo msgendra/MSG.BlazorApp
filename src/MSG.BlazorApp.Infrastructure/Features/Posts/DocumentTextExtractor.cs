@@ -8,15 +8,20 @@ namespace MSG.BlazorApp.Infrastructure.Features.Posts;
 
 public class DocumentTextExtractor : IDocumentTextExtractor
 {
-    public Task<string> ExtractPlainTextAsync(Stream fileStream, string fileName, CancellationToken ct = default)
+    public async Task<string> ExtractPlainTextAsync(Stream fileStream, string fileName, CancellationToken ct = default)
     {
         var ext = Path.GetExtension(fileName).ToLowerInvariant();
-        return ext switch
-        {
-            ".docx" => Task.FromResult(ExtractDocx(fileStream)),
-            ".pdf" => Task.FromResult(ExtractPdf(fileStream)),
-            _ => throw new NotSupportedException($"Unsupported document extension '{ext}'. Only .docx and .pdf are supported.")
-        };
+        if (ext is not (".docx" or ".pdf"))
+            throw new NotSupportedException($"Unsupported document extension '{ext}'. Only .docx and .pdf are supported.");
+
+        // Callers may hand us a forward-only stream (e.g. Blazor Server's
+        // IBrowserFile.OpenReadStream(), which has CanSeek = false) -- PdfPig requires
+        // seeking to parse the xref table, so always buffer into a seekable copy first.
+        await using var seekableStream = new MemoryStream();
+        await fileStream.CopyToAsync(seekableStream, ct);
+        seekableStream.Position = 0;
+
+        return ext == ".docx" ? ExtractDocx(seekableStream) : ExtractPdf(seekableStream);
     }
 
     private static string ExtractDocx(Stream stream)
