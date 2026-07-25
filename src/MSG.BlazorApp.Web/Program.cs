@@ -64,6 +64,18 @@ try
     app.UseStaticFiles();
     app.UseAuthentication();
     app.UseAuthorization();
+    app.Use(async (context, next) =>
+    {
+        context.Response.OnStarting(() =>
+        {
+            if (context.Request.Path.StartsWithSegments("/posts"))
+            {
+                context.Response.Headers.Remove("Set-Cookie");
+            }
+            return Task.CompletedTask;
+        });
+        await next();
+    });
     app.UseOutputCache();
     app.UseHangfireDashboard("/jobs", new DashboardOptions
     {
