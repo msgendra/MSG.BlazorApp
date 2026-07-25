@@ -84,8 +84,8 @@ builder.Services.AddOutputCache(options =>
         .With(ctx => ctx.HttpContext.Request.Path.StartsWithSegments("/posts"))
         .Tag("posts")
         .Expire(TimeSpan.FromMinutes(10))
-        .VaryByValue(ctx => new ValueTask<string>(
-            ctx.Request.Cookies[".AspNetCore.Culture"] ?? "default")));
+        .VaryByValue(ctx => new KeyValuePair<string, string>(
+            "culture", ctx.HttpContext.Request.Cookies[".AspNetCore.Culture"] ?? "default")));
 });
 ```
 
