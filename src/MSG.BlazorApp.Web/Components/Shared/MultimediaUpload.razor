@@ -19,7 +19,8 @@
 
         @if (MediaItems.Any())
         {
-            <MudDropContainer T="MediaUploadItem"
+            <MudDropContainer @ref="_dropContainer"
+                              T="MediaUploadItem"
                               Items="MediaItems.Where(m => !m.IsMarkedForDeletion).OrderBy(m => m.DisplayOrder).ToList()"
                               ItemsSelector="@((item, _) => true)"
                               ItemDropped="OnItemDropped"

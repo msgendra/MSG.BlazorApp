@@ -33,6 +33,11 @@ public partial class MultimediaUpload
     private List<(IBrowserFile File, string PreviewSrc)> _previews = [];
     private bool _dragging;
     private bool _existingCleared;
+    // MudDropContainer doesn't pick up property mutations on its bound Items (e.g. a
+    // deleted/favorited item) until its own internal snapshot is refreshed -- explicit
+    // Refresh() after every external mutation keeps it in sync (it self-refreshes only
+    // on its own drag-and-drop completion).
+    private MudDropContainer<MediaUploadItem>? _dropContainer;
 
     private bool ShowExistingUrl =>
         !string.IsNullOrEmpty(ExistingUrl) && !_existingCleared && _previews.Count == 0;
@@ -69,6 +74,7 @@ public partial class MultimediaUpload
                     MediaItems.Add(item);
                 }
                 await MediaItemsChanged.InvokeAsync(MediaItems);
+                _dropContainer?.Refresh();
                 return;
             }
 
@@ -149,6 +155,7 @@ public partial class MultimediaUpload
         item.IsMarkedForDeletion = true;
         RenumberDisplayOrder();
         await MediaItemsChanged.InvokeAsync(MediaItems);
+        _dropContainer?.Refresh();
     }
 
     private async Task RemovePending(MediaUploadItem item)
@@ -156,6 +163,7 @@ public partial class MultimediaUpload
         MediaItems.Remove(item);
         RenumberDisplayOrder();
         await MediaItemsChanged.InvokeAsync(MediaItems);
+        _dropContainer?.Refresh();
     }
 
     private async Task SetPrimary(MediaUploadItem item)
@@ -164,6 +172,7 @@ public partial class MultimediaUpload
             m.IsPrimary = false;
         item.IsPrimary = true;
         await MediaItemsChanged.InvokeAsync(MediaItems);
+        _dropContainer?.Refresh();
     }
 
     private async Task OnItemDropped(MudItemDropInfo<MediaUploadItem> dropInfo)
@@ -178,6 +187,7 @@ public partial class MultimediaUpload
         for (var i = 0; i < visible.Count; i++)
             visible[i].DisplayOrder = i;
         await MediaItemsChanged.InvokeAsync(MediaItems);
+        _dropContainer?.Refresh();
     }
 
     private void RenumberDisplayOrder()
