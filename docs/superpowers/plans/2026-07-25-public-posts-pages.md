@@ -956,9 +956,13 @@ In the task report, explicitly state: (a) does `/posts/{bad-slug}` now return 40
 
 ---
 
-### Task 11 (revised): Strip the antiforgery Set-Cookie header on `/posts*` via scoped middleware
+### Task 11 (revised, 2nd correction): Strip the antiforgery Set-Cookie header on `/posts*` via `Response.OnStarting`
 
-**First attempt failed and was reverted.** `@attribute [RequireAntiforgeryToken(required: false)]` was tried and confirmed (via live curl re-verification, and via Context7-sourced ASP.NET Core/Blazor docs) to only relax POST-validation enforcement — it does NOT stop Blazor's built-in `AntiforgeryStateProvider` from priming a token/cookie on every SSR page render. That attribute was reverted; do not re-add it. This revised task instead strips the `Set-Cookie` header at the HTTP pipeline level for just the two public Posts routes, before output caching evaluates the response.
+**Two prior attempts failed and were both reverted:**
+1. `@attribute [RequireAntiforgeryToken(required: false)]` only relaxes POST-validation — Blazor's `AntiforgeryStateProvider` still primes a Set-Cookie on every SSR render regardless of it. Do not re-add it.
+2. A `app.Use(async (context, next) => { await next(); ...Headers.Remove(...) })` middleware — removing headers AFTER `await next()` was too late: Blazor's SSR response is streamed, so headers had already committed to the wire by the time this code ran, throwing `InvalidOperationException: Headers are read-only, response has already started` on every request.
+
+This revised approach uses `HttpResponse.OnStarting(callback)` — the standard ASP.NET Core mechanism for registering a callback that runs immediately before headers are flushed to the client (confirmed via official ASP.NET Core docs, including an example of this exact "conditionally remove a header for a specific path" scenario). Register the callback BEFORE calling `next()`, not after.
 
 **Files:**
 - Modify: `src/MSG.BlazorApp.Web/Program.cs`
@@ -979,12 +983,15 @@ In `src/MSG.BlazorApp.Web/Program.cs`, add this immediately after `app.UseAuthor
     app.UseAuthorization();
     app.Use(async (context, next) =>
     {
-        await next();
-        if (context.Request.Path.StartsWithSegments("/posts")
-            && context.Response.Headers.ContainsKey("Set-Cookie"))
+        context.Response.OnStarting(() =>
         {
-            context.Response.Headers.Remove("Set-Cookie");
-        }
+            if (context.Request.Path.StartsWithSegments("/posts"))
+            {
+                context.Response.Headers.Remove("Set-Cookie");
+            }
+            return Task.CompletedTask;
+        });
+        await next();
     });
     app.UseOutputCache();
 ```
