@@ -1,0 +1,73 @@
+@* src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostViewer.razor *@
+@using MSG.BlazorApp.Domain.Enums
+
+@switch (Mode)
+{
+    case ArticleViewMode.Card when ListItem is not null:
+        <MudCard>
+            @if (!string.IsNullOrEmpty(ListItem.FeaturedImage))
+            {
+                <MudCardMedia Image="@ListItem.FeaturedImage" Height="160" />
+            }
+            <MudCardContent>
+                <MudText Typo="Typo.h6">@ListItem.Title</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-truncate" Style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">
+                    @ListItem.ShortDescription
+                </MudText>
+                <div class="d-flex align-center gap-2 mt-2">
+                    <MudText Typo="Typo.caption">@ListItem.Author</MudText>
+                    <MudChip T="string" Size="Size.Small">@ListItem.Language</MudChip>
+                    <MudChip T="string" Size="Size.Small" Color="@(ListItem.IsCurrentlyActive ? Color.Success : Color.Default)">
+                        @(ListItem.IsCurrentlyActive ? "Active" : "Inactive")
+                    </MudChip>
+                </div>
+            </MudCardContent>
+        </MudCard>
+        break;
+
+    case ArticleViewMode.ListItem when ListItem is not null:
+        <div class="d-flex align-center justify-space-between pa-2">
+            <div>
+                <MudText Typo="Typo.subtitle1">@ListItem.Title</MudText>
+                <MudText Typo="Typo.caption">@ListItem.Author &middot; @ListItem.SeoUrl</MudText>
+            </div>
+            <MudText Typo="Typo.caption">
+                @(ListItem.ValidFrom?.ToString("d") ?? "-") &ndash; @(ListItem.ValidTo?.ToString("d") ?? "-")
+            </MudText>
+        </div>
+        break;
+
+    case ArticleViewMode.Detail when Detail is not null:
+        <SeoHead Seo="Detail.Seo" Title="@Detail.Title" />
+        <article>
+            <MudText Typo="Typo.h3">@Detail.Title</MudText>
+            <MudText Typo="Typo.subtitle1" Class="mb-4">By @Detail.Author</MudText>
+
+            @if (!string.IsNullOrEmpty(Detail.PreRenderedLiquidHtml))
+            {
+                @((MarkupString)Detail.PreRenderedLiquidHtml)
+            }
+            else
+            {
+                <MudExRichTextEdit Value="@Detail.ContentHtml" ReadOnly="true" />
+            }
+
+            @if (Detail.Multimedia.Any(m => m.MediaType is MediaType.Video or MediaType.Audio))
+            {
+                <div class="d-flex flex-column gap-2 mt-4">
+                    @foreach (var media in Detail.Multimedia.Where(m => m.MediaType is MediaType.Video or MediaType.Audio))
+                    {
+                        @if (media.MediaType == MediaType.Video)
+                        {
+                            <video controls src="@media.FileUrl" style="max-width:100%"></video>
+                        }
+                        else
+                        {
+                            <audio controls src="@media.FileUrl"></audio>
+                        }
+                    }
+                </div>
+            }
+        </article>
+        break;
+}

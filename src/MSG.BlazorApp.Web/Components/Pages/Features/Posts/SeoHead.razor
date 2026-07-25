@@ -1,0 +1,25 @@
+@* src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/SeoHead.razor *@
+<PageTitle>@(string.IsNullOrEmpty(Seo.MetaTitle) ? Title : Seo.MetaTitle)</PageTitle>
+<HeadContent>
+    @if (!string.IsNullOrEmpty(Seo.MetaDescription))
+    {
+        <meta name="description" content="@Seo.MetaDescription" />
+    }
+    @if (!string.IsNullOrEmpty(Seo.MetaKeywords))
+    {
+        <meta name="keywords" content="@Seo.MetaKeywords" />
+    }
+    @if (!string.IsNullOrEmpty(Seo.CanonicalUrl))
+    {
+        <link rel="canonical" href="@Seo.CanonicalUrl" />
+    }
+    <meta property="og:title" content="@(string.IsNullOrEmpty(Seo.MetaTitle) ? Title : Seo.MetaTitle)" />
+    @if (!string.IsNullOrEmpty(Seo.MetaDescription))
+    {
+        <meta property="og:description" content="@Seo.MetaDescription" />
+    }
+    @if (!string.IsNullOrEmpty(Seo.OgImageUrl))
+    {
+        <meta property="og:image" content="@Seo.OgImageUrl" />
+    }
+</HeadContent>
