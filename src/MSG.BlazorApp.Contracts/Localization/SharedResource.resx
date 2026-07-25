@@ -588,6 +588,9 @@
   <data name="Errors.SomethingWentWrongTitle" xml:space="preserve">
     <value>Algo salió mal</value>
   </data>
+  <data name="Errors.GenericError" xml:space="preserve">
+    <value>Ocurrió un error inesperado. Por favor, inténtalo de nuevo.</value>
+  </data>
   <data name="Errors.SomethingWentWrong" xml:space="preserve">
     <value>Ocurrió un error inesperado. Por favor, recarga la página.</value>
   </data>
@@ -1592,6 +1595,18 @@
   </data>
   <data name="Posts.ColumnCreatedAt" xml:space="preserve">
     <value>Creada</value>
+  </data>
+  <data name="Posts.ColumnActions" xml:space="preserve">
+    <value>Acciones</value>
+  </data>
+  <data name="Common.Search" xml:space="preserve">
+    <value>Buscar</value>
+  </data>
+  <data name="Common.Yes" xml:space="preserve">
+    <value>Sí</value>
+  </data>
+  <data name="Common.No" xml:space="preserve">
+    <value>No</value>
   </data>
   <data name="Posts.DeleteConfirmTitle" xml:space="preserve">
     <value>Eliminar publicación</value>

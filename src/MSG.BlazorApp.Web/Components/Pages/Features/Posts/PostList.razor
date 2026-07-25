@@ -38,7 +38,7 @@ else
                     <MudTh>@L["Posts.ColumnStatus"]</MudTh>
                     <MudTh>@L["Posts.ColumnActive"]</MudTh>
                     <MudTh><MudTableSortLabel SortLabel="CreatedAt" T="PostListItemDto">@L["Posts.ColumnCreatedAt"]</MudTableSortLabel></MudTh>
-                    <MudTh>@L["Common.Actions"]</MudTh>
+                    <MudTh>@L["Posts.ColumnActions"]</MudTh>
                 </HeaderContent>
                 <RowTemplate>
                     <MudTd DataLabel="@L["Posts.ColumnTitle"]">@context.Title</MudTd>
@@ -50,7 +50,7 @@ else
                         </MudChip>
                     </MudTd>
                     <MudTd DataLabel="@L["Posts.ColumnCreatedAt"]">@context.CreatedAt.ToLocalTime().ToString("g")</MudTd>
-                    <MudTd DataLabel="@L["Common.Actions"]">
+                    <MudTd DataLabel="@L["Posts.ColumnActions"]">
                         <MudIconButton Icon="@Icons.Material.Filled.Edit"
                                        OnClick="@(() => Navigation.NavigateTo($"/content/posts/{context.Id}/edit"))" />
                         <AuthorizeView Policy="Permission:Posts.Delete" Context="delCtx">
