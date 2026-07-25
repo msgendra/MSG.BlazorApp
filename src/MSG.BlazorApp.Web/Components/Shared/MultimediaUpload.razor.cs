@@ -74,7 +74,7 @@ public partial class MultimediaUpload
                     MediaItems.Add(item);
                 }
                 await MediaItemsChanged.InvokeAsync(MediaItems);
-                _dropContainer?.Refresh();
+                RefreshDropContainer();
                 return;
             }
 
@@ -155,7 +155,7 @@ public partial class MultimediaUpload
         item.IsMarkedForDeletion = true;
         RenumberDisplayOrder();
         await MediaItemsChanged.InvokeAsync(MediaItems);
-        _dropContainer?.Refresh();
+        RefreshDropContainer();
     }
 
     private async Task RemovePending(MediaUploadItem item)
@@ -163,7 +163,7 @@ public partial class MultimediaUpload
         MediaItems.Remove(item);
         RenumberDisplayOrder();
         await MediaItemsChanged.InvokeAsync(MediaItems);
-        _dropContainer?.Refresh();
+        RefreshDropContainer();
     }
 
     private async Task SetPrimary(MediaUploadItem item)
@@ -172,6 +172,19 @@ public partial class MultimediaUpload
             m.IsPrimary = false;
         item.IsPrimary = true;
         await MediaItemsChanged.InvokeAsync(MediaItems);
+        RefreshDropContainer();
+    }
+
+    // MudDropZone.GetItems() re-reads the Items *parameter* on every render, but that
+    // parameter only gets a fresh value when this component re-evaluates its own
+    // "Items=..." Razor expression. Refresh() only tells the zone to re-render with
+    // whatever Items it currently holds -- calling it before this component's own
+    // StateHasChanged() races the zone's refresh against a still-stale Items value
+    // (e.g. one that still includes a just-deleted item). Forcing this component's
+    // re-render first guarantees the zone refreshes against the current filtered list.
+    private void RefreshDropContainer()
+    {
+        StateHasChanged();
         _dropContainer?.Refresh();
     }
 
@@ -187,7 +200,7 @@ public partial class MultimediaUpload
         for (var i = 0; i < visible.Count; i++)
             visible[i].DisplayOrder = i;
         await MediaItemsChanged.InvokeAsync(MediaItems);
-        _dropContainer?.Refresh();
+        RefreshDropContainer();
     }
 
     private void RenumberDisplayOrder()
