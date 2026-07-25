@@ -865,7 +865,8 @@ namespace MSG.BlazorApp.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("SeoUrl")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("Posts", (string)null);
                 });

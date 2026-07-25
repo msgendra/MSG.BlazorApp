@@ -290,7 +290,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             e.Property(p => p.Author).HasMaxLength(200);
             e.Property(p => p.Language).HasMaxLength(10).IsRequired();
             e.Property(p => p.Status).HasConversion<string>();
-            e.HasIndex(p => p.SeoUrl).IsUnique();
+            // Partial index: uniqueness only enforced among active (non-deleted) posts,
+            // so a deleted post's slug can be reused -- matches SeoUrlExistsAsync, which
+            // only checks active rows via the default soft-delete query filter.
+            e.HasIndex(p => p.SeoUrl).IsUnique().HasFilter("\"IsDeleted\" = false");
             e.OwnsOne(p => p.Seo, seo =>
             {
                 seo.Property(s => s.MetaTitle).HasMaxLength(300);
