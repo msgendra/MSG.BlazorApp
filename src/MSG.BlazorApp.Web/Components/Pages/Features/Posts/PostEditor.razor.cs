@@ -1,5 +1,6 @@
 using Blazored.FluentValidation;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using MSG.BlazorApp.Application.Features.Posts;
@@ -38,6 +39,7 @@ public partial class PostEditor
     private bool _initializing = true;
     private bool _saving;
     private DateRange _validRange = new(null, null);
+    private IBrowserFile? _pendingDocument;
 
     protected override async Task OnInitializedAsync()
     {
@@ -163,13 +165,162 @@ public partial class PostEditor
         }
     }
 
-    // TODO(Task 15): replace with real HandleCreate/HandleSave submission logic.
-    // Stub added because the brief's EditForm markup wires OnSubmit="HandleSave"
-    // but that method isn't part of this task's code-behind — without a stub the
-    // Razor compiler fails with CS0103 (name doesn't exist) / CS1662 on the
-    // generated OnSubmit delegate.
-    private Task HandleSave()
+    private async Task HandleSave()
     {
-        return Task.CompletedTask;
+        if (!await _fluentValidator.ValidateAsync())
+            return;
+
+        _saving = true;
+        try
+        {
+            if (Id.HasValue)
+                await HandleUpdate();
+            else
+                await HandleCreate();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task HandleCreate()
+    {
+        var uploadedMedia = new List<(MediaUploadItem item, string fileUrl)>();
+        foreach (var media in _mediaItems.Where(m => m.PendingFileStream is not null))
+        {
+            var uploadResult = await _multimediaService!.SaveFileAsync(media.PendingFileStream!, media.PendingFile!.Name);
+            if (!uploadResult.Success)
+            {
+                Notification.ShowError(uploadResult.Message ?? L["Errors.GenericError"]);
+                return;
+            }
+            uploadedMedia.Add((media, uploadResult.Data!));
+        }
+
+        var createRequest = new CreatePostRequest
+        {
+            Title = _model.Title,
+            SeoUrl = _model.SeoUrl,
+            ShortDescription = _model.ShortDescription,
+            ContentHtml = _model.ContentHtml,
+            Status = _model.Status,
+            ValidFrom = _model.ValidFrom,
+            ValidTo = _model.ValidTo,
+            Author = _model.Author,
+            Language = _model.Language,
+            SelectedTemplateId = _model.SelectedTemplateId,
+            MetaTitle = _model.MetaTitle,
+            MetaDescription = _model.MetaDescription,
+            MetaKeywords = _model.MetaKeywords,
+            CanonicalUrl = _model.CanonicalUrl,
+            OgImageUrl = _model.OgImageUrl
+        };
+
+        var postResult = await _postService!.CreateAsync(createRequest);
+        if (!postResult.Success || postResult.Data is null)
+        {
+            Notification.ShowError(postResult.Message ?? L["Errors.GenericError"]);
+            return;
+        }
+
+        var postId = postResult.Data.Id;
+        foreach (var (media, fileUrl) in uploadedMedia)
+        {
+            await _multimediaService!.AddAsync(new AddPostMultimediaRequest
+            {
+                PostId = postId,
+                Name = media.Name,
+                Description = media.Description,
+                FileUrl = fileUrl,
+                MediaType = media.MediaType,
+                DisplayOrder = media.DisplayOrder,
+                IsPrimary = media.IsPrimary
+            });
+        }
+
+        Notification.ShowSuccess(L["Msg.PostCreated"]);
+        Navigation.NavigateTo("/content/posts");
+    }
+
+    private async Task HandleUpdate()
+    {
+        foreach (var media in _mediaItems.Where(m => m.IsMarkedForDeletion && m.ExistingId.HasValue))
+        {
+            await _multimediaService!.DeleteAsync(media.ExistingId!.Value);
+        }
+
+        foreach (var media in _mediaItems.Where(m => !m.IsMarkedForDeletion && m.PendingFileStream is not null))
+        {
+            var uploadResult = await _multimediaService!.SaveFileAsync(media.PendingFileStream!, media.PendingFile!.Name);
+            if (!uploadResult.Success)
+            {
+                Notification.ShowError(uploadResult.Message ?? L["Errors.GenericError"]);
+                return;
+            }
+
+            await _multimediaService!.AddAsync(new AddPostMultimediaRequest
+            {
+                PostId = Id!.Value,
+                Name = media.Name,
+                Description = media.Description,
+                FileUrl = uploadResult.Data!,
+                MediaType = media.MediaType,
+                DisplayOrder = media.DisplayOrder,
+                IsPrimary = media.IsPrimary
+            });
+        }
+
+        foreach (var media in _mediaItems.Where(m => !m.IsMarkedForDeletion && m.ExistingId.HasValue))
+        {
+            await _multimediaService!.UpdateAsync(new UpdatePostMultimediaRequest
+            {
+                Id = media.ExistingId!.Value,
+                Name = media.Name,
+                Description = media.Description,
+                MediaType = media.MediaType,
+                DisplayOrder = media.DisplayOrder,
+                IsPrimary = media.IsPrimary
+            });
+        }
+
+        var postResult = await _postService!.UpdateAsync(_model);
+        if (postResult.Success)
+        {
+            Notification.ShowSuccess(L["Msg.PostUpdated"]);
+            Navigation.NavigateTo("/content/posts");
+        }
+        else
+        {
+            Notification.ShowError(postResult.Message ?? L["Errors.GenericError"]);
+        }
+    }
+
+    private void OnDocumentSelected(IBrowserFile file) => _pendingDocument = file;
+
+    private async Task ImportDocument()
+    {
+        if (_pendingDocument is null) return;
+
+        try
+        {
+            await using var stream = _pendingDocument.OpenReadStream(maxAllowedSize: 20 * 1024 * 1024);
+            var text = await _documentTextExtractor!.ExtractPlainTextAsync(stream, _pendingDocument.Name);
+
+            var paragraphs = text.Split(
+                [Environment.NewLine + Environment.NewLine], StringSplitOptions.RemoveEmptyEntries);
+            var html = string.Join(string.Empty, paragraphs.Select(p => $"<p>{System.Net.WebUtility.HtmlEncode(p)}</p>"));
+
+            _model.ContentHtml += html;
+            Notification.ShowSuccess(L["Posts.ImportSuccess"]);
+        }
+        catch (NotSupportedException)
+        {
+            Notification.ShowError(L["Posts.ImportUnsupportedFormat"]);
+        }
+        finally
+        {
+            _pendingDocument = null;
+        }
     }
 }

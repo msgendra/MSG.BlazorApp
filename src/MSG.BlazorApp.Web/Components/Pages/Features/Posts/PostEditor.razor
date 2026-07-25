@@ -112,7 +112,63 @@ else
                             </MudItem>
                         </MudGrid>
                     </MudTabPanel>
+
+                    <MudTabPanel Text="@L["Posts.TabMultimedia"]">
+                        <MudPaper Elevation="0" Class="pa-4">
+                            <MultimediaUpload EnableReorder="true"
+                                              Mode="UploadMode.DropZone"
+                                              Multiple="true"
+                                              Accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mp3,.wav"
+                                              @bind-MediaItems="_mediaItems" />
+                        </MudPaper>
+                    </MudTabPanel>
+
+                    <MudTabPanel Text="@L["Posts.TabSeo"]">
+                        <MudGrid Class="pa-4">
+                            <MudItem xs="12">
+                                <MudTextField @bind-Value="_model.MetaTitle" Label="@L["Posts.FieldMetaTitle"]" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudTextField @bind-Value="_model.MetaDescription" Label="@L["Posts.FieldMetaDescription"]" Variant="Variant.Outlined" Lines="2" />
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudTextField @bind-Value="_model.MetaKeywords" Label="@L["Posts.FieldMetaKeywords"]" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_model.CanonicalUrl" Label="@L["Posts.FieldCanonicalUrl"]" Variant="Variant.Outlined" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_model.OgImageUrl" Label="@L["Posts.FieldOgImageUrl"]" Variant="Variant.Outlined" />
+                            </MudItem>
+                        </MudGrid>
+                    </MudTabPanel>
                 </MudTabs>
+
+                <MudPaper Elevation="0" Class="pa-4 d-flex align-center justify-space-between gap-2">
+                    <div class="d-flex align-center gap-2">
+                        <InputFile OnChange="@(e => OnDocumentSelected(e.File))" style="display:none" id="post-doc-import" accept=".docx,.pdf" />
+                        <MudButton HtmlTag="label" for="post-doc-import" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.UploadFile">
+                            @L["Posts.ImportDocumentButton"]
+                        </MudButton>
+                        @if (_pendingDocument is not null)
+                        {
+                            <MudText Typo="Typo.body2">@_pendingDocument.Name</MudText>
+                            <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="ImportDocument">
+                                @L["Posts.ImportApplyButton"]
+                            </MudButton>
+                        }
+                    </div>
+                    <div class="d-flex gap-2">
+                        <MudButton Variant="Variant.Outlined" OnClick="@(() => Navigation.NavigateTo("/content/posts"))">
+                            @L["Common.Cancel"]
+                        </MudButton>
+                        <AuthorizeView Policy="@(Id.HasValue ? "Permission:Posts.Edit" : "Permission:Posts.Add")" Context="saveCtx">
+                            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving">
+                                @(_saving ? L["Common.Saving"] : L["Common.Save"])
+                            </MudButton>
+                        </AuthorizeView>
+                    </div>
+                </MudPaper>
             </EditForm>
         }
     </div>
