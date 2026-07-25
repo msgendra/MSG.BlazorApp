@@ -64,6 +64,7 @@ try
     app.UseStaticFiles();
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseOutputCache();
     app.UseHangfireDashboard("/jobs", new DashboardOptions
     {
         DashboardTitle = "MSG Admin — Background Jobs",

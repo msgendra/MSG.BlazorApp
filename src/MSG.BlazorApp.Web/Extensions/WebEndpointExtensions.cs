@@ -30,7 +30,8 @@ public static class WebEndpointExtensions
         app.UseRequestLocalization(locOptions);
 
         app.MapRazorComponents<MSG.BlazorApp.Web.Components.App>()
-            .AddInteractiveServerRenderMode();
+            .AddInteractiveServerRenderMode()
+            .CacheOutput("PostsPublic");
         return app;
     }
 

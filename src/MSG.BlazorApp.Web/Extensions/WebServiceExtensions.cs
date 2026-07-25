@@ -48,6 +48,16 @@ public static class WebServiceExtensions
         });
         builder.Services.AddMudExtensions();
 
+        builder.Services.AddOutputCache(options =>
+        {
+            options.AddPolicy("PostsPublic", policy => policy
+                .With(ctx => ctx.HttpContext.Request.Path.StartsWithSegments("/posts"))
+                .Tag("posts")
+                .Expire(TimeSpan.FromMinutes(10))
+                .VaryByValue(ctx => new KeyValuePair<string, string>(
+                    "culture", ctx.Request.Cookies[".AspNetCore.Culture"] ?? "default")));
+        });
+
         builder.Services.Configure<AppSettings>(builder.Configuration.GetSection(AppSettings.SectionName));
 
         builder.Services.AddScoped<INotificationService, NotificationService>();
