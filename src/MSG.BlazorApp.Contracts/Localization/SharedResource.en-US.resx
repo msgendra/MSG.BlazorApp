@@ -1557,4 +1557,148 @@
   <data name="LinkedIn.Posts.ViewOrganizationPostsLink" xml:space="preserve">
     <value>View Organization posts on LinkedIn</value>
   </data>
+  <data name="Nav.Content" xml:space="preserve">
+    <value>Content</value>
+  </data>
+  <data name="Nav.Posts" xml:space="preserve">
+    <value>Posts</value>
+  </data>
+  <data name="Posts.FeatureDisabled" xml:space="preserve">
+    <value>This feature is disabled.</value>
+  </data>
+  <data name="Posts.ListTitle" xml:space="preserve">
+    <value>Posts</value>
+  </data>
+  <data name="Posts.CreateTitle" xml:space="preserve">
+    <value>New Post</value>
+  </data>
+  <data name="Posts.EditTitle" xml:space="preserve">
+    <value>Edit Post</value>
+  </data>
+  <data name="Posts.CreateButton" xml:space="preserve">
+    <value>New Post</value>
+  </data>
+  <data name="Posts.ColumnTitle" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Posts.ColumnAuthor" xml:space="preserve">
+    <value>Author</value>
+  </data>
+  <data name="Posts.ColumnStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Posts.ColumnActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Posts.ColumnCreatedAt" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Posts.DeleteConfirmTitle" xml:space="preserve">
+    <value>Delete Post</value>
+  </data>
+  <data name="Posts.DeleteConfirmMessage" xml:space="preserve">
+    <value>Delete the post "{0}"?</value>
+  </data>
+  <data name="Posts.LoadError" xml:space="preserve">
+    <value>Failed to load the post.</value>
+  </data>
+  <data name="Posts.TabCoreContent" xml:space="preserve">
+    <value>Content</value>
+  </data>
+  <data name="Posts.TabTemplateLayout" xml:space="preserve">
+    <value>Template</value>
+  </data>
+  <data name="Posts.TabScheduling" xml:space="preserve">
+    <value>Scheduling</value>
+  </data>
+  <data name="Posts.TabMultimedia" xml:space="preserve">
+    <value>Multimedia</value>
+  </data>
+  <data name="Posts.TabSeo" xml:space="preserve">
+    <value>SEO</value>
+  </data>
+  <data name="Posts.FieldTitle" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Posts.FieldSeoUrl" xml:space="preserve">
+    <value>URL (slug)</value>
+  </data>
+  <data name="Posts.FieldLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Posts.FieldAuthor" xml:space="preserve">
+    <value>Author</value>
+  </data>
+  <data name="Posts.FieldShortDescription" xml:space="preserve">
+    <value>Short description</value>
+  </data>
+  <data name="Posts.FieldContent" xml:space="preserve">
+    <value>Content</value>
+  </data>
+  <data name="Posts.FieldTemplate" xml:space="preserve">
+    <value>Template</value>
+  </data>
+  <data name="Posts.FieldValidRange" xml:space="preserve">
+    <value>Validity</value>
+  </data>
+  <data name="Posts.FieldStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Posts.FieldMetaTitle" xml:space="preserve">
+    <value>Meta title</value>
+  </data>
+  <data name="Posts.FieldMetaDescription" xml:space="preserve">
+    <value>Meta description</value>
+  </data>
+  <data name="Posts.FieldMetaKeywords" xml:space="preserve">
+    <value>Keywords</value>
+  </data>
+  <data name="Posts.FieldCanonicalUrl" xml:space="preserve">
+    <value>Canonical URL</value>
+  </data>
+  <data name="Posts.FieldOgImageUrl" xml:space="preserve">
+    <value>Open Graph image</value>
+  </data>
+  <data name="Posts.RefreshPreview" xml:space="preserve">
+    <value>Refresh preview</value>
+  </data>
+  <data name="Posts.ImportDocumentButton" xml:space="preserve">
+    <value>Import Document (.docx/.pdf)</value>
+  </data>
+  <data name="Posts.ImportApplyButton" xml:space="preserve">
+    <value>Insert into content</value>
+  </data>
+  <data name="Posts.ImportSuccess" xml:space="preserve">
+    <value>Document imported successfully.</value>
+  </data>
+  <data name="Posts.ImportUnsupportedFormat" xml:space="preserve">
+    <value>Unsupported format. Use .docx or .pdf.</value>
+  </data>
+  <data name="PostMultimedia.FieldName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="PostMultimedia.FieldDescription" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="PostMultimedia.FieldFileUrl" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Msg.PostCreated" xml:space="preserve">
+    <value>Post created successfully.</value>
+  </data>
+  <data name="Msg.PostUpdated" xml:space="preserve">
+    <value>Post updated successfully.</value>
+  </data>
+  <data name="Msg.PostDeleted" xml:space="preserve">
+    <value>Post deleted successfully.</value>
+  </data>
+  <data name="Validation.SeoUrlInvalidFormat" xml:space="preserve">
+    <value>The URL may only contain lowercase letters, numbers, and hyphens.</value>
+  </data>
+  <data name="Validation.PostSeoUrlAlreadyExists" xml:space="preserve">
+    <value>A post with that URL already exists.</value>
+  </data>
+  <data name="Validation.ValidToBeforeValidFrom" xml:space="preserve">
+    <value>The end date cannot be before the start date.</value>
+  </data>
 </root>

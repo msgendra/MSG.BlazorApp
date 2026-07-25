@@ -16,6 +16,17 @@
         </MudNavGroup>
     </AuthorizeView>
 
+    @if (PostsEnabled)
+    {
+        <AuthorizeView Policy="Permission:Posts.View">
+            <MudNavGroup Title="@L["Nav.Content"]" Icon="@Icons.Material.Filled.Article" Expanded="false">
+                <MudNavLink Href="/content/posts" Icon="@Icons.Material.Filled.PostAdd" Match="NavLinkMatch.Prefix">
+                    @L["Nav.Posts"]
+                </MudNavLink>
+            </MudNavGroup>
+        </AuthorizeView>
+    }
+
     <AuthorizeView Policy="Permission:Users.View">
         <MudNavGroup Title="@L["Nav.Settings"]" Icon="@Icons.Material.Filled.Settings" Expanded="false">
             <MudNavLink Href="/users" Icon="@Icons.Material.Filled.People" Match="NavLinkMatch.Prefix">

@@ -11,4 +11,5 @@ public partial class NavMenu
     [Inject] private IConfiguration Configuration { get; set; } = default!;
 
     private bool LinkedInEnabled => Configuration.GetValue<bool>("Features:LinkedInEnabled");
+    private bool PostsEnabled => Configuration.GetValue<bool>("Features:PostsEnabled");
 }
