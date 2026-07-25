@@ -106,6 +106,46 @@ public class PostServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetPagedAsync_ActiveOnly_ExcludesDraftAndArchivedPosts()
+    {
+        await SeedPostAsync(
+            MakePost("Published Post", "published-post"),
+            new Post { Title = "Draft Post", SeoUrl = "draft-post", ShortDescription = "S", ContentHtml = "<p/>", Author = "A", Language = "en-US", Status = PostStatus.Draft },
+            new Post { Title = "Archived Post", SeoUrl = "archived-post", ShortDescription = "S", ContentHtml = "<p/>", Author = "A", Language = "en-US", Status = PostStatus.Archived });
+
+        var result = await _sut.GetPagedAsync(new PagedPostRequest { Page = 0, PageSize = 25, ActiveOnly = true });
+
+        result.Success.Should().BeTrue();
+        result.Data!.Items.Should().ContainSingle(x => x.Title == "Published Post");
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_ActiveOnly_ExcludesPostsOutsideValidWindow()
+    {
+        var now = DateTime.UtcNow;
+        await SeedPostAsync(
+            MakePost("In Window", "in-window"),
+            new Post { Title = "Future", SeoUrl = "future", ShortDescription = "S", ContentHtml = "<p/>", Author = "A", Language = "en-US", Status = PostStatus.Published, ValidFrom = now.AddDays(5) },
+            new Post { Title = "Expired", SeoUrl = "expired", ShortDescription = "S", ContentHtml = "<p/>", Author = "A", Language = "en-US", Status = PostStatus.Published, ValidTo = now.AddDays(-5) });
+
+        var result = await _sut.GetPagedAsync(new PagedPostRequest { Page = 0, PageSize = 25, ActiveOnly = true });
+
+        result.Success.Should().BeTrue();
+        result.Data!.Items.Should().ContainSingle(x => x.Title == "In Window");
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_ActiveOnlyFalse_StillIncludesDraftPosts()
+    {
+        await SeedPostAsync(new Post { Title = "Draft Post", SeoUrl = "draft-post-2", ShortDescription = "S", ContentHtml = "<p/>", Author = "A", Language = "en-US", Status = PostStatus.Draft });
+
+        var result = await _sut.GetPagedAsync(new PagedPostRequest { Page = 0, PageSize = 25 });
+
+        result.Success.Should().BeTrue();
+        result.Data!.Items.Should().ContainSingle(x => x.Title == "Draft Post");
+    }
+
+    [Fact]
     public async Task GetByIdAsync_ReturnsDetailDto()
     {
         var post = MakePost("My Post", "my-post");

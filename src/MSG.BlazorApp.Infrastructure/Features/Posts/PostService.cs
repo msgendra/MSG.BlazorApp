@@ -44,6 +44,14 @@ public class PostService : IPostService
                 query = query.Where(x => x.Title.ToLower().Contains(search));
             }
 
+            if (request.ActiveOnly)
+            {
+                var activeNow = DateTime.UtcNow;
+                query = query.Where(x => x.Status == PostStatus.Published
+                    && (x.ValidFrom == null || x.ValidFrom <= activeNow)
+                    && (x.ValidTo == null || x.ValidTo >= activeNow));
+            }
+
             query = request.SortLabel switch
             {
                 "Title" => request.SortAscending

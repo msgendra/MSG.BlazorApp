@@ -7,4 +7,5 @@ public class PagedPostRequest
     public string? SortLabel { get; set; }
     public bool SortAscending { get; set; } = true;
     public string? Search { get; set; }
+    public bool ActiveOnly { get; set; }
 }
