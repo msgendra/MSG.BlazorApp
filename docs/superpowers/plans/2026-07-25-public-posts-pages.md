@@ -956,58 +956,67 @@ In the task report, explicitly state: (a) does `/posts/{bad-slug}` now return 40
 
 ---
 
-### Task 11: Suppress the antiforgery cookie on the two public Posts routes (only if Task 10's re-verification shows it's still needed)
+### Task 11 (revised): Strip the antiforgery Set-Cookie header on `/posts*` via scoped middleware
 
-**Do not start this task until Task 10's report explicitly confirms the antiforgery `Set-Cookie` header is still present on `/posts` responses after the render-mode fix.** If Task 10's re-verification shows the cookie is already gone (a plausible side effect of these pages no longer running an interactive circuit at all), skip this task entirely and go straight to a final re-run of Task 9's full manual checklist.
+**First attempt failed and was reverted.** `@attribute [RequireAntiforgeryToken(required: false)]` was tried and confirmed (via live curl re-verification, and via Context7-sourced ASP.NET Core/Blazor docs) to only relax POST-validation enforcement — it does NOT stop Blazor's built-in `AntiforgeryStateProvider` from priming a token/cookie on every SSR page render. That attribute was reverted; do not re-add it. This revised task instead strips the `Set-Cookie` header at the HTTP pipeline level for just the two public Posts routes, before output caching evaluates the response.
 
 **Files:**
-- Modify: `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostList.razor`
-- Modify: `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostDetail.razor`
+- Modify: `src/MSG.BlazorApp.Web/Program.cs`
 
 **Interfaces:**
-- Consumes: `Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken` attribute (confirmed via ASP.NET Core docs — `@attribute [RequireAntiforgeryToken(required: false)]`).
-- Produces: these two routes no longer require/issue antiforgery protection, since they are pure anonymous GET content pages with no forms — unblocking the `PostsPublic` output cache policy from Task 3, which cannot store any response carrying a `Set-Cookie` header.
+- Consumes: nothing new (plain ASP.NET Core middleware via `app.Use(...)`).
+- Produces: any response whose request path starts with `/posts` has its `Set-Cookie` header removed before output caching evaluates cacheability — unblocking the `PostsPublic` policy from Task 3, which otherwise refuses to store any response containing `Set-Cookie`.
+
+**Why this is safe:** `/posts` and `/posts/{seoUrl}` are pure anonymous GET content pages with no forms and no state-changing actions — they have no legitimate use for an antiforgery cookie. The middleware is scoped by path prefix, so it has zero effect on any other route (admin pages, login, API) where antiforgery protection remains fully intact.
 
 No automated test — verified by a live curl re-check (Step 3 below).
 
-- [ ] **Step 1: Add the attribute to both pages**
+- [ ] **Step 1: Add the scoped Set-Cookie-stripping middleware**
 
-In `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostList.razor`, add right after the existing `@page`/`@layout` directives:
+In `src/MSG.BlazorApp.Web/Program.cs`, add this immediately after `app.UseAuthorization();` and BEFORE `app.UseOutputCache();` (order matters: the header must be stripped before the output cache middleware decides whether to store the response):
 
-```razor
-@page "/posts"
-@layout PublicLayout
-@attribute [Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken(required: false)]
-@using MSG.BlazorApp.Contracts.Posts
-@inject IStringLocalizer<SharedResource> L
+```csharp
+    app.UseAuthorization();
+    app.Use(async (context, next) =>
+    {
+        await next();
+        if (context.Request.Path.StartsWithSegments("/posts")
+            && context.Response.Headers.ContainsKey("Set-Cookie"))
+        {
+            context.Response.Headers.Remove("Set-Cookie");
+        }
+    });
+    app.UseOutputCache();
 ```
 
-In `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostDetail.razor`, add the same attribute right after its `@page`/`@layout` directives:
-
-```razor
-@page "/posts/{SeoUrl}"
-@layout PublicLayout
-@attribute [Microsoft.AspNetCore.Antiforgery.RequireAntiforgeryToken(required: false)]
-@inject IStringLocalizer<SharedResource> L
-```
-
-- [ ] **Step 2: Build to verify it compiles**
+- [ ] **Step 2: Build and run the full test suite**
 
 Run: `dotnet build MSG.BlazorApp.slnx`
 Expected: Build succeeds, 0 errors.
 
+Run: `dotnet test MSG.BlazorApp.slnx`
+Expected: All 426 existing tests still pass (this is a pipeline-only change, no C# logic elsewhere is touched).
+
 - [ ] **Step 3: Live re-verification via curl**
 
-Start the app, then run the same three-consecutive-`GET /posts` antiforgery-cookie check from Task 10 Step 3.4. Expected this time: no `Set-Cookie: .AspNetCore.Antiforgery...` header on any of the three responses (or, if still present, it must be identical across all three — either outcome unblocks output caching; if the cookie value still differs across requests, this fix did not work and must be investigated further rather than declared done).
+Start the app (`dotnet run --project src/MSG.BlazorApp.Web --launch-profile http`), then:
 
-Stop the dev server by its own PID only when done.
+1. Three consecutive `curl -s -o /dev/null -D - http://localhost:5138/posts` calls — expect NO `Set-Cookie` header on any of the three responses now.
+2. `curl -s -D - -o /dev/null http://localhost:5138/login` — expect the `Set-Cookie: .AspNetCore.Antiforgery...` header to still be present (confirming the middleware is correctly scoped to `/posts*` only and does not affect other routes).
+3. `curl -s -D - -o /dev/null http://localhost:5138/posts/this-slug-does-not-exist-12345` — expect HTTP 404 still (confirming Task 10's fix wasn't disturbed by this change).
+
+Stop the dev server by its own PID only (never a broad "kill all dotnet" command) when done.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostList.razor src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostDetail.razor
-git commit -m "fix: disable antiforgery token requirement on public Posts routes to unblock output caching"
+git add src/MSG.BlazorApp.Web/Program.cs
+git commit -m "fix: strip antiforgery Set-Cookie on /posts routes to unblock output caching"
 ```
+
+- [ ] **Step 5: Report the curl re-verification outcome**
+
+State explicitly: (a) is `Set-Cookie` now absent on all three `/posts` requests, (b) is `Set-Cookie` still present on `/login` (proving correct scoping), (c) does `/posts/{bad-slug}` still return 404.
 
 ---
 
