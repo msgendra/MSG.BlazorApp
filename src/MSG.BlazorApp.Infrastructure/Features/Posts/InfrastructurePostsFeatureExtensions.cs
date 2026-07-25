@@ -1,6 +1,8 @@
+using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MSG.BlazorApp.Application.Features.Posts;
+using MSG.BlazorApp.Contracts.Posts;
 
 namespace MSG.BlazorApp.Infrastructure.Features.Posts;
 
@@ -15,6 +17,8 @@ public static class InfrastructurePostsFeatureExtensions
         services.AddScoped<IPostMultimediaService, PostMultimediaService>();
         services.AddSingleton<IPostTemplateRenderer, PostTemplateRenderer>();
         services.AddScoped<IDocumentTextExtractor, DocumentTextExtractor>();
+        services.AddScoped<IValidator<CreatePostRequest>, CreatePostRequestValidator>();
+        services.AddScoped<IValidator<UpdatePostRequest>, UpdatePostRequestValidator>();
 
         return services;
     }
