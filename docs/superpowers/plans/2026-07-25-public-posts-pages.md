@@ -1043,3 +1043,150 @@ All eight checklist items from Task 9, Step 3 — including the two that require
 - [ ] **Step 3: Report final results**
 
 Report the full outcome of every checklist item, plus explicit confirmation of the three original findings from Task 9 (404 status, SEO tags, output caching) — state clearly whether each is now fixed, to the user before considering the feature complete.
+
+---
+
+## Second post-verification amendment (Task 12 found a real, separate flag-safety bug)
+
+Task 12's live test of `Features:PostsEnabled=false` found the app crashes entirely at startup (`DI ValidateOnBuild` failure), not a graceful 404 as intended. Root cause: `ApplicationServiceExtensions.AddApplicationServices()` calls `services.AddValidatorsFromAssemblyContaining<ApplicationAssemblyMarker>()` **unconditionally** — this blanket-scans the whole Application assembly and registers every `AbstractValidator<T>` it finds, including `CreatePostRequestValidator`/`UpdatePostRequestValidator` (both depend on `IPostService`), regardless of the flag. `InfrastructureServiceExtensions.AddInfrastructureServices` DOES correctly gate the call to `AddPostsFeature` (which registers `IPostService` itself) behind `Features:PostsEnabled` — but the two validators are registered by a completely separate, ungated call site, so disabling the flag leaves them registered with an unresolvable dependency. This predates the current 12-task plan (it's a defect in the original Posts Manager feature-module build), but was only discovered here. The user chose to fix it now, as part of this branch.
+
+### Task 13: Gate the Posts validators behind the same feature flag as the rest of the module
+
+**Files:**
+- Modify: `src/MSG.BlazorApp.Application/Extensions/ApplicationServiceExtensions.cs`
+- Modify: `src/MSG.BlazorApp.Infrastructure/Features/Posts/InfrastructurePostsFeatureExtensions.cs`
+- Test: `tests/MSG.BlazorApp.Tests/Features/Posts/InfrastructurePostsFeatureExtensionsTests.cs`
+
+**Interfaces:**
+- Consumes: FluentValidation's `AddValidatorsFromAssemblyContaining<T>(ServiceLifetime, Func<AssemblyScanner.AssemblyScanResult, bool> filter)` overload (confirmed via FluentValidation's own docs — the `filter` predicate receives an `AssemblyScanResult` exposing `.ValidatorType`, and returning `false` excludes that validator from automatic registration).
+- Produces: `CreatePostRequestValidator`/`UpdatePostRequestValidator` are excluded from the blanket assembly scan and instead registered explicitly inside `AddPostsFeature` — so they only exist in the container when `Features:PostsEnabled` is `true`, exactly like every other Posts service.
+
+- [ ] **Step 1: Write the failing tests**
+
+Add to `tests/MSG.BlazorApp.Tests/Features/Posts/InfrastructurePostsFeatureExtensionsTests.cs`, replacing the existing single test method with:
+
+```csharp
+    [Fact]
+    public void AddPostsFeature_RegistersAllPostsServices()
+    {
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder().Build();
+
+        services.AddPostsFeature(configuration);
+
+        // Asserts against the ServiceCollection's registrations rather than resolving from a built
+        // ServiceProvider, because PostService also needs IDbContextFactory<AppDbContext> and
+        // ICurrentUserService — dependencies this isolated unit test deliberately doesn't wire up.
+        // Matches the existing InfrastructureLinkedInFeatureExtensionsTests convention.
+        services.Should().Contain(d => d.ServiceType == typeof(IPostService));
+        services.Should().Contain(d => d.ServiceType == typeof(IPostMultimediaService));
+        services.Should().Contain(d => d.ServiceType == typeof(IPostTemplateRenderer));
+        services.Should().Contain(d => d.ServiceType == typeof(IDocumentTextExtractor));
+        services.Should().Contain(d => d.ServiceType == typeof(IValidator<CreatePostRequest>));
+        services.Should().Contain(d => d.ServiceType == typeof(IValidator<UpdatePostRequest>));
+    }
+
+    [Fact]
+    public void AddApplicationServices_DoesNotRegisterPostsValidators()
+    {
+        // Regression test for the Features:PostsEnabled=false startup-crash bug: the blanket
+        // assembly-wide validator scan in ApplicationServiceExtensions must NOT pick up the
+        // Posts validators, since they depend on IPostService, which is only registered when
+        // the Posts feature flag is on. These two validators must come from AddPostsFeature
+        // (see AddPostsFeature_RegistersAllPostsServices above), not from the blanket scan.
+        var services = new ServiceCollection();
+
+        services.AddApplicationServices();
+
+        services.Should().NotContain(d => d.ServiceType == typeof(IValidator<CreatePostRequest>));
+        services.Should().NotContain(d => d.ServiceType == typeof(IValidator<UpdatePostRequest>));
+    }
+```
+
+Add these usings at the top of the file if not already present: `using FluentValidation;`, `using MSG.BlazorApp.Application.Extensions;`, `using MSG.BlazorApp.Contracts.Posts;`.
+
+- [ ] **Step 2: Run the tests to verify they fail**
+
+Run: `dotnet test MSG.BlazorApp.slnx --filter "FullyQualifiedName~InfrastructurePostsFeatureExtensionsTests"`
+Expected: FAIL — `AddPostsFeature_RegistersAllPostsServices` fails because the two `IValidator<...>` registrations aren't in `AddPostsFeature` yet; `AddApplicationServices_DoesNotRegisterPostsValidators` fails because the blanket scan still registers them.
+
+- [ ] **Step 3: Exclude the two validators from the blanket scan**
+
+In `src/MSG.BlazorApp.Application/Extensions/ApplicationServiceExtensions.cs`:
+
+```csharp
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+using MSG.BlazorApp.Application.Features.Posts;
+
+namespace MSG.BlazorApp.Application.Extensions;
+
+public static class ApplicationServiceExtensions
+{
+    public static IServiceCollection AddApplicationServices(this IServiceCollection services)
+    {
+        services.AddValidatorsFromAssemblyContaining<ApplicationAssemblyMarker>(
+            ServiceLifetime.Scoped,
+            filter => filter.ValidatorType != typeof(CreatePostRequestValidator)
+                && filter.ValidatorType != typeof(UpdatePostRequestValidator));
+        return services;
+    }
+}
+
+public sealed class ApplicationAssemblyMarker { }
+```
+
+- [ ] **Step 4: Register the two validators explicitly inside `AddPostsFeature`**
+
+In `src/MSG.BlazorApp.Infrastructure/Features/Posts/InfrastructurePostsFeatureExtensions.cs`:
+
+```csharp
+using FluentValidation;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using MSG.BlazorApp.Application.Features.Posts;
+using MSG.BlazorApp.Contracts.Posts;
+
+namespace MSG.BlazorApp.Infrastructure.Features.Posts;
+
+public static class InfrastructurePostsFeatureExtensions
+{
+    public static IServiceCollection AddPostsFeature(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<PostTemplateSettings>(configuration.GetSection("Posts"));
+
+        services.AddOutputCache();
+        services.AddScoped<IPostService, PostService>();
+        services.AddScoped<IPostMultimediaService, PostMultimediaService>();
+        services.AddSingleton<IPostTemplateRenderer, PostTemplateRenderer>();
+        services.AddScoped<IDocumentTextExtractor, DocumentTextExtractor>();
+        services.AddScoped<IValidator<CreatePostRequest>, CreatePostRequestValidator>();
+        services.AddScoped<IValidator<UpdatePostRequest>, UpdatePostRequestValidator>();
+
+        return services;
+    }
+}
+```
+
+- [ ] **Step 5: Run the tests to verify they pass**
+
+Run: `dotnet test MSG.BlazorApp.slnx --filter "FullyQualifiedName~InfrastructurePostsFeatureExtensionsTests"`
+Expected: PASS — both tests.
+
+- [ ] **Step 6: Full build, full test suite, and live re-verification of the crash**
+
+Run: `dotnet build MSG.BlazorApp.slnx` then `dotnet test MSG.BlazorApp.slnx` — expect 0 errors, all tests passing (427 total: the 425 pre-existing minus the 1 replaced test, plus the 2 in this task — confirm the exact final count in your report rather than assuming it).
+
+Then live-verify the actual bug is fixed: temporarily set `"Features": { "PostsEnabled": false }` in `src/MSG.BlazorApp.Web/appsettings.Development.json`, restart the app (`dotnet run --project src/MSG.BlazorApp.Web --launch-profile http`), and confirm:
+1. The app starts successfully now (no `ValidateOnBuild` crash).
+2. `curl -I http://localhost:5138/posts` returns 404 (not 200) — the feature is now genuinely off.
+3. Revert the appsettings change back to `true`, restart, and confirm `curl -I http://localhost:5138/posts` returns 200 again.
+
+Stop the dev server by its own PID only (never a broad "kill all dotnet" command).
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add src/MSG.BlazorApp.Application/Extensions/ApplicationServiceExtensions.cs src/MSG.BlazorApp.Infrastructure/Features/Posts/InfrastructurePostsFeatureExtensions.cs tests/MSG.BlazorApp.Tests/Features/Posts/InfrastructurePostsFeatureExtensionsTests.cs
+git commit -m "fix: gate Posts validators behind Features:PostsEnabled to prevent startup crash when disabled"
+```
