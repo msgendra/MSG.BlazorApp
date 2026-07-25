@@ -17,9 +17,12 @@
                 <div class="d-flex align-center gap-2 mt-2">
                     <MudText Typo="Typo.caption">@ListItem.Author</MudText>
                     <MudChip T="string" Size="Size.Small">@ListItem.Language</MudChip>
-                    <MudChip T="string" Size="Size.Small" Color="@(ListItem.IsCurrentlyActive ? Color.Success : Color.Default)">
-                        @(ListItem.IsCurrentlyActive ? "Active" : "Inactive")
-                    </MudChip>
+                    @if (ShowActiveBadge)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="@(ListItem.IsCurrentlyActive ? Color.Success : Color.Default)">
+                            @(ListItem.IsCurrentlyActive ? "Active" : "Inactive")
+                        </MudChip>
+                    }
                 </div>
             </MudCardContent>
         </MudCard>
