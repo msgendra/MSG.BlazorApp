@@ -7,10 +7,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Inter:wght@300;400;500;700&family=Poppins:wght@300;400;500;700&family=Montserrat:wght@300;400;500;700&family=Source+Sans+3:wght@300;400;500;700&family=Bodoni+Moda:opsz,wght@11,400;11,500;11,700&display=swap" rel="stylesheet" />
     <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
     <link href="app.css" rel="stylesheet" />
-    <HeadOutlet />
+    <HeadOutlet @rendermode="RenderModeForPage" />
 </head>
 <body>
-    <Routes />
+    <Routes @rendermode="RenderModeForPage" />
     <div id="blazor-error-ui">
         An error has occurred. This app may no longer respond until reloaded.
         <a href="" class="reload">Reload</a>
@@ -39,3 +39,19 @@
     <script src="_framework/blazor.web.js"></script>
 </body>
 </html>
+
+@code {
+    // The app is globally interactive (as it was before the public Posts pages were added),
+    // EXCEPT for the public Posts pages, which must stay Static SSR so they can set HTTP
+    // status codes (404) and emit SEO/OpenGraph tags into the initial HTML response.
+    // A render mode cannot be applied to AdminLayout itself: the framework refuses to pass
+    // its RenderFragment 'Body' parameter across a static -> interactive boundary, so the
+    // switch has to happen here, at the root, per Microsoft's documented pattern for
+    // "static SSR pages in a globally interactive app".
+    [CascadingParameter] private HttpContext? RequestContext { get; set; }
+
+    private IComponentRenderMode? RenderModeForPage =>
+        RequestContext?.Request.Path.StartsWithSegments("/posts") == true
+            ? null
+            : new InteractiveServerRenderMode(prerender: false);
+}

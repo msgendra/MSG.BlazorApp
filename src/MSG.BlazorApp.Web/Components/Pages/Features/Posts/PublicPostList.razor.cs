@@ -14,7 +14,7 @@ public partial class PublicPostList
 
     [CascadingParameter] private HttpContext? HttpCtx { get; set; }
 
-    [SupplyParameterFromQuery] private int Page { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] private string? PageRaw { get; set; }
 
     private PagedResultView? _result;
     private bool _featureDisabled;
@@ -32,7 +32,7 @@ public partial class PublicPostList
             return;
         }
 
-        var page = Page < 0 ? 0 : Page;
+        var page = int.TryParse(PageRaw, out var parsedPage) && parsedPage >= 0 ? parsedPage : 0;
         var result = await postService.GetPagedAsync(new PagedPostRequest
         {
             Page = page,

@@ -52,7 +52,7 @@
             }
             else
             {
-                <MudExRichTextEdit Value="@Detail.ContentHtml" ReadOnly="true" />
+                @((MarkupString)Detail.ContentHtml)
             }
 
             @if (Detail.Multimedia.Any(m => m.MediaType is MediaType.Video or MediaType.Audio))
