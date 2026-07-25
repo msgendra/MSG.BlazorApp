@@ -1,0 +1,49 @@
+@* src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PublicPostList.razor *@
+@page "/posts"
+@layout PublicLayout
+@using MSG.BlazorApp.Contracts.Posts
+@inject IStringLocalizer<SharedResource> L
+
+<AppPageTitle Title="@L["Posts.PublicListTitle"]" />
+
+@if (_featureDisabled)
+{
+    <MudAlert Severity="Severity.Info">@L["Posts.FeatureDisabled"]</MudAlert>
+}
+else
+{
+    <MudText Typo="Typo.h3" Class="mb-6">@L["Posts.PublicListTitle"]</MudText>
+
+    @if (_result is null || _result.Items.Count == 0)
+    {
+        <MudText Typo="Typo.body1">@L["Posts.PublicListEmpty"]</MudText>
+    }
+    else
+    {
+        <MudGrid>
+            @foreach (var post in _result.Items)
+            {
+                <MudItem xs="12" sm="6" md="4">
+                    <MudLink Href="@($"/posts/{post.SeoUrl}")" Underline="Underline.None" Color="Color.Inherit">
+                        <PostViewer Mode="ArticleViewMode.Card" ListItem="post" ShowActiveBadge="false" />
+                    </MudLink>
+                </MudItem>
+            }
+        </MudGrid>
+
+        <div class="d-flex justify-space-between align-center mt-6">
+            @if (HasPrevious)
+            {
+                <MudButton Variant="Variant.Outlined" Href="@($"/posts?page={_result!.Page - 1}")">@L["Posts.PublicPrevious"]</MudButton>
+            }
+            else
+            {
+                <span></span>
+            }
+            @if (HasNext)
+            {
+                <MudButton Variant="Variant.Outlined" Href="@($"/posts?page={_result!.Page + 1}")">@L["Posts.PublicNext"]</MudButton>
+            }
+        </div>
+    }
+}
