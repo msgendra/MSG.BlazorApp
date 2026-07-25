@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Domain.Entities.Posts;
 using MSG.BlazorApp.Infrastructure.Persistence;
 
 namespace MSG.BlazorApp.Tests.Persistence;
@@ -122,5 +123,48 @@ public class SoftDeleteTests : IDisposable
         softDeleteLog.OldValues.Should().NotContain("DeletedAt");
         softDeleteLog.OldValues.Should().NotContain("DeletedBy");
         softDeleteLog.NewValues.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Remove_OnEntityWithOwnedType_PreservesOwnedPropertyValues()
+    {
+        // Post is a SoftDeletableEntity that also has an OwnsOne owned type (Seo).
+        // Removing it cascades the owned Seo navigation's tracked state to Deleted too;
+        // the soft-delete interceptor only knows about ISoftDeletableEntity entries, so
+        // without a fix the owned entry stays Deleted while the owner flips to Modified —
+        // an inconsistent combination that causes EF to write nulls for the owned columns.
+        var post = new Post
+        {
+            Title = "Doomed Post",
+            SeoUrl = "doomed-post",
+            Author = "Ana",
+            Language = "es",
+            Seo = new SeoMetadata
+            {
+                MetaTitle = "a",
+                MetaDescription = "b",
+                MetaKeywords = "c",
+                CanonicalUrl = "d",
+                OgImageUrl = "e"
+            }
+        };
+        _db.Posts.Add(post);
+        await _db.SaveChangesAsync();
+
+        _db.Posts.Remove(post);
+        await _db.SaveChangesAsync();
+
+        var found = await _db.Posts
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == post.Id);
+
+        found.Should().NotBeNull();
+        found!.IsDeleted.Should().BeTrue();
+        found.Seo.MetaTitle.Should().Be("a");
+        found.Seo.MetaDescription.Should().Be("b");
+        found.Seo.MetaKeywords.Should().Be("c");
+        found.Seo.CanonicalUrl.Should().Be("d");
+        found.Seo.OgImageUrl.Should().Be("e");
     }
 }

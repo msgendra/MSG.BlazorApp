@@ -70,6 +70,19 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             entry.Entity.IsDeleted = true;
             entry.Entity.DeletedAt = now.UtcDateTime;
             entry.Entity.DeletedBy = userId;
+
+            // Removing the owner cascades any owned-type (OwnsOne) navigation's tracked
+            // state to Deleted too. Owned types don't implement ISoftDeletableEntity, so
+            // this loop never sees them directly — left as Deleted while the owner flips
+            // to Modified, EF treats the owned columns as having no current value to
+            // write, producing NULL/default instead of the real data (breaks NOT NULL
+            // owned columns, e.g. Post.Seo.MetaTitle). Reset them to Modified too so their
+            // current in-memory values are written alongside the owner's soft-delete flags.
+            foreach (var reference in entry.References)
+            {
+                if (reference.TargetEntry is { State: EntityState.Deleted } ownedEntry)
+                    ownedEntry.State = EntityState.Modified;
+            }
         }
 
         foreach (var entry in ChangeTracker.Entries<IAuditableEntity>())
