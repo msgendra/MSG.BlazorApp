@@ -1689,6 +1689,27 @@
   <data name="Posts.ImportUnsupportedFormat" xml:space="preserve">
     <value>Formato no compatible. Use .docx o .pdf.</value>
   </data>
+  <data name="Posts.PublicListTitle" xml:space="preserve">
+    <value>Publicaciones</value>
+  </data>
+  <data name="Posts.PublicListEmpty" xml:space="preserve">
+    <value>Todavía no hay publicaciones.</value>
+  </data>
+  <data name="Posts.PublicReadMore" xml:space="preserve">
+    <value>Leer más</value>
+  </data>
+  <data name="Posts.PublicPrevious" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="Posts.PublicNext" xml:space="preserve">
+    <value>Siguiente</value>
+  </data>
+  <data name="Posts.PublicNotFoundTitle" xml:space="preserve">
+    <value>Publicación no encontrada</value>
+  </data>
+  <data name="Posts.PublicNotFoundMessage" xml:space="preserve">
+    <value>La publicación que buscás no existe o ya no está disponible.</value>
+  </data>
   <data name="PostMultimedia.FieldName" xml:space="preserve">
     <value>Nombre</value>
   </data>
