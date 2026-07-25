@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using MSG.BlazorApp.Api.Controllers.Features.Posts;
 using MSG.BlazorApp.Application.Features.Posts;
@@ -18,8 +19,15 @@ public class PostsControllerTests
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Features:PostsEnabled"] = enabled.ToString() })
             .Build();
 
+    // Real IServiceProvider (not the mock passed directly) so tests exercise the same
+    // GetService<IPostService>() resolution path the controller uses at runtime.
+    private IServiceProvider BuildServiceProvider() =>
+        new ServiceCollection()
+            .AddSingleton(_serviceMock.Object)
+            .BuildServiceProvider();
+
     private PostsController CreateSut(bool enabled = true) =>
-        new(_serviceMock.Object, ConfigWithFlag(enabled));
+        new(BuildServiceProvider(), ConfigWithFlag(enabled));
 
     [Fact]
     public async Task GetPaged_ReturnsOk_WhenSuccessful()
@@ -38,6 +46,21 @@ public class PostsControllerTests
     public async Task GetPaged_ReturnsNotFound_WhenFeatureDisabled()
     {
         var result = await CreateSut(enabled: false).GetPaged(new PagedPostRequest(), CancellationToken.None);
+
+        result.Should().BeOfType<NotFoundResult>();
+        _serviceMock.Verify(s => s.GetPagedAsync(It.IsAny<PagedPostRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetPaged_ReturnsNotFound_WhenServiceNotRegisteredInContainer()
+    {
+        // Reproduces the C1 root cause: Features:PostsEnabled=true but AddPostsFeature
+        // was never called, so IPostService is unresolvable. The controller must
+        // degrade to a clean 404 instead of an unhandled DI-activation exception.
+        var emptyProvider = new ServiceCollection().BuildServiceProvider();
+        var sut = new PostsController(emptyProvider, ConfigWithFlag(enabled: true));
+
+        var result = await sut.GetPaged(new PagedPostRequest(), CancellationToken.None);
 
         result.Should().BeOfType<NotFoundResult>();
         _serviceMock.Verify(s => s.GetPagedAsync(It.IsAny<PagedPostRequest>(), It.IsAny<CancellationToken>()), Times.Never);

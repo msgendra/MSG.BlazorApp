@@ -250,6 +250,42 @@ public class PostServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task UpdateAsync_WithTemplateSelected_RendersWithExistingMultimediaIncluded()
+    {
+        // Regression test for I1: UpdateAsync must load the post WITH its Multimedia
+        // collection before rendering, otherwise the template renderer receives an
+        // empty gallery even though the post already has media rows in the DB.
+        var post = MakePost("With Media", "with-media");
+        await SeedPostAsync(post);
+        _db.PostMultimedia.Add(new PostMultimedia
+        {
+            PostId = post.Id,
+            Name = "Cover",
+            FileUrl = "/uploads/Posts/cover.jpg",
+            MediaType = MediaType.Image,
+            DisplayOrder = 0,
+            IsPrimary = true
+        });
+        await _db.SaveChangesAsync();
+
+        var result = await _sut.UpdateAsync(new UpdatePostRequest
+        {
+            Id = post.Id,
+            Title = "With Media",
+            SeoUrl = "with-media",
+            Author = "Ana",
+            Language = "es",
+            SelectedTemplateId = "default"
+        });
+
+        result.Success.Should().BeTrue();
+        _renderer.Verify(r => r.RenderAsync(
+            "default",
+            It.Is<PostDetailDto>(dto => dto.Multimedia.Count == 1 && dto.Multimedia[0].FileUrl == "/uploads/Posts/cover.jpg"),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task UpdateAsync_ClearingTemplate_NullsPreRenderedHtml()
     {
         var post = MakePost("Was Templated", "was-templated");

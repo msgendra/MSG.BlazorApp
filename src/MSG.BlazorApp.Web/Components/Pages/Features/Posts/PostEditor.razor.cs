@@ -239,6 +239,16 @@ public partial class PostEditor
             });
         }
 
+        // The initial CreateAsync pre-render ran before any multimedia existed for this
+        // post (media rows need the real PostId, which only exists after create). Now
+        // that the uploaded media is attached, re-render once so PreRenderedLiquidHtml
+        // (and its `post.multimedia` loop) picks up the images.
+        if (!string.IsNullOrEmpty(_model.SelectedTemplateId) && uploadedMedia.Count > 0)
+        {
+            _model.Id = postId;
+            await _postService!.UpdateAsync(_model);
+        }
+
         Notification.ShowSuccess(L["Msg.PostCreated"]);
         Navigation.NavigateTo("/content/posts");
     }

@@ -189,7 +189,9 @@ public class PostService : IPostService
         await using var db = await _dbFactory.CreateDbContextAsync(ct);
         try
         {
-            var post = await db.Posts.FirstOrDefaultAsync(x => x.Id == request.Id, ct);
+            var post = await db.Posts
+                .Include(x => x.Multimedia)
+                .FirstOrDefaultAsync(x => x.Id == request.Id, ct);
             if (post is null)
                 return ServiceResult.Fail("Post not found.");
 
