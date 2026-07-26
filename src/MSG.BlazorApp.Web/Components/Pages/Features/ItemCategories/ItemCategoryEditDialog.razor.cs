@@ -36,6 +36,7 @@ public partial class ItemCategoryEditDialog
                 _model.Name = result.Data.Name;
                 _model.Description = result.Data.Description;
                 _model.ImageUrl = result.Data.ImageUrl;
+                _model.IsActive = result.Data.IsActive;
             }
             else
             {

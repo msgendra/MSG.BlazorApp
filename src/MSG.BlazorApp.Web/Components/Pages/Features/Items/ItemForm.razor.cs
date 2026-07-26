@@ -66,6 +66,7 @@ public partial class ItemForm
             _model.CurrencyId = item.CurrencyId;
             _model.Price = item.Price;
             _model.CategoryId = item.CategoryId;
+            _model.IsActive = item.IsActive;
 
             _mediaItems = item.Multimedia.Select((m, i) => new MediaUploadItem
             {
@@ -126,7 +127,8 @@ public partial class ItemForm
             Description = _model.Description,
             CurrencyId = _model.CurrencyId,
             Price = _model.Price,
-            CategoryId = _model.CategoryId
+            CategoryId = _model.CategoryId,
+            IsActive = _model.IsActive
         };
 
         var itemResult = await ItemService.CreateAsync(createRequest);

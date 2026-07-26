@@ -675,6 +675,12 @@
   <data name="ItemCategories.ImageUrl" xml:space="preserve">
     <value>URL de Imagen</value>
   </data>
+  <data name="ItemCategories.IsActive" xml:space="preserve">
+    <value>Activa</value>
+  </data>
+  <data name="ItemCategories.ColumnActive" xml:space="preserve">
+    <value>Activa</value>
+  </data>
   <data name="ItemCategories.DeleteConfirmTitle" xml:space="preserve">
     <value>Eliminar Categoría</value>
   </data>
@@ -848,6 +854,12 @@
   </data>
   <data name="Items.FieldCategory" xml:space="preserve">
     <value>Categoría</value>
+  </data>
+  <data name="Items.FieldIsActive" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="Items.ColumnActive" xml:space="preserve">
+    <value>Activo</value>
   </data>
   <data name="Items.LoadError" xml:space="preserve">
     <value>No se pudo cargar el ítem.</value>

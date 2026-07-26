@@ -51,6 +51,7 @@
                     <MudTh><MudTableSortLabel T="ItemDto" SortLabel="CategoryName">@L["Items.ColumnCategory"]</MudTableSortLabel></MudTh>
                     <MudTh><MudTableSortLabel T="ItemDto" SortLabel="Price">@L["Items.ColumnPrice"]</MudTableSortLabel></MudTh>
                     <MudTh><MudTableSortLabel T="ItemDto" SortLabel="CreatedAt">@L["Items.ColumnCreatedAt"]</MudTableSortLabel></MudTh>
+                    <MudTh>@L["Items.ColumnActive"]</MudTh>
                     <MudTh>@L["Items.ColumnActions"]</MudTh>
                 </HeaderContent>
                 <RowTemplate>
@@ -71,6 +72,11 @@
                     <MudTd>@context.CategoryName</MudTd>
                     <MudTd>@context.CurrencyISO @context.Price.ToString("F2")</MudTd>
                     <MudTd>@context.CreatedAt.ToString("yyyy-MM-dd HH:mm")</MudTd>
+                    <MudTd>
+                        <MudChip T="string" Color="@(context.IsActive ? Color.Success : Color.Default)" Size="Size.Small">
+                            @(context.IsActive ? L["Common.Yes"] : L["Common.No"])
+                        </MudChip>
+                    </MudTd>
                     <MudTd>
                         <AuthorizeView Policy="Permission:Items.Edit" Context="editCtx">
                             <MudIconButton Icon="@Icons.Material.Filled.Edit"

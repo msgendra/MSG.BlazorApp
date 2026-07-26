@@ -71,6 +71,11 @@
                                                  Min="0.01m"
                                                  For="@(() => _model.Price)" />
                             </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudSwitch T="bool" @bind-Value="_model.IsActive"
+                                           Label="@L["Items.FieldIsActive"]"
+                                           Color="Color.Primary" />
+                            </MudItem>
                         </MudGrid>
                     </MudPaper>
                 </MudItem>

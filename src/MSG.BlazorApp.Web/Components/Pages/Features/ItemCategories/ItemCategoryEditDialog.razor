@@ -35,6 +35,11 @@
                                           ExistingUrl="@_model.ImageUrl"
                                           Mode="UploadMode.Button" />
                     </MudItem>
+                    <MudItem xs="12">
+                        <MudSwitch T="bool" @bind-Value="_model.IsActive"
+                                   Label="@L["ItemCategories.IsActive"]"
+                                   Color="Color.Primary" />
+                    </MudItem>
                 </MudGrid>
                 <MudButton ButtonType="ButtonType.Submit"
                            Variant="Variant.Filled"
