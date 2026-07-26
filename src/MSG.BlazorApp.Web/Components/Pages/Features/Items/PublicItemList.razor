@@ -3,9 +3,29 @@
 @layout PublicLayout
 @inject IStringLocalizer<SharedResource> L
 
+<HeadContent>
+    <link rel="stylesheet" href="/css/items-public.css" />
+</HeadContent>
+
 <AppPageTitle Title="@L["Items.PublicListTitle"]" />
 
 <MudText Typo="Typo.h3" Class="mb-6">@L["Items.PublicListTitle"]</MudText>
+
+@if (_categories.Count > 0)
+{
+    <div class="item-category-filter mb-6">
+        <a class="item-category-chip @(_categoryId is null ? "item-category-chip--active" : "")" href="/items">
+            @L["Items.PublicCategoryAll"]
+        </a>
+        @foreach (var category in _categories)
+        {
+            <a class="item-category-chip @(_categoryId == category.Id ? "item-category-chip--active" : "")"
+               href="@($"/items?category={category.Id}")">
+                @category.Name
+            </a>
+        }
+    </div>
+}
 
 @if (_result is null || _result.Items.Count == 0)
 {
@@ -27,7 +47,7 @@ else
     <div class="d-flex justify-space-between align-center mt-6">
         @if (HasPrevious)
         {
-            <MudButton Variant="Variant.Outlined" Href="@($"/items?page={_result!.Page - 1}")">@L["Items.PublicPrevious"]</MudButton>
+            <MudButton Variant="Variant.Outlined" Href="@PageHref(_result!.Page - 1)">@L["Items.PublicPrevious"]</MudButton>
         }
         else
         {
@@ -35,7 +55,7 @@ else
         }
         @if (HasNext)
         {
-            <MudButton Variant="Variant.Outlined" Href="@($"/items?page={_result!.Page + 1}")">@L["Items.PublicNext"]</MudButton>
+            <MudButton Variant="Variant.Outlined" Href="@PageHref(_result!.Page + 1)">@L["Items.PublicNext"]</MudButton>
         }
     </div>
 }

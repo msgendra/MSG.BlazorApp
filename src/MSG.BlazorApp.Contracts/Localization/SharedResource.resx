@@ -1710,6 +1710,9 @@
   <data name="Items.PublicListEmpty" xml:space="preserve">
     <value>Todavía no hay ítems.</value>
   </data>
+  <data name="Items.PublicCategoryAll" xml:space="preserve">
+    <value>Todos</value>
+  </data>
   <data name="Items.PublicPrevious" xml:space="preserve">
     <value>Anterior</value>
   </data>
