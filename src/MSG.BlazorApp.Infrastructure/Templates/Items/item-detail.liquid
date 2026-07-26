@@ -1,12 +1,10 @@
 {% comment %} src/MSG.BlazorApp.Infrastructure/Templates/Items/item-detail.liquid {% endcomment %}
 <article class="item-detail">
-	<h1>{{ item.name }}</h1>
-	<div class="item-meta">
-		<span>{{ item.labels.category }}: {{ item.category_name }}</span>
-		<span>{{ item.labels.price }}: {{ item.currency_iso }} {{ item.price }}</span>
-	</div>
+	<span class="item-detail__category">{{ item.category_name }}</span>
+	<h1 class="item-detail__name">{{ item.name }}</h1>
+	<div class="item-detail__price">{{ item.currency_iso }} {{ item.price }}</div>
 	{% if item.cover_image_url != "" %}
-	<img class="item-cover-fallback" src="{{ item.cover_image_url }}" alt="{{ item.name }}" />
+	<img class="item-detail__cover-fallback" src="{{ item.cover_image_url }}" alt="{{ item.name }}" loading="lazy" decoding="async" />
 	{% endif %}
-	<div class="item-description">{{ item.description }}</div>
+	<div class="item-detail__description">{{ item.description }}</div>
 </article>
