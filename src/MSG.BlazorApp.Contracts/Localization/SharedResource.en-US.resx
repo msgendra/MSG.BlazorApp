@@ -1707,6 +1707,15 @@
   <data name="Items.PublicListTitle" xml:space="preserve">
     <value>Catalog</value>
   </data>
+  <data name="Items.PublicListEmpty" xml:space="preserve">
+    <value>No items yet.</value>
+  </data>
+  <data name="Items.PublicPrevious" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Items.PublicNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
   <data name="Posts.PublicListEmpty" xml:space="preserve">
     <value>No posts yet.</value>
   </data>

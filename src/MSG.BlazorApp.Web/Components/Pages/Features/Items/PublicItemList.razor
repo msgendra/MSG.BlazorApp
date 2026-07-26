@@ -1,0 +1,41 @@
+@* src/MSG.BlazorApp.Web/Components/Pages/Features/Items/PublicItemList.razor *@
+@page "/items"
+@layout PublicLayout
+@inject IStringLocalizer<SharedResource> L
+
+<AppPageTitle Title="@L["Items.PublicListTitle"]" />
+
+<MudText Typo="Typo.h3" Class="mb-6">@L["Items.PublicListTitle"]</MudText>
+
+@if (_result is null || _result.Items.Count == 0)
+{
+    <MudText Typo="Typo.body1">@L["Items.PublicListEmpty"]</MudText>
+}
+else
+{
+    <MudGrid>
+        @foreach (var item in _result.Items)
+        {
+            <MudItem xs="12" sm="6" md="4">
+                <MudLink Href="@($"/items/{item.Id}")" Underline="Underline.None" Color="Color.Inherit">
+                    @((MarkupString)_renderedCards[item.Id])
+                </MudLink>
+            </MudItem>
+        }
+    </MudGrid>
+
+    <div class="d-flex justify-space-between align-center mt-6">
+        @if (HasPrevious)
+        {
+            <MudButton Variant="Variant.Outlined" Href="@($"/items?page={_result!.Page - 1}")">@L["Items.PublicPrevious"]</MudButton>
+        }
+        else
+        {
+            <span></span>
+        }
+        @if (HasNext)
+        {
+            <MudButton Variant="Variant.Outlined" Href="@($"/items?page={_result!.Page + 1}")">@L["Items.PublicNext"]</MudButton>
+        }
+    </div>
+}
