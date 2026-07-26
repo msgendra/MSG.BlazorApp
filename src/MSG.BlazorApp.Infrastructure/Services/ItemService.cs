@@ -53,6 +53,11 @@ public class ItemService : IItemService
                 query = query.Where(x => x.IsActive && x.Category.IsActive);
             }
 
+            if (request.CategoryId.HasValue)
+            {
+                query = query.Where(x => x.CategoryId == request.CategoryId.Value);
+            }
+
             query = request.SortLabel switch
             {
                 "Name" => request.SortAscending

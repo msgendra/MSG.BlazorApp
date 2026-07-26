@@ -66,7 +66,8 @@ public async Task GetPagedAsync_FiltersByCategoryId()
     var result = await _sut.GetPagedAsync(new PagedItemRequest { Page = 0, PageSize = 25, CategoryId = _categoryId });
 
     result.Success.Should().BeTrue();
-    result.Data!.Items.Should().ContainSingle(x => x.Name == "In Target Category");
+    result.Data!.Items.Should().HaveCount(1);
+    result.Data.Items.Should().ContainSingle(x => x.Name == "In Target Category");
 }
 ```
 

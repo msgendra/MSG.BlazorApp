@@ -239,6 +239,24 @@ public class ItemServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetPagedAsync_FiltersByCategoryId()
+    {
+        var otherCategory = new ItemCategory { Name = "Other Category" };
+        _db.ItemCategories.Add(otherCategory);
+        await _db.SaveChangesAsync();
+
+        await SeedItemAsync(
+            MakeItem("In Target Category"),
+            new Item { Name = "In Other Category", CurrencyId = _currencyId, CategoryId = otherCategory.Id, Price = 9.99m });
+
+        var result = await _sut.GetPagedAsync(new PagedItemRequest { Page = 0, PageSize = 25, CategoryId = _categoryId });
+
+        result.Success.Should().BeTrue();
+        result.Data!.Items.Should().HaveCount(1);
+        result.Data.Items.Should().ContainSingle(x => x.Name == "In Target Category");
+    }
+
+    [Fact]
     public async Task GetPagedAsync_ActiveOnlyFalse_StillIncludesInactiveItems()
     {
         await SeedItemAsync(new Item { Name = "Inactive Item", CurrencyId = _currencyId, CategoryId = _categoryId, Price = 9.99m, IsActive = false });
