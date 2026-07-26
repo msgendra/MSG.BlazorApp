@@ -14,4 +14,6 @@ public class UpdateItemCategoryRequest
 
     [Display(Name = "ItemCategories.ImageUrl")]
     public string? ImageUrl { get; set; }
+
+    public bool IsActive { get; set; } = true;
 }

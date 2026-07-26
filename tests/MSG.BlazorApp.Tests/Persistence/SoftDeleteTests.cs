@@ -167,4 +167,44 @@ public class SoftDeleteTests : IDisposable
         found.Seo.CanonicalUrl.Should().Be("d");
         found.Seo.OgImageUrl.Should().Be("e");
     }
+
+    [Fact]
+    public async Task Remove_ItemCategory_HidesItsItemsToo()
+    {
+        // Regression test for the combined query filter on Item: a non-nullable FK to a
+        // soft-deletable ItemCategory means Item needs BOTH !IsDeleted (its own) AND
+        // !Category.IsDeleted, or a soft-deleted category leaves its items still visible.
+        var category = new ItemCategory { Name = "Temp Category" };
+        _db.ItemCategories.Add(category);
+        await _db.SaveChangesAsync();
+
+        var currency = new Currency { Name = "US Dollar", ISO = "USD", IsEnabled = true };
+        _db.Currencies.Add(currency);
+        await _db.SaveChangesAsync();
+
+        var item = new Item { Name = "Temp Item", CurrencyId = currency.Id, CategoryId = category.Id, Price = 1m };
+        _db.Items.Add(item);
+        await _db.SaveChangesAsync();
+
+        // EF Core's change tracker performs automatic relationship fixup between tracked
+        // entities sharing the same context: since `item` remains tracked here and its FK
+        // matches `category`, removing `category` while `item` is still attached trips
+        // EF's "required relationship severed" client-side check (the FK is non-nullable
+        // and OnDelete is Restrict, so EF refuses to leave an orphaned tracked dependent).
+        // In production this never happens because each service call gets a fresh
+        // DbContext from IDbContextFactory, so unrelated entities are never cross-tracked.
+        // Clear the tracker here to match that same isolation and exercise only what this
+        // test cares about: the combined query filter behavior after a soft delete.
+        _db.ChangeTracker.Clear();
+
+        _db.ItemCategories.Remove(category);
+        await _db.SaveChangesAsync();
+
+        var visible = await _db.Items.AsNoTracking().FirstOrDefaultAsync(x => x.Id == item.Id);
+        visible.Should().BeNull();
+
+        var viaIgnoreFilters = await _db.Items.AsNoTracking().IgnoreQueryFilters()
+            .FirstOrDefaultAsync(x => x.Id == item.Id);
+        viaIgnoreFilters.Should().NotBeNull();
+    }
 }

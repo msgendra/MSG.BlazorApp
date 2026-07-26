@@ -20,4 +20,6 @@ public class UpdateItemRequest
 
     [Display(Name = "Items.FieldCategory")]
     public int CategoryId { get; set; }
+
+    public bool IsActive { get; set; } = true;
 }

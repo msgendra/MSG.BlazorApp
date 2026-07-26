@@ -12,4 +12,6 @@ public class CreateItemCategoryRequest
 
     [Display(Name = "ItemCategories.ImageUrl")]
     public string? ImageUrl { get; set; }
+
+    public bool IsActive { get; set; } = true;
 }

@@ -41,6 +41,11 @@ public class ItemService : IItemService
                 query = query.Where(x => x.Name.ToLower().Contains(search));
             }
 
+            if (request.ActiveOnly)
+            {
+                query = query.Where(x => x.IsActive && x.Category.IsActive);
+            }
+
             query = request.SortLabel switch
             {
                 "Name" => request.SortAscending
@@ -72,6 +77,8 @@ public class ItemService : IItemService
                     Price = x.Price,
                     CategoryId = x.CategoryId,
                     CategoryName = x.Category.Name,
+                    IsActive = x.IsActive,
+                    IsCurrentlyActive = x.IsActive && x.Category.IsActive,
                     CoverImageUrl = x.Multimedia
                         .OrderByDescending(m => m.IsPrimary)
                         .ThenBy(m => m.DisplayOrder)
@@ -135,7 +142,8 @@ public class ItemService : IItemService
                 Description = request.Description,
                 CurrencyId = request.CurrencyId,
                 Price = request.Price,
-                CategoryId = request.CategoryId
+                CategoryId = request.CategoryId,
+                IsActive = request.IsActive
             };
             db.Items.Add(item);
             await db.SaveChangesAsync(ct);
@@ -169,6 +177,7 @@ public class ItemService : IItemService
             item.CurrencyId = request.CurrencyId;
             item.Price = request.Price;
             item.CategoryId = request.CategoryId;
+            item.IsActive = request.IsActive;
             await db.SaveChangesAsync(ct);
             return ServiceResult.Ok();
         }
@@ -216,6 +225,8 @@ public class ItemService : IItemService
         Price = x.Price,
         CategoryId = x.CategoryId,
         CategoryName = x.Category?.Name ?? string.Empty,
+        IsActive = x.IsActive,
+        IsCurrentlyActive = x.IsActive && (x.Category?.IsActive ?? false),
         CoverImageUrl = x.Multimedia
             .OrderByDescending(m => m.IsPrimary)
             .ThenBy(m => m.DisplayOrder)

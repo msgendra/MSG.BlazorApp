@@ -104,7 +104,8 @@ public class ItemCategoryService : IItemCategoryService
             {
                 Name = request.Name,
                 Description = request.Description,
-                ImageUrl = request.ImageUrl
+                ImageUrl = request.ImageUrl,
+                IsActive = request.IsActive
             };
             db.ItemCategories.Add(entity);
             await db.SaveChangesAsync(ct);
@@ -129,6 +130,7 @@ public class ItemCategoryService : IItemCategoryService
             cat.Name = request.Name;
             cat.Description = request.Description;
             cat.ImageUrl = request.ImageUrl;
+            cat.IsActive = request.IsActive;
             await db.SaveChangesAsync(ct);
             return ServiceResult.Ok();
         }
@@ -233,6 +235,7 @@ public class ItemCategoryService : IItemCategoryService
         Name = x.Name,
         Description = x.Description,
         ImageUrl = x.ImageUrl,
+        IsActive = x.IsActive,
         CreatedAt = x.CreatedAt,
         CreatedBy = x.CreatedBy
     };

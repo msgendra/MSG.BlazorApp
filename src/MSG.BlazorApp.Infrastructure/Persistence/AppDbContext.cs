@@ -175,6 +175,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
                 .WithMany()
                 .HasForeignKey(i => i.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(i => !i.IsDeleted && !i.Category.IsDeleted);
         });
 
         builder.Entity<ItemMultimedia>(e =>
@@ -319,7 +320,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
 
         foreach (var entityType in builder.Model.GetEntityTypes())
         {
-            if (typeof(ISoftDeletableEntity).IsAssignableFrom(entityType.ClrType))
+            if (typeof(ISoftDeletableEntity).IsAssignableFrom(entityType.ClrType) && entityType.GetQueryFilter() is null)
             {
                 var param = Expression.Parameter(entityType.ClrType, "e");
                 var filter = Expression.Lambda(

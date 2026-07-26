@@ -10,6 +10,7 @@ public class Item : SoftDeletableEntity
     public int CurrencyId { get; set; }
     public decimal Price { get; set; }
     public int CategoryId { get; set; }
+    public bool IsActive { get; set; } = true;
 
     public Currency Currency { get; set; } = default!;
     public ItemCategory Category { get; set; } = default!;

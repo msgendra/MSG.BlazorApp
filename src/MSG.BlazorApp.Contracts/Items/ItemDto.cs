@@ -10,6 +10,8 @@ public class ItemDto
     public decimal Price { get; init; }
     public int CategoryId { get; init; }
     public string CategoryName { get; init; } = string.Empty;
+    public bool IsActive { get; init; }
+    public bool IsCurrentlyActive { get; init; }
     public string? CoverImageUrl { get; init; }
     public IReadOnlyList<ItemMultimediaDto> Multimedia { get; init; } = [];
     public DateTime CreatedAt { get; init; }

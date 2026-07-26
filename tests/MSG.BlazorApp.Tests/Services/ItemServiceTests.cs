@@ -205,4 +205,72 @@ public class ItemServiceTests : IDisposable
 
         result.Data!.CoverImageUrl.Should().Be("/uploads/Items/b.jpg");
     }
+
+    [Fact]
+    public async Task GetPagedAsync_ActiveOnly_ExcludesInactiveItems()
+    {
+        await SeedItemAsync(
+            MakeItem("Active Item"),
+            new Item { Name = "Inactive Item", CurrencyId = _currencyId, CategoryId = _categoryId, Price = 9.99m, IsActive = false });
+
+        var result = await _sut.GetPagedAsync(new PagedItemRequest { Page = 0, PageSize = 25, ActiveOnly = true });
+
+        result.Success.Should().BeTrue();
+        result.Data!.Items.Should().ContainSingle(x => x.Name == "Active Item");
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_ActiveOnly_ExcludesItemsWhoseCategoryIsInactive()
+    {
+        var inactiveCategory = new ItemCategory { Name = "Discontinued", IsActive = false };
+        _db.ItemCategories.Add(inactiveCategory);
+        await _db.SaveChangesAsync();
+
+        await SeedItemAsync(
+            MakeItem("In Active Category"),
+            new Item { Name = "In Inactive Category", CurrencyId = _currencyId, CategoryId = inactiveCategory.Id, Price = 9.99m });
+
+        var result = await _sut.GetPagedAsync(new PagedItemRequest { Page = 0, PageSize = 25, ActiveOnly = true });
+
+        result.Success.Should().BeTrue();
+        result.Data!.Items.Should().ContainSingle(x => x.Name == "In Active Category");
+    }
+
+    [Fact]
+    public async Task GetPagedAsync_ActiveOnlyFalse_StillIncludesInactiveItems()
+    {
+        await SeedItemAsync(new Item { Name = "Inactive Item", CurrencyId = _currencyId, CategoryId = _categoryId, Price = 9.99m, IsActive = false });
+
+        var result = await _sut.GetPagedAsync(new PagedItemRequest { Page = 0, PageSize = 25 });
+
+        result.Success.Should().BeTrue();
+        result.Data!.Items.Should().ContainSingle(x => x.Name == "Inactive Item");
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_ReturnsIsCurrentlyActive()
+    {
+        var item = MakeItem("My Item");
+        await SeedItemAsync(item);
+
+        var result = await _sut.GetByIdAsync(item.Id);
+
+        result.Data!.IsActive.Should().BeTrue();
+        result.Data.IsCurrentlyActive.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_IsCurrentlyActiveFalse_WhenCategoryInactive()
+    {
+        var inactiveCategory = new ItemCategory { Name = "Discontinued", IsActive = false };
+        _db.ItemCategories.Add(inactiveCategory);
+        await _db.SaveChangesAsync();
+        var item = new Item { Name = "Orphaned", CurrencyId = _currencyId, CategoryId = inactiveCategory.Id, Price = 9.99m };
+        await SeedItemAsync(item);
+
+        var result = await _sut.GetByIdAsync(item.Id);
+
+        result.Data!.IsActive.Should().BeTrue();
+        result.Data.IsCurrentlyActive.Should().BeFalse();
+    }
 }
