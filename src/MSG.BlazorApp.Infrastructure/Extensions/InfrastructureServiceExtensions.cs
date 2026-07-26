@@ -123,6 +123,8 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<ILanguageService, LanguageService>();
         services.AddScoped<IItemService, ItemService>();
         services.AddScoped<IItemMultimediaService, ItemMultimediaService>();
+        services.Configure<ItemTemplateSettings>(configuration.GetSection("Items"));
+        services.AddSingleton<IItemTemplateRenderer, ItemTemplateRenderer>();
         services.AddScoped<ICountryService, CountryService>();
         services.AddScoped<IProvinceService, ProvinceService>();
         services.AddScoped<ICityService, CityService>();
