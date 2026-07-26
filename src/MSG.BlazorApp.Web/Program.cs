@@ -69,7 +69,7 @@ try
     {
         context.Response.OnStarting(() =>
         {
-            if (PublicPostsRoute.Matches(context.Request.Path))
+            if (PublicPostsRoute.Matches(context.Request.Path) || PublicItemsRoute.IsCacheable(context.Request.Path))
             {
                 context.Response.Headers.Remove("Set-Cookie");
             }

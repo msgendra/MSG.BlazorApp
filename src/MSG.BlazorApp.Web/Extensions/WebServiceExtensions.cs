@@ -52,7 +52,8 @@ public static class WebServiceExtensions
         builder.Services.AddOutputCache(options =>
         {
             options.AddPolicy("PostsPublic", policy => policy
-                .With(ctx => PublicPostsRoute.Matches(ctx.HttpContext.Request.Path))
+                .With(ctx => PublicPostsRoute.Matches(ctx.HttpContext.Request.Path)
+                    || PublicItemsRoute.IsCacheable(ctx.HttpContext.Request.Path))
                 .Tag("posts")
                 .Expire(TimeSpan.FromMinutes(10))
                 .VaryByValue(ctx => new KeyValuePair<string, string>(
