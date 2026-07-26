@@ -9,6 +9,11 @@
         <MudLink Href="/posts" Underline="Underline.None" Color="Color.Inherit">
             <MudText Typo="Typo.h6">@L["Posts.PublicListTitle"]</MudText>
         </MudLink>
+        <MudSpacer />
+        @if (ShowLoginLink)
+        {
+            <MudLink Href="/login" Underline="Underline.None" Color="Color.Inherit">@L["Auth.SignIn"]</MudLink>
+        }
     </MudAppBar>
     <MudMainContent>
         <MudContainer MaxWidth="MaxWidth.Large" Class="py-6">

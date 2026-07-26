@@ -3,6 +3,7 @@ using MudBlazor;
 using MudBlazor.Extensions;
 using MudBlazor.Services;
 using MSG.BlazorApp.Web.Configuration;
+using MSG.BlazorApp.Web.Routing;
 using MSG.BlazorApp.Web.Services;
 using Serilog;
 
@@ -51,7 +52,7 @@ public static class WebServiceExtensions
         builder.Services.AddOutputCache(options =>
         {
             options.AddPolicy("PostsPublic", policy => policy
-                .With(ctx => ctx.HttpContext.Request.Path.StartsWithSegments("/posts"))
+                .With(ctx => PublicPostsRoute.Matches(ctx.HttpContext.Request.Path))
                 .Tag("posts")
                 .Expire(TimeSpan.FromMinutes(10))
                 .VaryByValue(ctx => new KeyValuePair<string, string>(

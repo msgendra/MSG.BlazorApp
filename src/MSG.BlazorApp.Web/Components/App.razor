@@ -51,7 +51,7 @@
     [CascadingParameter] private HttpContext? RequestContext { get; set; }
 
     private IComponentRenderMode? RenderModeForPage =>
-        RequestContext?.Request.Path.StartsWithSegments("/posts") == true
+        RequestContext is not null && MSG.BlazorApp.Web.Routing.PublicPostsRoute.Matches(RequestContext.Request.Path)
             ? null
             : new InteractiveServerRenderMode(prerender: false);
 }

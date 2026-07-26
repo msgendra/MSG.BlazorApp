@@ -13,6 +13,7 @@ using MSG.BlazorApp.Infrastructure.Logging;
 using MSG.BlazorApp.Infrastructure.Persistence;
 using MSG.BlazorApp.Infrastructure.Services;
 using MSG.BlazorApp.Web.Extensions;
+using MSG.BlazorApp.Web.Routing;
 using Serilog;
 using Serilog.Events;
 
@@ -68,7 +69,7 @@ try
     {
         context.Response.OnStarting(() =>
         {
-            if (context.Request.Path.StartsWithSegments("/posts"))
+            if (PublicPostsRoute.Matches(context.Request.Path))
             {
                 context.Response.Headers.Remove("Set-Cookie");
             }
