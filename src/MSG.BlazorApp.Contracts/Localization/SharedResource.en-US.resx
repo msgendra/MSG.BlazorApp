@@ -1716,6 +1716,12 @@
   <data name="Items.PublicNext" xml:space="preserve">
     <value>Next</value>
   </data>
+  <data name="Items.PublicNotFoundTitle" xml:space="preserve">
+    <value>Item not found</value>
+  </data>
+  <data name="Items.PublicNotFoundMessage" xml:space="preserve">
+    <value>The item you're looking for doesn't exist or is no longer available.</value>
+  </data>
   <data name="Posts.PublicListEmpty" xml:space="preserve">
     <value>No posts yet.</value>
   </data>

@@ -1,0 +1,20 @@
+@* src/MSG.BlazorApp.Web/Components/Pages/Features/Items/PublicItemDetail.razor *@
+@page "/items/{Id:int}"
+@layout PublicLayout
+@inject IStringLocalizer<SharedResource> L
+
+@if (_notFound)
+{
+    <AppPageTitle Title="@L["Items.PublicNotFoundTitle"]" />
+    <MudText Typo="Typo.h4" Class="mb-2">@L["Items.PublicNotFoundTitle"]</MudText>
+    <MudText Typo="Typo.body1">@L["Items.PublicNotFoundMessage"]</MudText>
+}
+else if (_item is not null)
+{
+    <AppPageTitle Title="@_item.Name" />
+    @if (GalleryImageUrls.Count > 0)
+    {
+        <ItemGalleryCarousel ImageUrls="GalleryImageUrls" AltText="@_item.Name" />
+    }
+    @((MarkupString)_renderedDetail!)
+}
