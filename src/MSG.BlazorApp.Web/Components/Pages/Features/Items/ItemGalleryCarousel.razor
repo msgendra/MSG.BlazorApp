@@ -1,0 +1,13 @@
+@* src/MSG.BlazorApp.Web/Components/Pages/Features/Items/ItemGalleryCarousel.razor *@
+@rendermode @(new InteractiveServerRenderMode())
+
+@if (ImageUrls.Count > 0)
+{
+    <MudCarousel Class="item-gallery-carousel" ItemsSource="@ImageUrls" TData="string"
+                 ShowArrows="true" ShowBullets="@(ImageUrls.Count > 1)" AutoCycle="false"
+                 Style="height:400px;">
+        <ItemTemplate>
+            <img src="@context" alt="@AltText" style="width:100%;height:100%;object-fit:contain;" />
+        </ItemTemplate>
+    </MudCarousel>
+}
