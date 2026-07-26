@@ -25,6 +25,7 @@ public class PostTemplateRendererTests : IDisposable
         Title = "My Title",
         Author = "Ana",
         ContentHtml = "<p>Body</p>",
+        CreatedAt = new DateTime(2026, 3, 15, 0, 0, 0, DateTimeKind.Utc),
         Multimedia =
         [
             new PostMultimediaDto { Name = "Cover", FileUrl = "/uploads/Posts/a.jpg", MediaType = MSG.BlazorApp.Domain.Enums.MediaType.Image }
@@ -63,6 +64,95 @@ public class PostTemplateRendererTests : IDisposable
         var result = await CreateSut().RenderAsync("gallery", MakePost(), CancellationToken.None);
 
         result.Should().Contain("/uploads/Posts/a.jpg");
+    }
+
+    [Fact]
+    public async Task RenderAsync_RendersCreatedAtAndContentHtml()
+    {
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"),
+            "<span>{{ post.created_at | date: \"%B %d, %Y\" }}</span>{{ post.content_html }}");
+
+        var result = await CreateSut().RenderAsync("default", MakePost(), CancellationToken.None);
+
+        result.Should().Contain("March 15, 2026");
+        result.Should().Contain("Body");
+    }
+
+    [Fact]
+    public async Task RenderAsync_ContentHtmlWithRawFilter_RendersUnescaped()
+    {
+        // Fluid HTML-encodes every output value by default (post.content_html is
+        // admin-authored trusted HTML, not user input) -- the `raw` filter is the
+        // documented way to opt a specific value out of that encoding, matching how
+        // the actual default.liquid/post-with-gallery.liquid templates use it.
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"), "{{ post.content_html | raw }}");
+
+        var result = await CreateSut().RenderAsync("default", MakePost(), CancellationToken.None);
+
+        result.Should().Be("<p>Body</p>");
+    }
+
+    [Fact]
+    public async Task RenderAsync_MainMedia_UsesPrimaryItemNotJustFirst()
+    {
+        var post = new PostDetailDto
+        {
+            Title = "My Title",
+            Author = "Ana",
+            ContentHtml = "<p>Body</p>",
+            Multimedia =
+            [
+                new PostMultimediaDto { Name = "First", FileUrl = "/uploads/Posts/first.jpg", MediaType = MSG.BlazorApp.Domain.Enums.MediaType.Image, IsPrimary = false },
+                new PostMultimediaDto { Name = "Favorite", FileUrl = "/uploads/Posts/favorite.jpg", MediaType = MSG.BlazorApp.Domain.Enums.MediaType.Image, IsPrimary = true }
+            ]
+        };
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"),
+            "<img src=\"{{ post.main_media.url }}\" alt=\"{{ post.main_media.title }}\" />");
+
+        var result = await CreateSut().RenderAsync("default", post, CancellationToken.None);
+
+        result.Should().Contain("/uploads/Posts/favorite.jpg");
+        result.Should().Contain("Favorite");
+        result.Should().NotContain("first.jpg");
+    }
+
+    [Fact]
+    public async Task RenderAsync_MainMedia_FallsBackToFirstWhenNonePrimary()
+    {
+        var post = new PostDetailDto
+        {
+            Title = "My Title",
+            Author = "Ana",
+            ContentHtml = "<p>Body</p>",
+            Multimedia =
+            [
+                new PostMultimediaDto { Name = "OnlyOne", FileUrl = "/uploads/Posts/only.jpg", MediaType = MSG.BlazorApp.Domain.Enums.MediaType.Image, IsPrimary = false }
+            ]
+        };
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"),
+            "<img src=\"{{ post.main_media.url }}\" />");
+
+        var result = await CreateSut().RenderAsync("default", post, CancellationToken.None);
+
+        result.Should().Contain("/uploads/Posts/only.jpg");
+    }
+
+    [Fact]
+    public async Task RenderAsync_MainMedia_EmptyWhenNoMultimedia()
+    {
+        var post = new PostDetailDto
+        {
+            Title = "My Title",
+            Author = "Ana",
+            ContentHtml = "<p>Body</p>",
+            Multimedia = []
+        };
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"),
+            "before{% if post.main_media %}<img src=\"{{ post.main_media.url }}\" />{% endif %}after");
+
+        var result = await CreateSut().RenderAsync("default", post, CancellationToken.None);
+
+        result.Should().Be("beforeafter");
     }
 
     [Fact]

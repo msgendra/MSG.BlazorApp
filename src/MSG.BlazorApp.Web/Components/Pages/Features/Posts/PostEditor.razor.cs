@@ -151,13 +151,17 @@ public partial class PostEditor
                 Title = _model.Title,
                 Author = _model.Author,
                 ContentHtml = _model.ContentHtml,
+                // A not-yet-saved post has no real CreatedAt yet -- "now" is the closest
+                // honest stand-in for what the template will show once the post is saved.
+                CreatedAt = DateTime.UtcNow,
                 Multimedia = _mediaItems
                     .Where(m => !m.IsMarkedForDeletion)
                     .Select(m => new PostMultimediaDto
                     {
                         Name = m.Name,
                         FileUrl = m.ExistingFileUrl ?? m.PreviewSrc ?? string.Empty,
-                        MediaType = m.MediaType
+                        MediaType = m.MediaType,
+                        IsPrimary = m.IsPrimary
                     }).ToList()
             };
             _templatePreviewHtml = await _templateRenderer!.RenderAsync(_model.SelectedTemplateId, previewDto);

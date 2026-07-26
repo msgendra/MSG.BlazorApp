@@ -56,12 +56,22 @@ public class PostTemplateRenderer : IPostTemplateRenderer
             type = m.MediaType.ToString()
         }).ToList();
 
+        // The featured image for templates that want a single hero/cover image instead of
+        // (or in addition to) looping the full gallery: the item marked IsPrimary, falling
+        // back to the first item in display order, or null when the post has no multimedia.
+        var primaryMedia = post.Multimedia.FirstOrDefault(m => m.IsPrimary) ?? post.Multimedia.FirstOrDefault();
+        var mainMedia = primaryMedia is null
+            ? null
+            : new { url = primaryMedia.FileUrl, title = primaryMedia.Name, type = primaryMedia.MediaType.ToString() };
+
         var postModel = new
         {
             title = post.Title,
             author = post.Author,
+            created_at = post.CreatedAt,
             content_html = post.ContentHtml,
-            multimedia
+            multimedia,
+            main_media = mainMedia
         };
 
         var model = new { post = postModel };
@@ -71,6 +81,8 @@ public class PostTemplateRenderer : IPostTemplateRenderer
         // reached via post.multimedia) must have their runtime type explicitly registered
         // with MemberAccessStrategy or their members resolve to empty/nil.
         _templateOptions.MemberAccessStrategy.Register(postModel.GetType());
+        // main_media shares the exact same anonymous shape (url, title, type) as each
+        // multimedia list item, so this single registration covers both.
         _templateOptions.MemberAccessStrategy.Register(multimedia.GetType().GetGenericArguments()[0]);
 
         var context = new TemplateContext(model, _templateOptions);
