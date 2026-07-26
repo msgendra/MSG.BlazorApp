@@ -1710,6 +1710,12 @@
   <data name="Posts.PublicNotFoundMessage" xml:space="preserve">
     <value>The post you're looking for doesn't exist or is no longer available.</value>
   </data>
+  <data name="Posts.TemplatePublishedOn" xml:space="preserve">
+    <value>Published on</value>
+  </data>
+  <data name="Posts.TemplateBy" xml:space="preserve">
+    <value>By</value>
+  </data>
   <data name="PostMultimedia.FieldName" xml:space="preserve">
     <value>Name</value>
   </data>

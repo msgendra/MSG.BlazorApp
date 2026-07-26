@@ -1,8 +1,11 @@
+using System.Globalization;
 using System.Text.Encodings.Web;
 using Fluid;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using MSG.BlazorApp.Application.Features.Posts;
+using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Posts;
 
 namespace MSG.BlazorApp.Infrastructure.Features.Posts;
@@ -12,9 +15,12 @@ public class PostTemplateRenderer : IPostTemplateRenderer
     private readonly FluidParser _parser;
     private readonly TemplateOptions _templateOptions;
     private readonly IFileProvider _fileProvider;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
-    public PostTemplateRenderer(IOptions<PostTemplateSettings> settings)
+    public PostTemplateRenderer(IOptions<PostTemplateSettings> settings, IStringLocalizer<SharedResource> localizer)
     {
+        _localizer = localizer;
+
         var templatesPath = Path.IsPathRooted(settings.Value.TemplatesPath)
             ? settings.Value.TemplatesPath
             : Path.Combine(AppContext.BaseDirectory, settings.Value.TemplatesPath);
@@ -64,6 +70,31 @@ public class PostTemplateRenderer : IPostTemplateRenderer
             ? null
             : new { url = primaryMedia.FileUrl, title = primaryMedia.Name, type = primaryMedia.MediaType.ToString() };
 
+        // Static template labels (e.g. "Published on", "By") must match the POST's own
+        // language, not whatever culture the visitor's browser/cookie happens to be in --
+        // a Spanish post should always read "Publicado el", even to an English-culture
+        // visitor. IStringLocalizer resolves via the ambient CultureInfo.CurrentUICulture,
+        // so it's swapped for the duration of this lookup and restored immediately after
+        // (safe under concurrent requests: CurrentUICulture flows per async call context,
+        // not shared across them, even though this renderer is a singleton).
+        var postCulture = new CultureInfo(
+            SupportedCultures.All.Contains(post.Language) ? post.Language : SupportedCultures.Default);
+
+        string publishedOnLabel, byLabel;
+        var originalUiCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = postCulture;
+            publishedOnLabel = _localizer["Posts.TemplatePublishedOn"];
+            byLabel = _localizer["Posts.TemplateBy"];
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = originalUiCulture;
+        }
+
+        var labels = new { published_on = publishedOnLabel, by = byLabel };
+
         var postModel = new
         {
             title = post.Title,
@@ -71,7 +102,8 @@ public class PostTemplateRenderer : IPostTemplateRenderer
             created_at = post.CreatedAt,
             content_html = post.ContentHtml,
             multimedia,
-            main_media = mainMedia
+            main_media = mainMedia,
+            labels
         };
 
         var model = new { post = postModel };
@@ -84,8 +116,14 @@ public class PostTemplateRenderer : IPostTemplateRenderer
         // main_media shares the exact same anonymous shape (url, title, type) as each
         // multimedia list item, so this single registration covers both.
         _templateOptions.MemberAccessStrategy.Register(multimedia.GetType().GetGenericArguments()[0]);
+        _templateOptions.MemberAccessStrategy.Register(labels.GetType());
 
-        var context = new TemplateContext(model, _templateOptions);
+        // Controls the `date` filter's month-name formatting (e.g. %B) so it also matches
+        // the post's language -- distinct from CultureInfo.CurrentUICulture above, which
+        // only governs the resx label lookup. TemplateContext is created fresh per call,
+        // so setting this here (rather than on the shared _templateOptions) is safe under
+        // concurrent renders of posts in different languages.
+        var context = new TemplateContext(model, _templateOptions) { CultureInfo = postCulture };
         var writer = new StringWriter();
         await template.RenderAsync(writer, HtmlEncoder.Default, context);
         return writer.ToString();

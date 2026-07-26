@@ -1,9 +1,9 @@
 <article class="post">
 	<h1>{{ post.title }}</h1>
 	<div class="post-meta">
-		<span>Published on: {{ post.created_at | date: "%B %d, %Y" }}</span>
+		<span>{{ post.labels.published_on }}: {{ post.created_at | date: "%B %d, %Y" }}</span>
 		<br/>
-		<span>By: {{ post.author }}</span>
+		<span>{{ post.labels.by }}: {{ post.author }}</span>
 	</div>
 
 	{% if post.main_media %}

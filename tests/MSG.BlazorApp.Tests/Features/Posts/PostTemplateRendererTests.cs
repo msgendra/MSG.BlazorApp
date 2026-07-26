@@ -1,5 +1,9 @@
+using System.Globalization;
 using FluentAssertions;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using Moq;
+using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Posts;
 using MSG.BlazorApp.Infrastructure.Features.Posts;
 
@@ -8,17 +12,26 @@ namespace MSG.BlazorApp.Tests.Features.Posts;
 public class PostTemplateRendererTests : IDisposable
 {
     private readonly string _tempDir;
+    private readonly Mock<IStringLocalizer<SharedResource>> _localizer = new();
 
     public PostTemplateRendererTests()
     {
         _tempDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(_tempDir);
+
+        // Mirrors the real resx values so tests can prove the renderer actually swaps
+        // CultureInfo.CurrentUICulture to the post's own language before this indexer runs,
+        // rather than just trusting whatever the ambient test-runner culture happens to be.
+        _localizer.Setup(l => l["Posts.TemplatePublishedOn"]).Returns(() => new LocalizedString(
+            "Posts.TemplatePublishedOn", CultureInfo.CurrentUICulture.Name == "en-US" ? "Published on" : "Publicado el"));
+        _localizer.Setup(l => l["Posts.TemplateBy"]).Returns(() => new LocalizedString(
+            "Posts.TemplateBy", CultureInfo.CurrentUICulture.Name == "en-US" ? "By" : "Por"));
     }
 
     public void Dispose() => Directory.Delete(_tempDir, recursive: true);
 
     private PostTemplateRenderer CreateSut() =>
-        new(Options.Create(new PostTemplateSettings { TemplatesPath = _tempDir }));
+        new(Options.Create(new PostTemplateSettings { TemplatesPath = _tempDir }), _localizer.Object);
 
     private static PostDetailDto MakePost() => new()
     {
@@ -72,7 +85,16 @@ public class PostTemplateRendererTests : IDisposable
         File.WriteAllText(Path.Combine(_tempDir, "default.liquid"),
             "<span>{{ post.created_at | date: \"%B %d, %Y\" }}</span>{{ post.content_html }}");
 
-        var result = await CreateSut().RenderAsync("default", MakePost(), CancellationToken.None);
+        var post = new PostDetailDto
+        {
+            Title = "My Title",
+            Author = "Ana",
+            ContentHtml = "<p>Body</p>",
+            CreatedAt = new DateTime(2026, 3, 15, 0, 0, 0, DateTimeKind.Utc),
+            Language = "en-US"
+        };
+
+        var result = await CreateSut().RenderAsync("default", post, CancellationToken.None);
 
         result.Should().Contain("March 15, 2026");
         result.Should().Contain("Body");
@@ -153,6 +175,56 @@ public class PostTemplateRendererTests : IDisposable
         var result = await CreateSut().RenderAsync("default", post, CancellationToken.None);
 
         result.Should().Be("beforeafter");
+    }
+
+    [Fact]
+    public async Task RenderAsync_Labels_MatchPostLanguage_Spanish()
+    {
+        var post = new PostDetailDto { Title = "T", Author = "A", ContentHtml = "<p>x</p>", Language = "es" };
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"),
+            "{{ post.labels.published_on }}|{{ post.labels.by }}");
+
+        var result = await CreateSut().RenderAsync("default", post, CancellationToken.None);
+
+        result.Should().Be("Publicado el|Por");
+    }
+
+    [Fact]
+    public async Task RenderAsync_Labels_MatchPostLanguage_English()
+    {
+        var post = new PostDetailDto { Title = "T", Author = "A", ContentHtml = "<p>x</p>", Language = "en-US" };
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"),
+            "{{ post.labels.published_on }}|{{ post.labels.by }}");
+
+        var result = await CreateSut().RenderAsync("default", post, CancellationToken.None);
+
+        result.Should().Be("Published on|By");
+    }
+
+    [Fact]
+    public async Task RenderAsync_Labels_FallsBackToDefaultForUnsupportedLanguage()
+    {
+        // Post.Language is a free-text admin field, not constrained to SupportedCultures.All --
+        // an unrecognized value (typo, unsupported language) must degrade to the app default
+        // rather than throwing CultureNotFoundException.
+        var post = new PostDetailDto { Title = "T", Author = "A", ContentHtml = "<p>x</p>", Language = "not-a-real-culture" };
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"), "{{ post.labels.published_on }}");
+
+        var result = await CreateSut().RenderAsync("default", post, CancellationToken.None);
+
+        result.Should().Be("Publicado el");
+    }
+
+    [Fact]
+    public async Task RenderAsync_DoesNotLeakCultureChangeToCallingThread()
+    {
+        var originalCulture = CultureInfo.CurrentUICulture;
+        var post = new PostDetailDto { Title = "T", Author = "A", ContentHtml = "<p>x</p>", Language = "en-US" };
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"), "{{ post.labels.by }}");
+
+        await CreateSut().RenderAsync("default", post, CancellationToken.None);
+
+        CultureInfo.CurrentUICulture.Should().Be(originalCulture);
     }
 
     [Fact]
