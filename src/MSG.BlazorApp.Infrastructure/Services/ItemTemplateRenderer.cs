@@ -31,6 +31,25 @@ public class ItemTemplateRenderer : IItemTemplateRenderer
         _fileProvider = new PhysicalFileProvider(templatesPath);
         _templateOptions = new TemplateOptions { FileProvider = _fileProvider };
         _templateOptions.MemberAccessStrategy.IgnoreCasing = true;
+
+        // The anonymous types built in RenderAsync never vary in shape between calls, and C#
+        // unifies structurally identical anonymous types into one compiler-generated type per
+        // assembly -- so registering throwaway samples of the same shape here registers the
+        // exact same runtime Type. This service is a singleton, so doing it once at construction
+        // avoids repeating the registration on every public page request.
+        var sampleLabels = new { category = string.Empty, price = string.Empty };
+        var sampleItemModel = new
+        {
+            name = string.Empty,
+            description = string.Empty,
+            price = string.Empty,
+            currency_iso = string.Empty,
+            category_name = string.Empty,
+            cover_image_url = string.Empty,
+            labels = sampleLabels
+        };
+        _templateOptions.MemberAccessStrategy.Register(sampleItemModel.GetType());
+        _templateOptions.MemberAccessStrategy.Register(sampleLabels.GetType());
     }
 
     public async Task<string> RenderAsync(string templateId, ItemDto item, CancellationToken ct = default)
@@ -73,9 +92,6 @@ public class ItemTemplateRenderer : IItemTemplateRenderer
         };
 
         var model = new { item = itemModel };
-
-        _templateOptions.MemberAccessStrategy.Register(itemModel.GetType());
-        _templateOptions.MemberAccessStrategy.Register(labels.GetType());
 
         var context = new TemplateContext(model, _templateOptions);
         var writer = new StringWriter();

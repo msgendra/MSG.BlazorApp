@@ -161,7 +161,7 @@ public class ItemService : IItemService
                 .Include(x => x.Multimedia)
                 .FirstAsync(x => x.Id == item.Id, ct);
 
-            await _cacheStore.EvictByTagAsync("items", ct);
+            await _cacheStore.EvictByTagAsync("public-content", ct);
             return ServiceResult<ItemDto>.Ok(MapToDto(created));
         }
         catch (OperationCanceledException) { throw; }
@@ -187,7 +187,7 @@ public class ItemService : IItemService
             item.CategoryId = request.CategoryId;
             item.IsActive = request.IsActive;
             await db.SaveChangesAsync(ct);
-            await _cacheStore.EvictByTagAsync("items", ct);
+            await _cacheStore.EvictByTagAsync("public-content", ct);
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
@@ -208,11 +208,18 @@ public class ItemService : IItemService
 
             db.Items.Remove(item);
             await db.SaveChangesAsync(ct);
-            await _cacheStore.EvictByTagAsync("items", ct);
+            await _cacheStore.EvictByTagAsync("public-content", ct);
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex) { return ServiceExecution.LogAndFail(_logger, ex, nameof(DeleteAsync)); }
+    }
+
+    public async Task EvictPublicCacheAsync(CancellationToken ct = default)
+    {
+        // No permission check: this only clears a cache tag, which is safe for anyone to do --
+        // worst case it re-evicts an already-evicted tag and costs a few cache misses.
+        await _cacheStore.EvictByTagAsync("public-content", ct);
     }
 
     public async Task<bool> NameExistsAsync(string name, int? excludeId = null, CancellationToken ct = default)

@@ -113,7 +113,7 @@ public class ItemCategoryService : IItemCategoryService
             };
             db.ItemCategories.Add(entity);
             await db.SaveChangesAsync(ct);
-            await _cacheStore.EvictByTagAsync("items", ct);
+            await _cacheStore.EvictByTagAsync("public-content", ct);
             return ServiceResult<ItemCategoryDto>.Ok(MapToDto(entity));
         }
         catch (OperationCanceledException) { throw; }
@@ -137,7 +137,7 @@ public class ItemCategoryService : IItemCategoryService
             cat.ImageUrl = request.ImageUrl;
             cat.IsActive = request.IsActive;
             await db.SaveChangesAsync(ct);
-            await _cacheStore.EvictByTagAsync("items", ct);
+            await _cacheStore.EvictByTagAsync("public-content", ct);
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
@@ -167,7 +167,7 @@ public class ItemCategoryService : IItemCategoryService
             await db.SaveChangesAsync(ct);
 
             TryDeleteImageFile(imageUrl);
-            await _cacheStore.EvictByTagAsync("items", ct);
+            await _cacheStore.EvictByTagAsync("public-content", ct);
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }

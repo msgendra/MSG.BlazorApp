@@ -187,7 +187,7 @@ public class PostService : IPostService
                 .Include(x => x.Multimedia)
                 .FirstAsync(x => x.Id == post.Id, ct);
 
-            await _cacheStore.EvictByTagAsync("posts", ct);
+            await _cacheStore.EvictByTagAsync("public-content", ct);
             return ServiceResult<PostDetailDto>.Ok(MapToDetailDto(created));
         }
         catch (OperationCanceledException) { throw; }
@@ -235,7 +235,7 @@ public class PostService : IPostService
             }
 
             await db.SaveChangesAsync(ct);
-            await _cacheStore.EvictByTagAsync("posts", ct);
+            await _cacheStore.EvictByTagAsync("public-content", ct);
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
@@ -256,7 +256,7 @@ public class PostService : IPostService
 
             db.Posts.Remove(post);
             await db.SaveChangesAsync(ct);
-            await _cacheStore.EvictByTagAsync("posts", ct);
+            await _cacheStore.EvictByTagAsync("public-content", ct);
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }

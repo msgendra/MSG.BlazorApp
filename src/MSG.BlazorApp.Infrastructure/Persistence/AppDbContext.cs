@@ -144,7 +144,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
             e.HasIndex(a => a.UserId);
         });
 
-        builder.Entity<ItemCategory>().ToTable("ItemCategories");
+        builder.Entity<ItemCategory>(e =>
+        {
+            e.ToTable("ItemCategories");
+            e.Property(c => c.IsActive).HasDefaultValue(true);
+        });
 
         builder.Entity<Currency>(e =>
         {
@@ -175,6 +179,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
                 .WithMany()
                 .HasForeignKey(i => i.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
+            e.Property(i => i.IsActive).HasDefaultValue(true);
             e.HasQueryFilter(i => !i.IsDeleted && !i.Category.IsDeleted);
         });
 

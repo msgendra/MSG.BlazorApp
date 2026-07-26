@@ -283,7 +283,7 @@ public class ItemServiceTests : IDisposable
 
         await _sut.CreateAsync(request);
 
-        _cacheStore.Verify(c => c.EvictByTagAsync("items", It.IsAny<CancellationToken>()), Times.Once);
+        _cacheStore.Verify(c => c.EvictByTagAsync("public-content", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -294,7 +294,7 @@ public class ItemServiceTests : IDisposable
 
         await _sut.UpdateAsync(new UpdateItemRequest { Id = item.Id, Name = "Updated", CurrencyId = _currencyId, CategoryId = _categoryId, Price = 9.99m });
 
-        _cacheStore.Verify(c => c.EvictByTagAsync("items", It.IsAny<CancellationToken>()), Times.Once);
+        _cacheStore.Verify(c => c.EvictByTagAsync("public-content", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -305,6 +305,6 @@ public class ItemServiceTests : IDisposable
 
         await _sut.DeleteAsync(item.Id);
 
-        _cacheStore.Verify(c => c.EvictByTagAsync("items", It.IsAny<CancellationToken>()), Times.Once);
+        _cacheStore.Verify(c => c.EvictByTagAsync("public-content", It.IsAny<CancellationToken>()), Times.Once);
     }
 }

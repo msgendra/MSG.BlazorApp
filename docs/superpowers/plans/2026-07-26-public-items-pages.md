@@ -1252,14 +1252,13 @@ In `src/MSG.BlazorApp.Web/Extensions/WebServiceExtensions.cs`, add a second `.Ta
             options.AddPolicy("PostsPublic", policy => policy
                 .With(ctx => PublicPostsRoute.Matches(ctx.HttpContext.Request.Path)
                     || PublicItemsRoute.IsCacheable(ctx.HttpContext.Request.Path))
-                .Tag("posts")
-                .Tag("items")
+                .Tag("public-content")
                 .Expire(TimeSpan.FromMinutes(10))
                 .VaryByValue(ctx => new KeyValuePair<string, string>(
                     "culture", ctx.Request.Cookies[".AspNetCore.Culture"] ?? "default")));
 ```
 
-(Both tags apply to every cached response under this one shared policy — harmless: evicting `"posts"` on a Post write doesn't touch `/items`'s cached entry and vice versa, since eviction removes specific cached response entries by tag, not by policy name; a response is only tagged with `"items"` if it matched `PublicItemsRoute.IsCacheable`, so a `/posts` response never carries the `"items"` tag or gets evicted by it.)
+(**Corrected after final review:** the original plan called for two tags, `"posts"` and `"items"`, on the claim that a `/posts` response would carry only the `"posts"` tag and a `/items` response only the `"items"` tag. That claim is false. `.With(...)` decides only whether the policy is *enabled* for a request; once enabled, ASP.NET Core's output caching applies **every** `.Tag(...)` on the policy unconditionally to that cache entry — `OutputCachePolicyBuilder` has no notion of a conditional tag. Two tags would therefore mean every cached `/posts` response also carries `"items"` and vice versa, so `EvictByTagAsync("items", ...)` would purge Posts pages too. Per-feature tag isolation simply isn't achievable with this policy shape, so a **single shared tag `"public-content"`** is used instead and all eviction call sites in `PostService`, `ItemService`, and `ItemCategoryService` evict that one tag. Over-eviction — a Post write clearing `/items` and vice versa — is intentional and accepted as low-cost: it is never a correctness or staleness problem (evicting too much only costs extra cache misses), and the policy's 10-minute `.Expire(...)` is already the ceiling on how long any entry lives anyway.)
 
 - [ ] **Step 5: Run the tests to verify they pass**
 

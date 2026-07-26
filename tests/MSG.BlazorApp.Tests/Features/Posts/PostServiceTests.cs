@@ -364,7 +364,7 @@ public class PostServiceTests : IDisposable
 
         await _sut.CreateAsync(request);
 
-        _cacheStore.Verify(c => c.EvictByTagAsync("posts", It.IsAny<CancellationToken>()), Times.Once);
+        _cacheStore.Verify(c => c.EvictByTagAsync("public-content", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -382,7 +382,7 @@ public class PostServiceTests : IDisposable
             Language = "es"
         });
 
-        _cacheStore.Verify(c => c.EvictByTagAsync("posts", It.IsAny<CancellationToken>()), Times.Once);
+        _cacheStore.Verify(c => c.EvictByTagAsync("public-content", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -393,6 +393,6 @@ public class PostServiceTests : IDisposable
 
         await _sut.DeleteAsync(post.Id);
 
-        _cacheStore.Verify(c => c.EvictByTagAsync("posts", It.IsAny<CancellationToken>()), Times.Once);
+        _cacheStore.Verify(c => c.EvictByTagAsync("public-content", It.IsAny<CancellationToken>()), Times.Once);
     }
 }

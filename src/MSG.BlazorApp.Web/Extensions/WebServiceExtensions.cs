@@ -54,8 +54,13 @@ public static class WebServiceExtensions
             options.AddPolicy("PostsPublic", policy => policy
                 .With(ctx => PublicPostsRoute.Matches(ctx.HttpContext.Request.Path)
                     || PublicItemsRoute.IsCacheable(ctx.HttpContext.Request.Path))
-                .Tag("posts")
-                .Tag("items")
+                // A single shared tag: OutputCachePolicyBuilder applies every .Tag(...) to every
+                // response the .With(...) predicate admits -- there is no conditional tagging, so
+                // per-feature tag isolation is not achievable with this policy shape. Over-eviction
+                // (a Post write also clearing /items, and vice versa) is intentional and accepted:
+                // it is only ever extra cache misses, and the 10-minute expiry below is already the
+                // ceiling on staleness anyway.
+                .Tag("public-content")
                 .Expire(TimeSpan.FromMinutes(10))
                 .VaryByValue(ctx => new KeyValuePair<string, string>(
                     "culture", ctx.Request.Cookies[".AspNetCore.Culture"] ?? "default")));

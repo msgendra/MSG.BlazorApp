@@ -157,6 +157,12 @@ public partial class ItemForm
                 anyFailure = true;
         }
 
+        // CreateAsync already evicted the public cache, but that happened before the images above
+        // were attached -- a visitor hitting /items in that window would have cached a card with
+        // no cover image for the full cache lifetime. Re-evict now that the item is complete.
+        if (uploadedMedia.Count > 0)
+            await ItemService.EvictPublicCacheAsync();
+
         if (anyFailure)
         {
             Notification.ShowError(L["Errors.GenericError"]);
