@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Moq;
-using MSG.BlazorApp.Api.Controllers;
+using MSG.BlazorApp.Api.Controllers.Features.ItemCategories;
 using MSG.BlazorApp.Api.Extensions;
 using MSG.BlazorApp.Api.Services;
 using MSG.BlazorApp.Api.Settings;
@@ -21,7 +21,7 @@ using MSG.BlazorApp.Contracts.ItemCategories;
 using MSG.BlazorApp.Domain.Entities;
 using MSG.BlazorApp.Infrastructure.Authorization;
 
-namespace MSG.BlazorApp.Tests.Api;
+namespace MSG.BlazorApp.Tests.Features.ItemCategories;
 
 public class ItemCategoriesValidationTests : IAsyncLifetime
 {

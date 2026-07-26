@@ -1,12 +1,12 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
-using MSG.BlazorApp.Api.Controllers;
+using MSG.BlazorApp.Api.Controllers.Features.ItemCategories;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.ItemCategories;
 
-namespace MSG.BlazorApp.Tests.Api;
+namespace MSG.BlazorApp.Tests.Features.ItemCategories;
 
 public class ItemCategoriesControllerTests
 {

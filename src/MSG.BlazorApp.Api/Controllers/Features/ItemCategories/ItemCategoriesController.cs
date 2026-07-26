@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.ItemCategories;
 
-namespace MSG.BlazorApp.Api.Controllers;
+namespace MSG.BlazorApp.Api.Controllers.Features.ItemCategories;
 
 [ApiController]
 [Route("api/item-categories")]
