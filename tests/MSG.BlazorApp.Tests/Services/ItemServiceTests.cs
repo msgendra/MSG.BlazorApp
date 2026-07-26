@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -17,6 +18,7 @@ public class ItemServiceTests : IDisposable
     private readonly AppDbContext _db;
     private readonly ItemService _sut;
     private readonly Mock<ICurrentUserService> _currentUser;
+    private readonly Mock<IOutputCacheStore> _cacheStore = new();
     private int _currencyId;
     private int _categoryId;
 
@@ -33,7 +35,7 @@ public class ItemServiceTests : IDisposable
             .Options;
 
         _db = new AppDbContext(options, _currentUser.Object);
-        _sut = new ItemService(new TestDbContextFactory(options, _currentUser.Object), _currentUser.Object, NullLogger<ItemService>.Instance);
+        _sut = new ItemService(new TestDbContextFactory(options, _currentUser.Object), _currentUser.Object, _cacheStore.Object, NullLogger<ItemService>.Instance);
 
         SeedReferencesAsync().GetAwaiter().GetResult();
     }
@@ -272,5 +274,37 @@ public class ItemServiceTests : IDisposable
 
         result.Data!.IsActive.Should().BeTrue();
         result.Data.IsCurrentlyActive.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task CreateAsync_EvictsItemsCacheTag()
+    {
+        var request = new CreateItemRequest { Name = "Cache Evict Item", CurrencyId = _currencyId, CategoryId = _categoryId, Price = 9.99m };
+
+        await _sut.CreateAsync(request);
+
+        _cacheStore.Verify(c => c.EvictByTagAsync("items", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_EvictsItemsCacheTag()
+    {
+        var item = MakeItem("To Update");
+        await SeedItemAsync(item);
+
+        await _sut.UpdateAsync(new UpdateItemRequest { Id = item.Id, Name = "Updated", CurrencyId = _currencyId, CategoryId = _categoryId, Price = 9.99m });
+
+        _cacheStore.Verify(c => c.EvictByTagAsync("items", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_EvictsItemsCacheTag()
+    {
+        var item = MakeItem("To Delete");
+        await SeedItemAsync(item);
+
+        await _sut.DeleteAsync(item.Id);
+
+        _cacheStore.Verify(c => c.EvictByTagAsync("items", It.IsAny<CancellationToken>()), Times.Once);
     }
 }

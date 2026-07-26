@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Interfaces;
@@ -14,12 +15,18 @@ public class ItemService : IItemService
 {
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly ICurrentUserService _currentUser;
+    private readonly IOutputCacheStore _cacheStore;
     private readonly ILogger<ItemService> _logger;
 
-    public ItemService(IDbContextFactory<AppDbContext> dbFactory, ICurrentUserService currentUser, ILogger<ItemService> logger)
+    public ItemService(
+        IDbContextFactory<AppDbContext> dbFactory,
+        ICurrentUserService currentUser,
+        IOutputCacheStore cacheStore,
+        ILogger<ItemService> logger)
     {
         _dbFactory = dbFactory;
         _currentUser = currentUser;
+        _cacheStore = cacheStore;
         _logger = logger;
     }
 
@@ -154,6 +161,7 @@ public class ItemService : IItemService
                 .Include(x => x.Multimedia)
                 .FirstAsync(x => x.Id == item.Id, ct);
 
+            await _cacheStore.EvictByTagAsync("items", ct);
             return ServiceResult<ItemDto>.Ok(MapToDto(created));
         }
         catch (OperationCanceledException) { throw; }
@@ -179,6 +187,7 @@ public class ItemService : IItemService
             item.CategoryId = request.CategoryId;
             item.IsActive = request.IsActive;
             await db.SaveChangesAsync(ct);
+            await _cacheStore.EvictByTagAsync("items", ct);
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
@@ -199,6 +208,7 @@ public class ItemService : IItemService
 
             db.Items.Remove(item);
             await db.SaveChangesAsync(ct);
+            await _cacheStore.EvictByTagAsync("items", ct);
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }

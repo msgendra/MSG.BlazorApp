@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -16,6 +17,7 @@ public class ItemCategoryServiceTests : IDisposable
 {
     private readonly AppDbContext _db;
     private readonly ItemCategoryService _sut;
+    private readonly Mock<IOutputCacheStore> _cacheStore = new();
 
     public ItemCategoryServiceTests()
     {
@@ -34,7 +36,7 @@ public class ItemCategoryServiceTests : IDisposable
         var env = new Mock<IWebHostEnvironment>();
         env.Setup(e => e.WebRootPath).Returns(Path.GetTempPath());
 
-        _sut = new ItemCategoryService(new TestDbContextFactory(options, currentUser.Object), env.Object, currentUser.Object, NullLogger<ItemCategoryService>.Instance);
+        _sut = new ItemCategoryService(new TestDbContextFactory(options, currentUser.Object), env.Object, currentUser.Object, _cacheStore.Object, NullLogger<ItemCategoryService>.Instance);
     }
 
     public void Dispose() => _db.Dispose();
@@ -202,7 +204,7 @@ public class ItemCategoryServiceTests : IDisposable
         var db = new AppDbContext(options, restrictedUser.Object);
         var env = new Mock<IWebHostEnvironment>();
         env.Setup(e => e.WebRootPath).Returns(Path.GetTempPath());
-        var sut = new ItemCategoryService(new TestDbContextFactory(options, restrictedUser.Object), env.Object, restrictedUser.Object, NullLogger<ItemCategoryService>.Instance);
+        var sut = new ItemCategoryService(new TestDbContextFactory(options, restrictedUser.Object), env.Object, restrictedUser.Object, new Mock<IOutputCacheStore>().Object, NullLogger<ItemCategoryService>.Instance);
 
         var result = await sut.CreateAsync(new CreateItemCategoryRequest { Name = "X" });
 
@@ -225,12 +227,34 @@ public class ItemCategoryServiceTests : IDisposable
         var db = new AppDbContext(options, restrictedUser.Object);
         var env = new Mock<IWebHostEnvironment>();
         env.Setup(e => e.WebRootPath).Returns(Path.GetTempPath());
-        var sut = new ItemCategoryService(new TestDbContextFactory(options, restrictedUser.Object), env.Object, restrictedUser.Object, NullLogger<ItemCategoryService>.Instance);
+        var sut = new ItemCategoryService(new TestDbContextFactory(options, restrictedUser.Object), env.Object, restrictedUser.Object, new Mock<IOutputCacheStore>().Object, NullLogger<ItemCategoryService>.Instance);
 
         var result = await sut.DeleteAsync(1);
 
         result.Success.Should().BeFalse();
         result.Message.Should().Contain("Access denied");
         db.Dispose();
+    }
+
+    [Fact]
+    public async Task CreateAsync_EvictsItemsCacheTag()
+    {
+        var request = new CreateItemCategoryRequest { Name = "New Category" };
+
+        await _sut.CreateAsync(request);
+
+        _cacheStore.Verify(c => c.EvictByTagAsync("items", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_EvictsItemsCacheTag()
+    {
+        var category = new ItemCategory { Name = "Original" };
+        _db.ItemCategories.Add(category);
+        await _db.SaveChangesAsync();
+
+        await _sut.UpdateAsync(new UpdateItemCategoryRequest { Id = category.Id, Name = "Updated" });
+
+        _cacheStore.Verify(c => c.EvictByTagAsync("items", It.IsAny<CancellationToken>()), Times.Once);
     }
 }

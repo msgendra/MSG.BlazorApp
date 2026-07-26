@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Application.Interfaces;
@@ -16,6 +17,7 @@ public class ItemCategoryService : IItemCategoryService
     private readonly IDbContextFactory<AppDbContext> _dbFactory;
     private readonly IWebHostEnvironment _env;
     private readonly ICurrentUserService _currentUser;
+    private readonly IOutputCacheStore _cacheStore;
     private readonly ILogger<ItemCategoryService> _logger;
 
     private const string UploadFolder = "ItemCategories";
@@ -24,11 +26,13 @@ public class ItemCategoryService : IItemCategoryService
         IDbContextFactory<AppDbContext> dbFactory,
         IWebHostEnvironment env,
         ICurrentUserService currentUser,
+        IOutputCacheStore cacheStore,
         ILogger<ItemCategoryService> logger)
     {
         _dbFactory = dbFactory;
         _env = env;
         _currentUser = currentUser;
+        _cacheStore = cacheStore;
         _logger = logger;
     }
 
@@ -109,6 +113,7 @@ public class ItemCategoryService : IItemCategoryService
             };
             db.ItemCategories.Add(entity);
             await db.SaveChangesAsync(ct);
+            await _cacheStore.EvictByTagAsync("items", ct);
             return ServiceResult<ItemCategoryDto>.Ok(MapToDto(entity));
         }
         catch (OperationCanceledException) { throw; }
@@ -132,6 +137,7 @@ public class ItemCategoryService : IItemCategoryService
             cat.ImageUrl = request.ImageUrl;
             cat.IsActive = request.IsActive;
             await db.SaveChangesAsync(ct);
+            await _cacheStore.EvictByTagAsync("items", ct);
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }
@@ -161,6 +167,7 @@ public class ItemCategoryService : IItemCategoryService
             await db.SaveChangesAsync(ct);
 
             TryDeleteImageFile(imageUrl);
+            await _cacheStore.EvictByTagAsync("items", ct);
             return ServiceResult.Ok();
         }
         catch (OperationCanceledException) { throw; }

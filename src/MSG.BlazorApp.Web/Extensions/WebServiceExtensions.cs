@@ -55,6 +55,7 @@ public static class WebServiceExtensions
                 .With(ctx => PublicPostsRoute.Matches(ctx.HttpContext.Request.Path)
                     || PublicItemsRoute.IsCacheable(ctx.HttpContext.Request.Path))
                 .Tag("posts")
+                .Tag("items")
                 .Expire(TimeSpan.FromMinutes(10))
                 .VaryByValue(ctx => new KeyValuePair<string, string>(
                     "culture", ctx.Request.Cookies[".AspNetCore.Culture"] ?? "default")));
