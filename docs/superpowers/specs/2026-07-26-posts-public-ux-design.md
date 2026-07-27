@@ -166,11 +166,13 @@ value rather than introducing a second, redundant setting.
 - **Description**: `post.Seo.MetaDescription` if set, otherwise
   `post.ShortDescription`.
 
-These three computed values are exposed to Liquid as `post.seo.description`
-and `post.seo.canonical_url` (kept, in case a future template wants them
-directly) plus `post.seo.structured_data` (the full object above) — one
-new anonymous `seo` object on the existing `postModel`, registered with
-`MemberAccessStrategy` the same way `labels` already is.
+These three computed values (`description`, `canonicalUrl`, `imageUrl`) are
+plain C# locals used only to build `structured_data` — no template today
+needs `description`/`canonical_url` as standalone Liquid fields, so per
+YAGNI they aren't exposed separately. `post.seo` exposes exactly one
+member, `structured_data` (the full object above) — a new anonymous `seo`
+object on the existing `postModel`, registered with `MemberAccessStrategy`
+the same way `labels` already is.
 
 ## Stylesheet
 
@@ -184,7 +186,7 @@ loaded on `/items`.
 
 | File | Change |
 |---|---|
-| `src/MSG.BlazorApp.Infrastructure/Features/Posts/PostTemplateRenderer.cs` | Add `slug`, `created_at_iso`, `seo` (description/canonical_url/structured_data) to the Liquid model; `ToAbsoluteUrl` helper; new `IOptions<EmailSettings>` dependency |
+| `src/MSG.BlazorApp.Infrastructure/Features/Posts/PostTemplateRenderer.cs` | Add `created_at_iso`, `seo.structured_data` to the Liquid model; `ToAbsoluteUrl` helper; new `IOptions<EmailSettings>` dependency |
 | `src/MSG.BlazorApp.Infrastructure/Templates/Posts/default.liquid` | Redesigned: header+meta, `<time>`, hero image in `<figure>`, content, JSON-LD |
 | `src/MSG.BlazorApp.Infrastructure/Templates/Posts/post-with-gallery.liquid` | Redesigned: header+meta, `<time>`, content, JSON-LD — no hero/gallery markup (carousel replaces it) |
 | `src/MSG.BlazorApp.Web/Components/Pages/Features/Posts/PostGalleryCarousel.razor` + `.razor.cs` | New — structural copy of `ItemGalleryCarousel` |
