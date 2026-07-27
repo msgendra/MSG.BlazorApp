@@ -3,6 +3,10 @@
 @layout PublicLayout
 @inject IStringLocalizer<SharedResource> L
 
+<HeadContent>
+    <link rel="stylesheet" href="/css/posts-public.css" />
+</HeadContent>
+
 @if (_notFound)
 {
     <AppPageTitle Title="@L["Posts.PublicNotFoundTitle"]" />
