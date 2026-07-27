@@ -44,3 +44,14 @@ tests/
 
 ## Logs
 Written to `Logs/log-YYYYMMDD.txt` (rolling daily, 30-day retention).
+
+## Before Deploying Beyond Local Dev
+
+The values committed in `appsettings.json` are local-dev placeholders only. Before running this anywhere but your own machine:
+
+- Change the seeded `Seed:AdminPassword` / `Seed:ManagerPassword` / `Seed:GenericUserPassword` values (or disable seeding) — these are public defaults documented in this repo.
+- Set the real database connection string, SMTP/SendGrid credentials, and JWT signing key via [.NET User Secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets) in development or environment variables / a secret manager (e.g. Key Vault) in production — never commit real values into `appsettings.json`.
+- LinkedIn integration credentials (Client ID/Secret) are configured at runtime through the admin Connections page, not `appsettings.json` — no action needed there.
+
+## License
+MIT — see [LICENSE](LICENSE).
