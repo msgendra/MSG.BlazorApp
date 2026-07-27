@@ -6,6 +6,7 @@ using Moq;
 using MSG.BlazorApp.Contracts.Localization;
 using MSG.BlazorApp.Contracts.Posts;
 using MSG.BlazorApp.Infrastructure.Features.Posts;
+using MSG.BlazorApp.Infrastructure.Settings;
 
 namespace MSG.BlazorApp.Tests.Features.Posts;
 
@@ -30,8 +31,11 @@ public class PostTemplateRendererTests : IDisposable
 
     public void Dispose() => Directory.Delete(_tempDir, recursive: true);
 
-    private PostTemplateRenderer CreateSut() =>
-        new(Options.Create(new PostTemplateSettings { TemplatesPath = _tempDir }), _localizer.Object);
+    private PostTemplateRenderer CreateSut(string appBaseUrl = "https://example.com") =>
+        new(
+            Options.Create(new PostTemplateSettings { TemplatesPath = _tempDir }),
+            Options.Create(new EmailSettings { AppBaseUrl = appBaseUrl }),
+            _localizer.Object);
 
     private static PostDetailDto MakePost() => new()
     {
@@ -233,5 +237,103 @@ public class PostTemplateRendererTests : IDisposable
         var act = async () => await CreateSut().RenderAsync("nonexistent", MakePost(), CancellationToken.None);
 
         await act.Should().ThrowAsync<FileNotFoundException>();
+    }
+
+    [Fact]
+    public async Task RenderAsync_ExposesCreatedAtIso_AsIso8601String()
+    {
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"), "{{ post.created_at_iso }}");
+        var post = new PostDetailDto
+        {
+            Title = "T", Author = "A", ContentHtml = "<p>x</p>",
+            CreatedAt = new DateTime(2026, 3, 15, 10, 30, 0, DateTimeKind.Utc)
+        };
+
+        var result = await CreateSut().RenderAsync("default", post, CancellationToken.None);
+
+        result.Should().Be("2026-03-15T10:30:00.0000000Z");
+    }
+
+    [Fact]
+    public async Task RenderAsync_StructuredData_ContainsBlogPostingFields()
+    {
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"), "{{ post.seo.structured_data | json | raw }}");
+        var post = new PostDetailDto
+        {
+            Title = "My Title",
+            Author = "Ana",
+            ContentHtml = "<p>Body</p>",
+            ShortDescription = "A short summary",
+            SeoUrl = "my-title",
+            CreatedAt = new DateTime(2026, 3, 15, 0, 0, 0, DateTimeKind.Utc)
+        };
+
+        var result = await CreateSut("https://example.com").RenderAsync("default", post, CancellationToken.None);
+
+        result.Should().Contain("\"@type\":\"BlogPosting\"");
+        result.Should().Contain("\"headline\":\"My Title\"");
+        result.Should().Contain("\"description\":\"A short summary\"");
+        result.Should().Contain("\"name\":\"Ana\"");
+        result.Should().Contain("\"@id\":\"https://example.com/posts/my-title\"");
+    }
+
+    [Fact]
+    public async Task RenderAsync_StructuredData_UsesExplicitCanonicalUrl_WhenSet()
+    {
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"), "{{ post.seo.structured_data | json | raw }}");
+        var post = new PostDetailDto
+        {
+            Title = "T", Author = "A", ContentHtml = "<p>x</p>", SeoUrl = "slug",
+            Seo = new SeoMetadataDto { CanonicalUrl = "https://custom.example/my-post" }
+        };
+
+        var result = await CreateSut("https://example.com").RenderAsync("default", post, CancellationToken.None);
+
+        result.Should().Contain("\"@id\":\"https://custom.example/my-post\"");
+        result.Should().NotContain("example.com/posts/slug");
+    }
+
+    [Fact]
+    public async Task RenderAsync_StructuredData_ImageFallsBackToMainMedia_WhenNoOgImageSet()
+    {
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"), "{{ post.seo.structured_data | json | raw }}");
+        var post = new PostDetailDto
+        {
+            Title = "T", Author = "A", ContentHtml = "<p>x</p>",
+            Multimedia =
+            [
+                new PostMultimediaDto { Name = "Cover", FileUrl = "/uploads/Posts/cover.jpg", MediaType = MSG.BlazorApp.Domain.Enums.MediaType.Image, IsPrimary = true }
+            ]
+        };
+
+        var result = await CreateSut("https://example.com").RenderAsync("default", post, CancellationToken.None);
+
+        result.Should().Contain("\"image\":\"https://example.com/uploads/Posts/cover.jpg\"");
+    }
+
+    [Fact]
+    public async Task RenderAsync_StructuredData_OmitsImageKey_WhenNoImageAvailable()
+    {
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"), "{{ post.seo.structured_data | json | raw }}");
+        var post = new PostDetailDto { Title = "T", Author = "A", ContentHtml = "<p>x</p>" };
+
+        var result = await CreateSut("https://example.com").RenderAsync("default", post, CancellationToken.None);
+
+        result.Should().NotContain("\"image\"");
+    }
+
+    [Fact]
+    public async Task RenderAsync_StructuredData_UsesOgImageUrl_AlreadyAbsolute_Unchanged()
+    {
+        File.WriteAllText(Path.Combine(_tempDir, "default.liquid"), "{{ post.seo.structured_data | json | raw }}");
+        var post = new PostDetailDto
+        {
+            Title = "T", Author = "A", ContentHtml = "<p>x</p>",
+            Seo = new SeoMetadataDto { OgImageUrl = "https://cdn.example/already-absolute.jpg" }
+        };
+
+        var result = await CreateSut("https://example.com").RenderAsync("default", post, CancellationToken.None);
+
+        result.Should().Contain("\"image\":\"https://cdn.example/already-absolute.jpg\"");
     }
 }
