@@ -222,6 +222,48 @@ public class PostServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task CreateAsync_StripsScriptTagsFromContentHtml()
+    {
+        var request = new CreatePostRequest
+        {
+            Title = "XSS Attempt",
+            SeoUrl = "xss-attempt",
+            ShortDescription = "Summary",
+            ContentHtml = "<p>Hello</p><script>alert('xss')</script><img src=x onerror=\"alert(1)\">",
+            Author = "Ana",
+            Language = "es"
+        };
+
+        var result = await _sut.CreateAsync(request);
+
+        result.Success.Should().BeTrue();
+        var saved = await _db.Posts.AsNoTracking().FirstAsync(x => x.SeoUrl == "xss-attempt");
+        saved.ContentHtml.Should().NotContain("<script").And.NotContain("onerror");
+        saved.ContentHtml.Should().Contain("<p>Hello</p>");
+    }
+
+    [Fact]
+    public async Task UpdateAsync_StripsScriptTagsFromContentHtml()
+    {
+        var post = MakePost("Original", "original-xss");
+        await SeedPostAsync(post);
+
+        var result = await _sut.UpdateAsync(new UpdatePostRequest
+        {
+            Id = post.Id,
+            Title = "Original",
+            SeoUrl = "original-xss",
+            Author = "Ana",
+            Language = "es",
+            ContentHtml = "<script>alert('xss')</script><p>Safe</p>"
+        });
+
+        result.Success.Should().BeTrue();
+        var updated = await _db.Posts.AsNoTracking().FirstAsync(x => x.Id == post.Id);
+        updated.ContentHtml.Should().NotContain("<script").And.Contain("<p>Safe</p>");
+    }
+
+    [Fact]
     public async Task DeleteAsync_SoftDeletes()
     {
         var post = MakePost("ToDelete", "to-delete");

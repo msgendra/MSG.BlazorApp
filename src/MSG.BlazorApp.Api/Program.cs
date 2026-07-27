@@ -5,6 +5,7 @@ using MSG.BlazorApp.Application.Extensions;
 using MSG.BlazorApp.Infrastructure.Extensions;
 using MSG.BlazorApp.Infrastructure.Jobs;
 using MSG.BlazorApp.Infrastructure.Logging;
+using MSG.BlazorApp.Infrastructure.Security;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Events;
@@ -39,6 +40,7 @@ try
     }
 
     app.UseCorrelationId();
+    app.UseSecurityHeaders();
     app.UseExceptionHandler();
     app.UseHttpsRedirection();
 

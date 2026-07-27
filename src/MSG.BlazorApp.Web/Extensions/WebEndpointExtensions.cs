@@ -35,13 +35,21 @@ public static class WebEndpointExtensions
         return app;
     }
 
+    // "//evil.com" or "/\evil.com" also pass a naive StartsWith('/') check but browsers treat
+    // them as protocol-relative URLs, redirecting off-site after a real, trusted login.
+    internal static bool IsSafeLocalReturnUrl(string? returnUrl) =>
+        !string.IsNullOrEmpty(returnUrl)
+        && returnUrl.StartsWith('/')
+        && !returnUrl.StartsWith("//")
+        && !returnUrl.StartsWith("/\\");
+
     private static void MapAuthEndpoints(this WebApplication app)
     {
         app.MapGet("/logout", async (SignInManager<ApplicationUser> signInManager) =>
         {
             await signInManager.SignOutAsync();
             return Results.Redirect("/login");
-        });
+        }).RequireAuthorization();
 
         app.MapGet("/account/refresh-auth", async (
             string? returnUrl,
@@ -57,9 +65,7 @@ public static class WebEndpointExtensions
 
             await signInManager.RefreshSignInAsync(user);
 
-            var safeReturn = !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith('/')
-                ? returnUrl : "/";
-            return Results.Redirect(safeReturn);
+            return Results.Redirect(IsSafeLocalReturnUrl(returnUrl) ? returnUrl! : "/");
         }).RequireAuthorization();
 
         app.MapPost("/auth/perform-login", async (
@@ -83,9 +89,7 @@ public static class WebEndpointExtensions
 
                 await signInManager.SignInAsync(user, isPersistent: persistent);
 
-                var safeReturn = !string.IsNullOrEmpty(returnUrl) && returnUrl.StartsWith("/")
-                    ? returnUrl : "/dashboard";
-                return Results.Redirect(safeReturn);
+                return Results.Redirect(IsSafeLocalReturnUrl(returnUrl) ? returnUrl! : "/dashboard");
             }
             catch
             {

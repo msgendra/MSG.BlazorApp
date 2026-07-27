@@ -57,6 +57,27 @@ public class ItemCategoryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveImageAsync_AllowedImageExtension_Succeeds()
+    {
+        using var stream = new MemoryStream([1, 2, 3]);
+
+        var result = await _sut.SaveImageAsync(stream, "cover.png");
+
+        result.Success.Should().BeTrue();
+        result.Data.Should().StartWith("/uploads/ItemCategories/");
+    }
+
+    [Fact]
+    public async Task SaveImageAsync_DisallowedExtension_Fails()
+    {
+        using var stream = new MemoryStream([1, 2, 3]);
+
+        var result = await _sut.SaveImageAsync(stream, "payload.svg");
+
+        result.Success.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task GetPagedAsync_ReturnsCorrectPage()
     {
         await SeedAsync(

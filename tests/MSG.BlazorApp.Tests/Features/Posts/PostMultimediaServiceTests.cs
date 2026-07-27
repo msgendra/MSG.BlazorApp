@@ -73,6 +73,17 @@ public class PostMultimediaServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveFileAsync_DisallowedExtension_Fails()
+    {
+        using var stream = new MemoryStream([1, 2, 3]);
+
+        var result = await _sut.SaveFileAsync(stream, "payload.html");
+
+        result.Success.Should().BeFalse();
+        Directory.Exists(Path.Combine(_webRoot, "uploads", "Posts")).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task AddAsync_PersistsMultimedia()
     {
         var result = await _sut.AddAsync(new AddPostMultimediaRequest

@@ -157,7 +157,7 @@ public class PostService : IPostService
                 Title = request.Title,
                 SeoUrl = request.SeoUrl,
                 ShortDescription = request.ShortDescription,
-                ContentHtml = request.ContentHtml,
+                ContentHtml = PostContentSanitizer.Sanitize(request.ContentHtml),
                 Status = request.Status,
                 ValidFrom = request.ValidFrom,
                 ValidTo = request.ValidTo,
@@ -211,7 +211,7 @@ public class PostService : IPostService
             post.Title = request.Title;
             post.SeoUrl = request.SeoUrl;
             post.ShortDescription = request.ShortDescription;
-            post.ContentHtml = request.ContentHtml;
+            post.ContentHtml = PostContentSanitizer.Sanitize(request.ContentHtml);
             post.Status = request.Status;
             post.ValidFrom = request.ValidFrom;
             post.ValidTo = request.ValidTo;

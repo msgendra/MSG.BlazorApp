@@ -18,6 +18,9 @@ public class ItemMultimediaService : IItemMultimediaService
 
     private const string UploadFolder = "Items";
 
+    private static readonly HashSet<string> AllowedExtensions =
+        [".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".webm", ".mp3", ".wav", ".pdf", ".docx"];
+
     public ItemMultimediaService(IDbContextFactory<AppDbContext> dbFactory, IWebHostEnvironment env, ILogger<ItemMultimediaService> logger)
     {
         _dbFactory = dbFactory;
@@ -27,6 +30,9 @@ public class ItemMultimediaService : IItemMultimediaService
 
     public async Task<ServiceResult<string>> SaveFileAsync(Stream stream, string fileName, CancellationToken ct = default)
     {
+        if (!UploadFileValidator.IsAllowedExtension(fileName, AllowedExtensions))
+            return ServiceResult<string>.Fail("Unsupported file type.");
+
         try
         {
             var uploadsDir = Path.Combine(_env.WebRootPath, "uploads", UploadFolder);

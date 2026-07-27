@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -7,6 +8,7 @@ using MSG.BlazorApp.Contracts.Common;
 using MSG.BlazorApp.Contracts.Users;
 using MSG.BlazorApp.Domain.Entities;
 using MSG.BlazorApp.Infrastructure.Common;
+using MSG.BlazorApp.Infrastructure.Security;
 using MSG.BlazorApp.Infrastructure.Settings;
 
 namespace MSG.BlazorApp.Infrastructure.Services;
@@ -17,6 +19,8 @@ public class AuthService : IAuthService
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly IEmailJobService _emailJobService;
     private readonly IOptions<EmailSettings> _emailSettings;
+    private readonly IRequestThrottle _throttle;
+    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
@@ -24,17 +28,30 @@ public class AuthService : IAuthService
         SignInManager<ApplicationUser> signInManager,
         IEmailJobService emailJobService,
         IOptions<EmailSettings> emailSettings,
+        IRequestThrottle throttle,
+        IHttpContextAccessor httpContextAccessor,
         ILogger<AuthService> logger)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _emailJobService = emailJobService;
         _emailSettings = emailSettings;
+        _throttle = throttle;
+        _httpContextAccessor = httpContextAccessor;
         _logger = logger;
     }
 
+    // Identity's own account lockout (5 failed attempts/15 min) only protects one known
+    // account at a time -- this IP-keyed layer blunts credential stuffing across many
+    // accounts, and registration/forgot-password spam, neither of which lockout covers.
+    private string ClientIp =>
+        _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
     public async Task<ServiceResult> LoginAsync(LoginRequest request)
     {
+        if (!_throttle.IsAllowed($"login:{ClientIp}", maxAttempts: 10, TimeSpan.FromMinutes(5)))
+            return ServiceResult.Fail("Too many attempts. Try again later.");
+
         try
         {
             var user = await _userManager.FindByEmailAsync(request.Email);
@@ -60,6 +77,9 @@ public class AuthService : IAuthService
 
     public async Task<ServiceResult<string>> ValidateCredentialsAsync(LoginRequest request)
     {
+        if (!_throttle.IsAllowed($"login:{ClientIp}", maxAttempts: 10, TimeSpan.FromMinutes(5)))
+            return ServiceResult<string>.Fail("Too many attempts. Try again later.");
+
         try
         {
             var user = await _userManager.FindByEmailAsync(request.Email);
@@ -88,6 +108,9 @@ public class AuthService : IAuthService
 
     public async Task<ServiceResult> RegisterAsync(RegisterRequest request)
     {
+        if (!_throttle.IsAllowed($"register:{ClientIp}", maxAttempts: 5, TimeSpan.FromHours(1)))
+            return ServiceResult.Fail("Too many attempts. Try again later.");
+
         try
         {
             var existing = await _userManager.FindByEmailAsync(request.Email);
@@ -117,6 +140,9 @@ public class AuthService : IAuthService
 
     public async Task<ServiceResult> ForgotPasswordAsync(ForgotPasswordRequest request)
     {
+        if (!_throttle.IsAllowed($"forgot-password:{ClientIp}", maxAttempts: 5, TimeSpan.FromMinutes(15)))
+            return ServiceResult.Ok("If an account exists, a reset link has been sent.");
+
         try
         {
             var user = await _userManager.FindByEmailAsync(request.Email);
