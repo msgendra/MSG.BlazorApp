@@ -77,6 +77,27 @@ public class ItemMultimediaServiceTests : IDisposable
         };
 
     [Fact]
+    public async Task SaveFileAsync_AllowedImageExtension_Succeeds()
+    {
+        using var stream = new MemoryStream([1, 2, 3]);
+
+        var result = await _sut.SaveFileAsync(stream, "photo.jpg");
+
+        result.Success.Should().BeTrue();
+        result.Data.Should().StartWith("/uploads/Items/");
+    }
+
+    [Fact]
+    public async Task SaveFileAsync_DisallowedExtension_Fails()
+    {
+        using var stream = new MemoryStream([1, 2, 3]);
+
+        var result = await _sut.SaveFileAsync(stream, "payload.html");
+
+        result.Success.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task AddAsync_PersistsRecord()
     {
         var result = await _sut.AddAsync(new AddItemMultimediaRequest

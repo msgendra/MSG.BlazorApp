@@ -1,6 +1,7 @@
 using Hangfire;
 using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -13,6 +14,7 @@ using MSG.BlazorApp.Infrastructure.Email;
 using MSG.BlazorApp.Infrastructure.Features.LinkedIn;
 using MSG.BlazorApp.Infrastructure.Features.Posts;
 using MSG.BlazorApp.Infrastructure.Persistence;
+using MSG.BlazorApp.Infrastructure.Security;
 using MSG.BlazorApp.Infrastructure.Services;
 using MSG.BlazorApp.Infrastructure.Settings;
 
@@ -55,6 +57,13 @@ public static class InfrastructureServiceExtensions
             options.AccessDeniedPath = "/access-denied";
             options.ExpireTimeSpan = TimeSpan.FromHours(8);
             options.SlidingExpiration = true;
+            options.Cookie.HttpOnly = true;
+            // SameAsRequest (not Always): the project's own launchSettings.json exposes a
+            // plain-http endpoint even under the "https" profile -- forcing Always would
+            // silently break auth there. Production is unaffected: UseHsts()/UseHttpsRedirection()
+            // already force every request to HTTPS before this cookie is ever set.
+            options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+            options.Cookie.SameSite = SameSiteMode.Lax;
         });
 
         services.AddHangfire(config => config
@@ -82,6 +91,9 @@ public static class InfrastructureServiceExtensions
         });
 
         services.AddHttpClient();
+        services.AddHttpContextAccessor();
+        services.AddMemoryCache();
+        services.AddSingleton<IRequestThrottle, MemoryCacheRequestThrottle>();
         services.AddHybridCache(options =>
         {
             options.DefaultEntryOptions = new HybridCacheEntryOptions

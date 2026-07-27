@@ -1,11 +1,14 @@
 using FluentAssertions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using MSG.BlazorApp.Application.Interfaces;
 using MSG.BlazorApp.Contracts.Auth;
 using MSG.BlazorApp.Domain.Entities;
+using MSG.BlazorApp.Infrastructure.Security;
 using MSG.BlazorApp.Infrastructure.Services;
 using MSG.BlazorApp.Infrastructure.Settings;
 using MSG.BlazorApp.Tests.Helpers;
@@ -17,6 +20,7 @@ public class AuthServiceTests
     private readonly Mock<UserManager<ApplicationUser>> _userManagerMock;
     private readonly Mock<SignInManager<ApplicationUser>> _signInManagerMock;
     private readonly Mock<IEmailJobService> _emailJobServiceMock;
+    private readonly IRequestThrottle _throttle = new MemoryCacheRequestThrottle(new MemoryCache(new MemoryCacheOptions()));
     private readonly AuthService _sut;
 
     public AuthServiceTests()
@@ -30,6 +34,8 @@ public class AuthServiceTests
             _signInManagerMock.Object,
             _emailJobServiceMock.Object,
             emailSettings,
+            _throttle,
+            new Mock<IHttpContextAccessor>().Object,
             NullLogger<AuthService>.Instance);
     }
 
@@ -182,6 +188,21 @@ public class AuthServiceTests
 
         result.Success.Should().BeTrue();
         result.Data.Should().Be("user-1");
+    }
+
+    [Fact]
+    public async Task ValidateCredentialsAsync_ReturnsFailure_AfterTooManyAttemptsFromSameClient()
+    {
+        _userManagerMock.Setup(m => m.FindByEmailAsync(It.IsAny<string>()))
+            .ReturnsAsync((ApplicationUser?)null);
+
+        for (var i = 0; i < 10; i++)
+            await _sut.ValidateCredentialsAsync(new LoginRequest { Email = $"user{i}@x.com", Password = "pass" });
+
+        var result = await _sut.ValidateCredentialsAsync(new LoginRequest { Email = "one-more@x.com", Password = "pass" });
+
+        result.Success.Should().BeFalse();
+        result.Message.Should().Contain("Too many attempts");
     }
 
     [Fact]

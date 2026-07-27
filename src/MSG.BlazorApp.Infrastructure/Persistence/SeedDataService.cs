@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using MSG.BlazorApp.Contracts.Permissions;
 using MSG.BlazorApp.Domain.Entities;
@@ -14,8 +15,16 @@ public class SeedDataService
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly IConfiguration _configuration;
+    private readonly IHostEnvironment _env;
     private readonly ILogger<SeedDataService> _logger;
     private readonly AppDbContext _db;
+
+    // The literal defaults documented in appsettings.json/README -- public knowledge once
+    // this repo is public. Seeding them outside Development would hand out a known admin
+    // login on any deployment where the operator forgot to override Seed:*Password.
+    private const string DefaultAdminPassword = "Admin@123456";
+    private const string DefaultManagerPassword = "Manager@123456";
+    private const string DefaultGenericUserPassword = "User@123456";
 
     private static readonly string[] Roles = ["Admin", "Manager", "User"];
 
@@ -46,14 +55,26 @@ public class SeedDataService
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
         IConfiguration configuration,
+        IHostEnvironment env,
         ILogger<SeedDataService> logger,
         AppDbContext db)
     {
         _userManager = userManager;
         _roleManager = roleManager;
         _configuration = configuration;
+        _env = env;
         _logger = logger;
         _db = db;
+    }
+
+    private bool RefusesPlaceholderPassword(string accountLabel, string configKey, string password, string knownDefault)
+    {
+        if (_env.IsDevelopment() || password != knownDefault) return false;
+
+        _logger.LogError(
+            "Refusing to seed the default {Account} account with its well-known placeholder password outside Development. " +
+            "Set {ConfigKey} via environment variables or a secret manager before deploying.", accountLabel, configKey);
+        return true;
     }
 
     public async Task SeedAsync()
@@ -95,7 +116,10 @@ public class SeedDataService
     private async Task SeedAdminUserAsync()
     {
         var email = _configuration["Seed:AdminEmail"] ?? "admin@msgapp.com";
-        var password = _configuration["Seed:AdminPassword"] ?? "Admin@123456";
+        var password = _configuration["Seed:AdminPassword"] ?? DefaultAdminPassword;
+
+        if (RefusesPlaceholderPassword("Admin", "Seed:AdminPassword", password, DefaultAdminPassword))
+            return;
 
         if (await _userManager.FindByEmailAsync(email) is not null)
             return;
@@ -125,7 +149,10 @@ public class SeedDataService
     private async Task SeedManagerUserAsync()
     {
         var email = _configuration["Seed:ManagerEmail"] ?? "manager@msgapp.com";
-        var password = _configuration["Seed:ManagerPassword"] ?? "Manager@123456";
+        var password = _configuration["Seed:ManagerPassword"] ?? DefaultManagerPassword;
+
+        if (RefusesPlaceholderPassword("Manager", "Seed:ManagerPassword", password, DefaultManagerPassword))
+            return;
 
         if (await _userManager.FindByEmailAsync(email) is not null)
             return;
@@ -155,7 +182,10 @@ public class SeedDataService
     private async Task SeedUserAsync()
     {
         var email = _configuration["Seed:GenericUserEmail"] ?? "user@msgapp.com";
-        var password = _configuration["Seed:GenericUserPassword"] ?? "User@123456";
+        var password = _configuration["Seed:GenericUserPassword"] ?? DefaultGenericUserPassword;
+
+        if (RefusesPlaceholderPassword("Generic User", "Seed:GenericUserPassword", password, DefaultGenericUserPassword))
+            return;
 
         if (await _userManager.FindByEmailAsync(email) is not null)
             return;

@@ -22,6 +22,9 @@ public class ItemCategoryService : IItemCategoryService
 
     private const string UploadFolder = "ItemCategories";
 
+    private static readonly HashSet<string> AllowedExtensions =
+        [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+
     public ItemCategoryService(
         IDbContextFactory<AppDbContext> dbFactory,
         IWebHostEnvironment env,
@@ -203,6 +206,9 @@ public class ItemCategoryService : IItemCategoryService
     public async Task<ServiceResult<string>> SaveImageAsync(
         Stream imageStream, string fileName, CancellationToken ct = default)
     {
+        if (!UploadFileValidator.IsAllowedExtension(fileName, AllowedExtensions))
+            return ServiceResult<string>.Fail("Unsupported file type.");
+
         try
         {
             var uploadsDir = Path.Combine(_env.WebRootPath, "uploads", UploadFolder);

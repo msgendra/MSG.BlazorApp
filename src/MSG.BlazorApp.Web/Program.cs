@@ -11,6 +11,7 @@ using MSG.BlazorApp.Infrastructure.Extensions;
 using MSG.BlazorApp.Infrastructure.Jobs;
 using MSG.BlazorApp.Infrastructure.Logging;
 using MSG.BlazorApp.Infrastructure.Persistence;
+using MSG.BlazorApp.Infrastructure.Security;
 using MSG.BlazorApp.Infrastructure.Services;
 using MSG.BlazorApp.Web.Extensions;
 using MSG.BlazorApp.Web.Routing;
@@ -62,6 +63,7 @@ try
     }
 
     app.UseCorrelationId();
+    app.UseSecurityHeaders();
     app.UseStaticFiles();
     app.UseAuthentication();
     app.UseAuthorization();
