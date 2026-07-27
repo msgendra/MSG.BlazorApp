@@ -1,9 +1,13 @@
 {% comment %} src/MSG.BlazorApp.Infrastructure/Templates/Items/item-card.liquid {% endcomment %}
 <article class="item-card">
-	{% if item.cover_image_url != "" %}
-	<img class="item-cover" src="{{ item.cover_image_url }}" alt="{{ item.name }}" />
-	{% endif %}
-	<h3>{{ item.name }}</h3>
-	<div class="item-category">{{ item.category_name }}</div>
-	<div class="item-price">{{ item.currency_iso }} {{ item.price }}</div>
+	<div class="item-card__image">
+		{% if item.cover_image_url != "" %}
+		<img src="{{ item.cover_image_url }}" alt="{{ item.name }}" loading="lazy" decoding="async" />
+		{% endif %}
+	</div>
+	<div class="item-card__body">
+		<span class="item-card__category">{{ item.category_name }}</span>
+		<h3 class="item-card__name">{{ item.name }}</h3>
+		<div class="item-card__price">{{ item.currency_iso }} {{ item.price }}</div>
+	</div>
 </article>

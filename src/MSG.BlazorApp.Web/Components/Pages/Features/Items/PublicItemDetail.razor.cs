@@ -29,7 +29,12 @@ public partial class PublicItemDetail
         }
 
         _item = result.Data;
-        _renderedDetail = await TemplateRenderer.RenderAsync("item-detail", _item);
+
+        // The gallery already shows every image (including the primary/cover one), so when it's
+        // present the Liquid template's own cover-image fallback would just duplicate it -- only
+        // pass a cover image into the template when there's no gallery to show it instead.
+        var templateItem = GalleryImageUrls.Count > 0 ? WithoutCoverImage(_item) : _item;
+        _renderedDetail = await TemplateRenderer.RenderAsync("item-detail", templateItem);
     }
 
     private IReadOnlyList<string> GalleryImageUrls =>
@@ -40,4 +45,22 @@ public partial class PublicItemDetail
             .Select(m => m.FileUrl)
             .ToList()
         ?? [];
+
+    private static ItemDto WithoutCoverImage(ItemDto item) => new()
+    {
+        Id = item.Id,
+        Name = item.Name,
+        Description = item.Description,
+        CurrencyId = item.CurrencyId,
+        CurrencyISO = item.CurrencyISO,
+        Price = item.Price,
+        CategoryId = item.CategoryId,
+        CategoryName = item.CategoryName,
+        IsActive = item.IsActive,
+        IsCurrentlyActive = item.IsCurrentlyActive,
+        CoverImageUrl = null,
+        Multimedia = item.Multimedia,
+        CreatedAt = item.CreatedAt,
+        CreatedBy = item.CreatedBy
+    };
 }

@@ -8,4 +8,5 @@ public class PagedItemRequest
     public bool SortAscending { get; set; } = true;
     public string? Search { get; set; }
     public bool ActiveOnly { get; set; }
+    public int? CategoryId { get; set; }
 }
