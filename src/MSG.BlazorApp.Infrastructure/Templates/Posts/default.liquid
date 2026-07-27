@@ -1,23 +1,24 @@
-<article class="post">
-	<h1>{{ post.title }}</h1>
-	<div class="post-meta">
-		<span>{{ post.labels.published_on }}: {{ post.created_at | date: "%B %d, %Y" }}</span>
-		<span>{{ post.labels.by }}: {{ post.author }}</span>
-	</div>
+{% comment %} src/MSG.BlazorApp.Infrastructure/Templates/Posts/default.liquid {% endcomment %}
+<div class="post-detail">
+	<header class="post-detail__header">
+		<h1 class="post-detail__title">{{ post.title }}</h1>
+		<div class="post-detail__meta">
+			<span class="post-detail__author">{{ post.labels.by }} {{ post.author }}</span>
+			<time class="post-detail__date" datetime="{{ post.created_at_iso }}">{{ post.labels.published_on }} {{ post.created_at | date: "%B %d, %Y" }}</time>
+		</div>
+	</header>
 
 	{% if post.main_media %}
-	<img class="featured-image" src="{{ post.main_media.url }}" alt="{{ post.main_media.title }}" />
+	<figure class="post-detail__hero-figure">
+		<img class="post-detail__hero" src="{{ post.main_media.url }}" alt="{{ post.main_media.title }}" loading="lazy" decoding="async" />
+		{% if post.main_media.title != "" %}
+		<figcaption class="post-detail__hero-caption">{{ post.main_media.title }}</figcaption>
+		{% endif %}
+	</figure>
 	{% endif %}
 
-	<div class="media-gallery">
-		{% for item in post.multimedia %}
-		{% if item.type == 'Image' %}
-		<img src="{{ item.url }}" alt="{{ item.title }}" />
-		{% endif %}
-		{% endfor %}
-	</div>
-
-	<div class="post-content">
+	<div class="post-detail__content">
 		{{ post.content_html | raw }}
 	</div>
-</article>
+</div>
+<script type="application/ld+json">{{ post.seo.structured_data | json | raw }}</script>
