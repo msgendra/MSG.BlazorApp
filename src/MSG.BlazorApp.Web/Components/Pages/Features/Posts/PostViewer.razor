@@ -4,17 +4,19 @@
 @switch (Mode)
 {
     case ArticleViewMode.Card when ListItem is not null:
-        <MudCard>
-            @if (!string.IsNullOrEmpty(ListItem.FeaturedImage))
-            {
-                <MudCardMedia Image="@ListItem.FeaturedImage" Height="160" />
-            }
-            <MudCardContent>
-                <MudText Typo="Typo.h6">@ListItem.Title</MudText>
-                <MudText Typo="Typo.body2" Class="mud-text-truncate" Style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">
+        <MudCard Class="post-card">
+            <div class="post-card__media">
+                @if (!string.IsNullOrEmpty(ListItem.FeaturedImage))
+                {
+                    <img src="@ListItem.FeaturedImage" alt="@ListItem.Title" loading="lazy" decoding="async" />
+                }
+            </div>
+            <MudCardContent Class="post-card__body">
+                <MudText Typo="Typo.h6" Class="post-card__title">@ListItem.Title</MudText>
+                <MudText Typo="Typo.body2" Class="post-card__description">
                     @ListItem.ShortDescription
                 </MudText>
-                <div class="d-flex align-center gap-2 mt-2">
+                <div class="post-card__meta">
                     <MudText Typo="Typo.caption">@ListItem.Author</MudText>
                     <MudChip T="string" Size="Size.Small">@ListItem.Language</MudChip>
                     @if (ShowActiveBadge)
@@ -43,16 +45,19 @@
     case ArticleViewMode.Detail when Detail is not null:
         <SeoHead Seo="Detail.Seo" Title="@Detail.Title" />
         <article>
-            <MudText Typo="Typo.h3">@Detail.Title</MudText>
-            <MudText Typo="Typo.subtitle1" Class="mb-4">By @Detail.Author</MudText>
-
-            @if (!string.IsNullOrEmpty(Detail.PreRenderedLiquidHtml))
+            @if (string.IsNullOrEmpty(Detail.PreRenderedLiquidHtml))
             {
-                @((MarkupString)Detail.PreRenderedLiquidHtml)
+                <MudText Typo="Typo.h3">@Detail.Title</MudText>
+                <MudText Typo="Typo.subtitle1" Class="mb-4">By @Detail.Author</MudText>
+                @((MarkupString)Detail.ContentHtml)
             }
             else
             {
-                @((MarkupString)Detail.ContentHtml)
+                @if (ShowGalleryCarousel)
+                {
+                    <PostGalleryCarousel ImageUrls="GalleryImageUrls" AltText="@Detail.Title" />
+                }
+                @((MarkupString)Detail.PreRenderedLiquidHtml)
             }
 
             @if (Detail.Multimedia.Any(m => m.MediaType is MediaType.Video or MediaType.Audio))
